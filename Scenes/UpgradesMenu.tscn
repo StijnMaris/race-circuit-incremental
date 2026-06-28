@@ -1,0 +1,60 @@
+[gd_scene format=3 uid="uid://kv7kkr7cn1gm"]
+
+[ext_resource type="Script" uid="uid://q2cbtjcdh4rb" path="res://Scripts/UpgradesMenu.gd" id="1_7mmnc"]
+[ext_resource type="PackedScene" uid="uid://ciprb2unra0tw" path="res://Scenes/UpgradeButton.tscn" id="1_fkamj"]
+
+[node name="UpgradesMenu" type="Control" unique_id=18762419 node_paths=PackedStringArray("connectionsNode", "buttonsNode")]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_7mmnc")
+connectionsNode = NodePath("Connections")
+buttonsNode = NodePath("Buttons")
+
+[node name="ColorRect" type="ColorRect" parent="." unique_id=738054464]
+layout_mode = 0
+offset_right = 1152.0
+offset_bottom = 648.0
+color = Color(0, 0, 0, 1)
+
+[node name="Connections" type="Node2D" parent="." unique_id=1553366789]
+
+[node name="Buttons" type="Node2D" parent="." unique_id=652961979]
+
+[node name="UpgradeButton" parent="Buttons" unique_id=1689380251 instance=ExtResource("1_fkamj")]
+position = Vector2(528, 336)
+
+[node name="UpgradeButton2" parent="Buttons" unique_id=1997251550 node_paths=PackedStringArray("prerequezit") instance=ExtResource("1_fkamj")]
+position = Vector2(512, 96)
+prerequezit = [NodePath("../UpgradeButton")]
+upgradeName = "BoostTime"
+
+[node name="UpgradeButton6" parent="Buttons" unique_id=1467261957 node_paths=PackedStringArray("prerequezit") instance=ExtResource("1_fkamj")]
+position = Vector2(296, 328)
+prerequezit = [NodePath("../UpgradeButton")]
+upgradeName = "Boost Speed"
+
+[node name="UpgradeButton5" parent="Buttons" unique_id=560647182 node_paths=PackedStringArray("prerequezit") instance=ExtResource("1_fkamj")]
+position = Vector2(88, 560)
+prerequezit = [NodePath("../UpgradeButton4"), NodePath("../UpgradeButton7")]
+upgradeName = "Dog"
+
+[node name="UpgradeButton3" parent="Buttons" unique_id=960315798 node_paths=PackedStringArray("prerequezit") instance=ExtResource("1_fkamj")]
+position = Vector2(856, 336)
+prerequezit = [NodePath("../UpgradeButton")]
+upgradeName = "Cat"
+
+[node name="UpgradeButton4" parent="Buttons" unique_id=1106384924 node_paths=PackedStringArray("prerequezit") instance=ExtResource("1_fkamj")]
+position = Vector2(96, 176)
+prerequezit = [NodePath("../UpgradeButton6")]
+upgradeName = "dolphin"
+
+[node name="UpgradeButton7" parent="Buttons" unique_id=1535955589 node_paths=PackedStringArray("prerequezit") instance=ExtResource("1_fkamj")]
+position = Vector2(536, 560)
+prerequezit = [NodePath("../UpgradeButton")]
+upgradeName = "lord"
+
+[node name="Controller" type="Node" parent="." unique_id=900610647]

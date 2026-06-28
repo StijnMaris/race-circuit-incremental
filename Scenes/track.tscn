@@ -1,0 +1,51 @@
+[gd_scene format=3 uid="uid://di1k5jtlol650"]
+
+[ext_resource type="Script" uid="uid://b08a8sxk0eyep" path="res://Scripts/Track.gd" id="1_l5ksx"]
+[ext_resource type="Script" uid="uid://ca0md3st2wf28" path="res://Resources/ConfigData.gd" id="2_xoefw"]
+[ext_resource type="Texture2D" uid="uid://dekspfb5xxdxk" path="res://Content/mugello pixel.png" id="3_bcua6"]
+[ext_resource type="Texture2D" uid="uid://tcnc2ngwohsb" path="res://Content/f1_pixel.png" id="4_nrliu"]
+
+[sub_resource type="Resource" id="Resource_ucvjy"]
+script = ExtResource("2_xoefw")
+metadata/_custom_type_script = "uid://ca0md3st2wf28"
+
+[sub_resource type="Curve2D" id="Curve2D_82y7p"]
+_data = {
+"points": PackedVector2Array(0, 0, 0, 0, 576, 328, 0, 0, 0, 0, 224, 224, -5.866667, 24.933334, 5.866667, -24.933334, 136, 168, 0, 0, 0, 0, 208, 152, -18.333334, 4.4, 18.333334, -4.4, 256, 152, 0, 0, 0, 0, 288, 128, -23.466667, 2.9333334, 23.466667, -2.9333334, 336, 104, 0, 0, 0, 0, 392, 112, -25.666668, -11, 25.666668, 11, 448, 128, -21.266666, -8.066667, 21.266666, 8.066667, 512, 176, 0, 0, 0, 0, 560, 176, -13.200001, 1.4666667, 13.200001, -1.4666667, 600, 168, -10.266666, -0.73333335, 10.266666, 0.73333335, 640, 168, -19.066668, -8.8, 19.066668, 8.8, 728, 192, 0, 0, 0, 0, 784, 232, -5.866667, -10.266666, 5.866667, 10.266666, 808, 264, 0, 0, 0, 0, 832, 312, -8.066667, -11.733334, 8.066667, 11.733334, 848, 352, -19.800001, -2.9333334, 19.800001, 2.9333334, 896, 384, -24.933334, -3.6666667, 24.933334, 3.6666667, 968, 384, -8.066667, -15.400001, 8.066667, 15.400001, 1024, 424, 10.266666, -44, -10.266666, 44, 1040, 504, 13.933333, -8.066667, -13.933333, 8.066667, 984, 568, 30.066668, -2.2, -30.066668, 2.2, 904, 584, 31.533335, 2.9333334, -31.533335, -2.9333334, 824, 584, 11, 9.533334, -11, -9.533334, 768, 560, 7.3333335, 15.400001, -7.3333335, -15.400001, 744, 528, 7.3333335, 11, -7.3333335, -11, 728, 496, 34.466667, 5.133333, -34.466667, -5.133333, 672, 464, 49.133335, 6.6000004, -49.133335, -6.6000004, 520, 456, 10.266666, 16.866667, -10.266666, -16.866667, 456, 424, -24.2, 9.533334, 24.2, -9.533334, 480, 384, -24.2, -6.6000004, 24.2, 6.6000004, 552, 384, -25.666668, -3.6666667, 25.666668, 3.6666667, 608, 408, -13.200001, -2.2, 13.200001, 2.2, 672, 416, -30.800001, -19.066668, 30.800001, 19.066668, 752, 440, -35.2, -22.733334, 35.2, 22.733334, 856, 528, -26.400002, 10.266666, 26.400002, -10.266666, 952, 544, 1.4666667, 19.066668, -1.4666667, -19.066668, 984, 504, 22, 17.6, -22, -17.6, 960, 464, 41.8, 11.733334, -41.8, -11.733334, 848, 408, 0, 0, 0, 0, 576, 328)
+}
+point_count = 42
+
+[node name="Tack" type="Control" unique_id=1574861434 node_paths=PackedStringArray("trackPathFollow2D")]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_l5ksx")
+trackPathFollow2D = NodePath("TextureButton/Path2D/PathFollow2D")
+configData = SubResource("Resource_ucvjy")
+
+[node name="TextureButton" type="TextureButton" parent="." unique_id=373790927]
+layout_mode = 0
+offset_right = 1152.0
+offset_bottom = 648.0
+texture_normal = ExtResource("3_bcua6")
+ignore_texture_size = true
+stretch_mode = 0
+
+[node name="Path2D" type="Path2D" parent="TextureButton" unique_id=1881492119]
+position = Vector2(-20.353712, -21.84705)
+scale = Vector2(1.0320126, 1.061308)
+curve = SubResource("Curve2D_82y7p")
+
+[node name="PathFollow2D" type="PathFollow2D" parent="TextureButton/Path2D" unique_id=1310256287]
+position = Vector2(576, 328)
+rotation = -2.8543112
+
+[node name="Sprite2D" type="Sprite2D" parent="TextureButton/Path2D/PathFollow2D" unique_id=2012785151]
+scale = Vector2(0.05, 0.05)
+texture = ExtResource("4_nrliu")
+flip_h = true
+
+[connection signal="pressed" from="TextureButton" to="." method="OnTextureButtonPressed"]

@@ -1,0 +1,41 @@
+[gd_resource type="Resource" script_class="UpgradeDatabase" format=3 uid="uid://vvfse7ih5blb"]
+
+[ext_resource type="Script" uid="uid://d1y0lsc7p8q0c" path="res://Resources/UpgradeDatabase.gd" id="1_ei8lx"]
+[ext_resource type="Script" uid="uid://csf5u7gwwqn03" path="res://Resources/UpgradeData.gd" id="2_32kba"]
+[ext_resource type="Texture2D" uid="uid://c55i16hx1xgdn" path="res://addons/at-icons/control/gauge.svg" id="3_32kba"]
+[ext_resource type="Texture2D" uid="uid://cky2517iun4w5" path="res://addons/at-icons/control/car.svg" id="3_75htk"]
+[ext_resource type="Texture2D" uid="uid://dxepek2fbgoae" path="res://addons/at-icons/control/wing.svg" id="3_gd61q"]
+
+[sub_resource type="Resource" id="Resource_ei8lx"]
+script = ExtResource("2_32kba")
+saveID = &"Speed"
+displayName = "Speed"
+description = "This will improve your Speed"
+icon = ExtResource("3_gd61q")
+metadata/_custom_type_script = "uid://csf5u7gwwqn03"
+
+[sub_resource type="Resource" id="Resource_32kba"]
+script = ExtResource("2_32kba")
+saveID = &"Acceleration"
+displayName = "Acceleration"
+prerequisites = Array[ExtResource("2_32kba")]([SubResource("Resource_ei8lx")])
+editorPosition = Vector2(1, 1)
+description = "This will improve your Acceleration"
+icon = ExtResource("3_32kba")
+metadata/_custom_type_script = "uid://csf5u7gwwqn03"
+
+[sub_resource type="Resource" id="Resource_75htk"]
+script = ExtResource("2_32kba")
+saveID = &"Extra Car"
+displayName = "Extra Car"
+baseCost = 5
+prerequisites = Array[ExtResource("2_32kba")]([SubResource("Resource_ei8lx")])
+editorPosition = Vector2(-2, -2)
+description = "Adds and extra Car"
+icon = ExtResource("3_75htk")
+metadata/_custom_type_script = "uid://csf5u7gwwqn03"
+
+[resource]
+script = ExtResource("1_ei8lx")
+upgrades = Array[ExtResource("2_32kba")]([SubResource("Resource_ei8lx"), SubResource("Resource_32kba"), SubResource("Resource_75htk")])
+metadata/_custom_type_script = "uid://d1y0lsc7p8q0c"

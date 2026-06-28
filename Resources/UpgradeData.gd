@@ -1,0 +1,15 @@
+class_name UpgradeData
+extends Resource
+
+@export var saveID: StringName = &"Upgrade"
+@export var displayName: String = "Upgrade"
+@export var baseCost: int = 1
+@export var maxLevel: int = 3
+@export var prerequisites: Array[UpgradeData]
+@export var editorPosition: Vector2
+@export var description: String = "This will improve you"
+@export var icon: Texture2D
+#@export var iconHovered: Texture2D
+#@export var iconSelected: Texture2D
+#@export var iconDisabled: Texture2D
+#@export var iconMaxed: Texture2D

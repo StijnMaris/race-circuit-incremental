@@ -1,0 +1,6 @@
+[gd_scene format=3 uid="uid://ch07olbx5j8lu"]
+
+[ext_resource type="Script" uid="uid://xu4hu3rpsnfw" path="res://Scripts/Economy.gd" id="1_edxfk"]
+
+[node name="Economy" type="Node" unique_id=35274439]
+script = ExtResource("1_edxfk")

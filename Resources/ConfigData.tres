@@ -1,0 +1,8 @@
+[gd_resource type="Resource" script_class="ConfigData" format=3 uid="uid://w703af4mfobl"]
+
+[ext_resource type="Script" uid="uid://ca0md3st2wf28" path="res://Resources/ConfigData.gd" id="1_n8co0"]
+
+[resource]
+script = ExtResource("1_n8co0")
+CarSpeed = 2.0
+metadata/_custom_type_script = "uid://ca0md3st2wf28"

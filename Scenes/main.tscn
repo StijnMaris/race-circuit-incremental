@@ -1,0 +1,52 @@
+[gd_scene format=3 uid="uid://crr06ri5dijjs"]
+
+[ext_resource type="Script" uid="uid://mw8khaq7j0tm" path="res://Scripts/main.gd" id="1_lquwl"]
+[ext_resource type="PackedScene" uid="uid://di1k5jtlol650" path="res://Scenes/track.tscn" id="2_0xm2m"]
+[ext_resource type="PackedScene" uid="uid://ch07olbx5j8lu" path="res://Scenes/Economy.tscn" id="2_1bvp3"]
+[ext_resource type="PackedScene" uid="uid://btj0ajr42i0fd" path="res://Scenes/main_view_ui.tscn" id="3_h2yge"]
+[ext_resource type="PackedScene" uid="uid://kv7kkr7cn1gm" path="res://Scenes/UpgradesMenu.tscn" id="5_lquwl"]
+
+[sub_resource type="Animation" id="Animation_272bh"]
+resource_name = "Mine"
+length = 3.0
+step = 0.1
+
+[sub_resource type="Animation" id="Animation_5vw27"]
+length = 0.001
+
+[sub_resource type="AnimationLibrary" id="AnimationLibrary_kek77"]
+_data = {
+&"Mine": SubResource("Animation_272bh"),
+&"RESET": SubResource("Animation_5vw27")
+}
+
+[node name="Main" type="Control" unique_id=1479841335 node_paths=PackedStringArray("upgrades")]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_lquwl")
+upgrades = NodePath("UpgradesMenu")
+
+[node name="Economy" parent="." unique_id=35274439 instance=ExtResource("2_1bvp3")]
+
+[node name="Track" parent="." unique_id=1574861434 instance=ExtResource("2_0xm2m")]
+layout_mode = 1
+
+[node name="MainViewUI" parent="." unique_id=404038304 instance=ExtResource("3_h2yge")]
+layout_mode = 1
+
+[node name="AnimationPlayer" type="AnimationPlayer" parent="." unique_id=39502951]
+libraries/ = SubResource("AnimationLibrary_kek77")
+
+[node name="UpgradesMenu" parent="." unique_id=18762419 instance=ExtResource("5_lquwl")]
+visible = false
+layout_mode = 1
+
+[connection signal="MoneyChanged" from="Economy" to="MainViewUI" method="OnMoneyChanged"]
+[connection signal="LapComplete" from="Track" to="." method="_on_path_2d_lap_complete"]
+[connection signal="LapComplete" from="Track" to="Economy" method="OnTrackLapComplete"]
+[connection signal="UpgradesButtonPressed" from="MainViewUI" to="." method="OnMainViewUIUpgradesButtonPressed"]
+[connection signal="animation_finished" from="AnimationPlayer" to="." method="_on_animation_player_animation_finished"]

@@ -1,0 +1,47 @@
+[gd_scene format=3 uid="uid://btj0ajr42i0fd"]
+
+[ext_resource type="Script" uid="uid://cdpkpwlygvmmh" path="res://Scripts/MainViewUi.gd" id="1_h2o1d"]
+[ext_resource type="Texture2D" uid="uid://dekspfb5xxdxk" path="res://Content/mugello pixel.png" id="2_junxb"]
+[ext_resource type="Texture2D" uid="uid://cnohphars1swk" path="res://Content/mugello pit pixel.png" id="3_qvblb"]
+[ext_resource type="Texture2D" uid="uid://1u1kldm8xtc5" path="res://Content/mugello pit upgrades pixel.png" id="4_qm1vg"]
+[ext_resource type="BitMap" uid="uid://cckt5vr2yv68u" path="res://Content/mugello pit pixel bit mask.png" id="5_raoxw"]
+
+[node name="MainViewUI" type="Control" unique_id=404038304 node_paths=PackedStringArray("moneyLabel")]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("1_h2o1d")
+moneyLabel = NodePath("MoneyLabel")
+
+[node name="TextureRect" type="TextureRect" parent="." unique_id=2129594847]
+visible = false
+layout_mode = 0
+offset_right = 1152.0
+offset_bottom = 648.0
+texture = ExtResource("2_junxb")
+expand_mode = 1
+
+[node name="MoneyLabel" type="Label" parent="." unique_id=1200040608]
+layout_mode = 0
+offset_right = 40.0
+offset_bottom = 23.0
+text = "Money: "
+
+[node name="UpgradesButton" type="TextureButton" parent="." unique_id=1900483598]
+layout_mode = 0
+offset_left = 552.0
+offset_top = 176.0
+offset_right = 824.0
+offset_bottom = 312.0
+texture_normal = ExtResource("3_qvblb")
+texture_pressed = ExtResource("3_qvblb")
+texture_hover = ExtResource("4_qm1vg")
+texture_click_mask = ExtResource("5_raoxw")
+ignore_texture_size = true
+stretch_mode = 0
+
+[connection signal="pressed" from="UpgradesButton" to="." method="OnUpgradesButtonPressed"]
