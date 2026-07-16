@@ -18,3 +18,8 @@ export_credentials.cfg
 .mono/
 data_*/
 mono_crash.*.json
+
+# My Specials
+res://content/Temp/
+res://addons/at-icons/
+res://addons/windows_95_theme/
