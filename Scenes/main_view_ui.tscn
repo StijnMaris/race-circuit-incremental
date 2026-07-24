@@ -1,10 +1,9 @@
 [gd_scene format=3 uid="uid://btj0ajr42i0fd"]
 
 [ext_resource type="Script" uid="uid://cdpkpwlygvmmh" path="res://Scripts/MainViewUi.gd" id="1_h2o1d"]
-[ext_resource type="Texture2D" uid="uid://dekspfb5xxdxk" path="res://Content/mugello pixel.png" id="2_junxb"]
-[ext_resource type="Texture2D" uid="uid://cnohphars1swk" path="res://Content/mugello pit pixel.png" id="3_qvblb"]
-[ext_resource type="Texture2D" uid="uid://1u1kldm8xtc5" path="res://Content/mugello pit upgrades pixel.png" id="4_qm1vg"]
-[ext_resource type="BitMap" uid="uid://cckt5vr2yv68u" path="res://Content/mugello pit pixel bit mask.png" id="5_raoxw"]
+[ext_resource type="Texture2D" uid="uid://bum272ypofepd" path="res://Content/Temp/mugello pixel.png" id="2_junxb"]
+[ext_resource type="Texture2D" uid="uid://dd8xkbohcmn7k" path="res://Content/Temp/mugello pit pixel.png" id="3_qvblb"]
+[ext_resource type="Texture2D" uid="uid://dochexxrhvsgb" path="res://Content/Temp/mugello pit upgrades pixel.png" id="4_qm1vg"]
 
 [node name="MainViewUI" type="Control" unique_id=404038304 node_paths=PackedStringArray("moneyLabel")]
 layout_mode = 3
@@ -40,7 +39,6 @@ offset_bottom = 312.0
 texture_normal = ExtResource("3_qvblb")
 texture_pressed = ExtResource("3_qvblb")
 texture_hover = ExtResource("4_qm1vg")
-texture_click_mask = ExtResource("5_raoxw")
 ignore_texture_size = true
 stretch_mode = 0
 

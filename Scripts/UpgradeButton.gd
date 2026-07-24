@@ -1,25 +1,34 @@
-@tool
+#@tool
 
 class_name UpgradeNode extends Node2D
 
-signal dataChanged
+signal DataChanged
+signal UpgradePressed(upgradeData: UpgradeData)
 
 # Variables
+
+var upgradeData: UpgradeData
+
 @export var prerequezit : Array[Node]:
 	set(value):
 		prerequezit = value
-		dataChanged.emit()
+		DataChanged.emit()
 
 @export var maxLevel: int = 3
 @export var upgradeName: String = "Speed":
 	set(value):
 		upgradeName = value
-		UpdateVisuals()
+		#UpdateVisuals()
 
 @export var upgradeCost: int = 10:
 	set(value):
 		upgradeCost = value
-		UpdateVisuals()
+		#UpdateVisuals()
+
+var level: int = 0:
+	set(value):
+		level = value
+		#UpdateVisuals()
 
 @export_group("internals")
 @export var upgradeNameNode: Label
@@ -27,43 +36,35 @@ signal dataChanged
 @export var textureButtonNode: TextureButton
 @export var costNode: Label
 
-
-var level: int = 0:
-	set(value):
-		level = value
-		UpdateVisuals()
-
 func _ready() -> void:
 	set_notify_transform(true)
-	UpdateVisuals()
+	#UpdateVisuals()
 
 # Function to handle skill activation
 func _on_pressed() -> void:
+	print("Upgrade Pressed")
 	if Engine.is_editor_hint():
 		return
 	
-	level = min(level + 1, maxLevel)
-	
-	UpdateVisuals()
-	
-	textureButtonNode.set_self_modulate(Color(1, 1, 1))
-	if level == maxLevel:
-		textureButtonNode.set_self_modulate(Color(1, 0.39215686917305, 0.5137255191803))
-	
-	#var upgrades = get_children()
-	#for upgrade in upgrades:
-	#	if upgrade is UpgradeNode and level == 1:
-	#		upgrade.set_disabled(false)
+	UpgradePressed.emit(upgradeData)
 
-func UpdateVisuals() -> void:
+func UpdateVisuals(isunlocked: bool, buttonLevel: int) -> void:
 	if not is_node_ready():
 		return
 	
-	upgradeNameNode.set_text(upgradeName)
-	upgradeLevelNode.set_text(str(level) + "/" + str(maxLevel))
-	costNode.set_text(str(upgradeCost) + "$")
+	if textureButtonNode.disabled == true && isunlocked:
+		textureButtonNode.disabled = false
+		textureButtonNode.set_self_modulate(Color(1, 1, 1))
+	
+	if buttonLevel == upgradeData.maxLevel:
+		textureButtonNode.set_self_modulate(Color(1, 0.39215686917305, 0.5137255191803))
+	
+	textureButtonNode.texture_normal = upgradeData.icon
+	upgradeNameNode.set_text(upgradeData.displayName)
+	upgradeLevelNode.set_text(str(buttonLevel) + "/" + str(upgradeData.maxLevel))
+	costNode.set_text(str(upgradeData.baseCost) + "$")
 
 func _notification(notificationType):
 	if notificationType == NOTIFICATION_TRANSFORM_CHANGED:
-		dataChanged.emit()
+		DataChanged.emit()
 		#print("move")

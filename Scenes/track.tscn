@@ -2,8 +2,8 @@
 
 [ext_resource type="Script" uid="uid://b08a8sxk0eyep" path="res://Scripts/Track.gd" id="1_l5ksx"]
 [ext_resource type="Script" uid="uid://ca0md3st2wf28" path="res://Resources/ConfigData.gd" id="2_xoefw"]
-[ext_resource type="Texture2D" uid="uid://dekspfb5xxdxk" path="res://Content/mugello pixel.png" id="3_bcua6"]
-[ext_resource type="Texture2D" uid="uid://tcnc2ngwohsb" path="res://Content/f1_pixel.png" id="4_nrliu"]
+[ext_resource type="Texture2D" uid="uid://dekspfb5xxdxk" path="res://Content/Temp/mugello pixel.png" id="3_bcua6"]
+[ext_resource type="Texture2D" uid="uid://tcnc2ngwohsb" path="res://Content/Temp/f1_pixel.png" id="4_nrliu"]
 
 [sub_resource type="Resource" id="Resource_ucvjy"]
 script = ExtResource("2_xoefw")
