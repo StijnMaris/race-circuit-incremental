@@ -3,7 +3,6 @@
 class_name UpgradeNode extends Node2D
 
 signal DataChanged
-signal UpgradePressed(upgradeData: UpgradeData)
 
 # Variables
 
@@ -46,7 +45,7 @@ func _on_pressed() -> void:
 	if Engine.is_editor_hint():
 		return
 	
-	UpgradePressed.emit(upgradeData)
+	GameEvents.UpgradeRequested.emit(upgradeData)
 
 func UpdateVisuals(isunlocked: bool, buttonLevel: int) -> void:
 	if not is_node_ready():

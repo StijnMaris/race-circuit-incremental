@@ -45,8 +45,6 @@ libraries/ = SubResource("AnimationLibrary_kek77")
 visible = false
 layout_mode = 1
 
-[connection signal="MoneyChanged" from="Economy" to="MainViewUI" method="OnMoneyChanged"]
 [connection signal="LapComplete" from="Track" to="." method="_on_path_2d_lap_complete"]
 [connection signal="LapComplete" from="Track" to="Economy" method="OnTrackLapComplete"]
-[connection signal="UpgradesButtonPressed" from="MainViewUI" to="." method="OnMainViewUIUpgradesButtonPressed"]
 [connection signal="animation_finished" from="AnimationPlayer" to="." method="_on_animation_player_animation_finished"]

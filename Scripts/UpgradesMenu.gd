@@ -2,8 +2,6 @@
 
 extends Control
 
-signal UpgradeRequested(upgradeData: UpgradeData)
-
 @export var connectionsNode: Node2D
 @export var buttonsNode: Node2D
 @export var upgradeButtonScene: PackedScene
@@ -17,17 +15,25 @@ var buttonMap: Dictionary
 
 # Called when the node enters the scene tree for the first time.
 func _ready() -> void:
+	visibility_changed.connect(OnVisibilityChanged)
+	
+	GameEvents.UpgradePressed.connect(onUpgradePressed)
+	GameEvents.UpgradePurchased.connect(onUpgradePurchased)
+	GameEvents.UpgradeRequested.connect(upgradeManagerNode.purchase)
+
 	if upgradeManagerNode is UpgradeManager:
-		upgradeManagerNode.upgradePurchased.connect(onUpgradePurchased)
-		UpgradeRequested.connect(upgradeManagerNode.purchase)
-		
 		SpawTree()
 		GenerateConnections()
-	
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel"):
 		hide()
+
+func OnVisibilityChanged():
+	if visible:
+		process_mode = PROCESS_MODE_INHERIT
+	else:
+		process_mode = PROCESS_MODE_DISABLED
 
 # Called every frame. 'delta' is the elapsed time since the previous frame.
 func _process(delta: float) -> void:
@@ -63,14 +69,13 @@ func SpawTree() -> void:
 		buttonMap[upgradeData] = buttonNode
 		
 		if buttonNode is UpgradeNode:
-			if not buttonNode.UpgradePressed.is_connected(onUpgradePressed):
-				buttonNode.UpgradePressed.connect(onUpgradePressed)
-
+			continue
+		
 		buttonsNode.add_child(buttonNode)
 		buttonNode.UpdateVisuals(upgradeManagerNode.isUnlocked(upgradeData), upgradeManagerNode.levels[upgradeData])
 		
 func onUpgradePressed(upgradeData: UpgradeData) -> void:
-	UpgradeRequested.emit(upgradeData)
+	pass
 	
 func onUpgradePurchased(upgradeData: UpgradeData) -> void:
 	GenerateConnections()

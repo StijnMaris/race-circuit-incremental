@@ -1,7 +1,5 @@
 class_name UpgradeManager extends Node
 
-signal upgradePurchased(upgradeData: UpgradeData)
-
 #const upgradeDatabase = preload("res://Resources/UpgradeDatabase.tres")
 
 @export var upgradeDatabase: UpgradeDatabase
@@ -35,7 +33,7 @@ func purchase(upgradeData: UpgradeData) -> void:
 	if isUnlocked(upgradeData): #add money check
 		#remove money
 		levels[upgradeData] = min(levels[upgradeData] + 1, upgradeData.maxLevel)
-		upgradePurchased.emit(upgradeData)
+		GameEvents.UpgradePurchased.emit(upgradeData)
 		
 func getUpgrades() -> Array[UpgradeData]:
 	return upgradeDatabase.upgrades

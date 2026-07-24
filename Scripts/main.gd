@@ -4,7 +4,8 @@ extends Control
 
 var laps = 0
 
-#func _ready() -> void:
+func _ready() -> void:
+	GameEvents.UpgradesMenuButtonPressed.connect(OnMainViewUIUpgradesButtonPressed)
 	#update_text()
 
 #func _process(delta):

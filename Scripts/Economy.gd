@@ -1,12 +1,10 @@
-extends Node
+class_name Economy extends Node
 
-signal MoneyChanged(Money : int)
-
-var money: int
+var currentMoney: int
 
 # Called when the node enters the scene tree for the first time.
 func _ready() -> void:
-	pass # Replace with function body.
+	GameEvents.TrySpendMoney.connect(OnTrySpendMoney)
 
 
 # Called every frame. 'delta' is the elapsed time since the previous frame.
@@ -15,5 +13,12 @@ func _process(delta: float) -> void:
 
 
 func OnTrackLapComplete(Laps: int) -> void:
-	money += 1
-	MoneyChanged.emit(money)
+	currentMoney += 1
+	GameEvents.MoneyChanged.emit(currentMoney)
+
+
+func OnTrySpendMoney(Money: int) -> void:
+	if currentMoney > Money:
+		currentMoney -= Money
+		GameEvents.MoneyChanged.emit(currentMoney)
+	

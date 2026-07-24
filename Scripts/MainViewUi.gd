@@ -1,11 +1,10 @@
 extends Control
 
-signal UpgradesButtonPressed
-
 @export var moneyLabel: Label
 
 # Called when the node enters the scene tree for the first time.
 func _ready() -> void:
+	GameEvents.MoneyChanged.connect(OnMoneyChanged)
 	OnMoneyChanged(0)
 
 
@@ -19,4 +18,4 @@ func OnMoneyChanged(newMoney: int) -> void:
 
 func OnUpgradesButtonPressed() -> void:
 	prints("Upgrades Button Pressed")
-	UpgradesButtonPressed.emit()
+	GameEvents.UpgradesMenuButtonPressed.emit()
