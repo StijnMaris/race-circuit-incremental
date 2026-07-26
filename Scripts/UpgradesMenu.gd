@@ -17,9 +17,8 @@ var buttonMap: Dictionary
 func _ready() -> void:
 	visibility_changed.connect(OnVisibilityChanged)
 	
-	GameEvents.UpgradePressed.connect(onUpgradePressed)
-	GameEvents.UpgradePurchased.connect(onUpgradePurchased)
-	GameEvents.UpgradeRequested.connect(upgradeManagerNode.purchase)
+	GameEvents.UpgradeRequested.connect(OnUpgradeRequested)
+	GameEvents.UpgradePurchased.connect(OnUpgradePurchased)
 
 	if upgradeManagerNode is UpgradeManager:
 		SpawTree()
@@ -62,22 +61,22 @@ func GenerateConnections() -> void:
 				
 				
 func SpawTree() -> void:
-	for upgradeData in upgradeManagerNode.getUpgrades():
+	for upgradeData in upgradeManagerNode.GetUpgrades():
 		var buttonNode = upgradeButtonScene.instantiate()
 		buttonNode.position = upgradeData.editorPosition
 		buttonNode.upgradeData = upgradeData
 		buttonMap[upgradeData] = buttonNode
 		
 		if buttonNode is UpgradeNode:
-			continue
+			pass
 		
 		buttonsNode.add_child(buttonNode)
 		buttonNode.UpdateVisuals(upgradeManagerNode.isUnlocked(upgradeData), upgradeManagerNode.levels[upgradeData])
 		
-func onUpgradePressed(upgradeData: UpgradeData) -> void:
+func OnUpgradeRequested(upgradeData: UpgradeData) -> void:
 	pass
 	
-func onUpgradePurchased(upgradeData: UpgradeData) -> void:
+func OnUpgradePurchased(upgradeData: UpgradeData) -> void:
 	GenerateConnections()
 	
 	buttonMap[upgradeData].UpdateVisuals(upgradeManagerNode.isUnlocked(upgradeData), upgradeManagerNode.levels[upgradeData])

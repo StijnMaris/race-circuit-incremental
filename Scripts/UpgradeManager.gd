@@ -9,6 +9,7 @@ var levels: Dictionary
 
 # Called when the node enters the scene tree for the first time.
 func _ready() -> void:
+	GameEvents.UpgradeRequested.connect(OnUpgradeRequested)
 	for upgradeData in  upgradeDatabase.upgrades:
 		levels[upgradeData] = 0
 		
@@ -28,12 +29,19 @@ func isUnlocked(upgradeData: UpgradeData) -> bool:
 			return false
 	
 	return true;
+	
+func OnUpgradeRequested(upgradeData: UpgradeData) -> void:
+	if isUnlocked(upgradeData):
+		var callback: Callable = OnCurrencySpent.bind(upgradeData)
+		GameEvents.TrySpendCurrency.emit(Economy.CurrencyType.MONEY, upgradeData.baseCost, callback )
 
-func purchase(upgradeData: UpgradeData) -> void:
-	if isUnlocked(upgradeData): #add money check
-		#remove money
-		levels[upgradeData] = min(levels[upgradeData] + 1, upgradeData.maxLevel)
-		GameEvents.UpgradePurchased.emit(upgradeData)
-		
-func getUpgrades() -> Array[UpgradeData]:
+func OnCurrencySpent(wasSuccesfull: bool, upgradeData: UpgradeData) -> void:
+	if wasSuccesfull:
+		Purchase(upgradeData)
+
+func Purchase(upgradeData: UpgradeData) -> void:
+	levels[upgradeData] = min(levels[upgradeData] + 1, upgradeData.maxLevel)
+	GameEvents.UpgradePurchased.emit(upgradeData)
+
+func GetUpgrades() -> Array[UpgradeData]:
 	return upgradeDatabase.upgrades
