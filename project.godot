@@ -18,6 +18,7 @@ config/icon="res://icon.svg"
 [autoload]
 
 GameEvents="*uid://cpwy0lkx4uf4v"
+GameEnums="*uid://bo2bjhxc0c6"
 
 [editor]
 

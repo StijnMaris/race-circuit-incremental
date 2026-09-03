@@ -33,7 +33,7 @@ func isUnlocked(upgradeData: UpgradeData) -> bool:
 func OnUpgradeRequested(upgradeData: UpgradeData) -> void:
 	if isUnlocked(upgradeData):
 		var callback: Callable = OnCurrencySpent.bind(upgradeData)
-		GameEvents.TrySpendCurrency.emit(Economy.CurrencyType.MONEY, upgradeData.baseCost, callback )
+		GameEvents.TrySpendCurrency.emit(GameEnums.CurrencyType.MONEY, upgradeData.baseCost, callback )
 
 func OnCurrencySpent(wasSuccesfull: bool, upgradeData: UpgradeData) -> void:
 	if wasSuccesfull:

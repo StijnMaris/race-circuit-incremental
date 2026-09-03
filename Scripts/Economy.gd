@@ -1,13 +1,5 @@
 class_name Economy extends Node
 
-enum CurrencyType
-{
-	MONEY,
-	PREMIUM,
-	PRESTIGE_POINTS
-}
-	
-
 var currentMoney: int
 
 # Called when the node enters the scene tree for the first time.
@@ -25,7 +17,7 @@ func OnTrackLapComplete(Laps: int) -> void:
 	GameEvents.CurrencyChanged.emit(currentMoney)
 
 
-func OnTrySpendCurrency(currencyType: CurrencyType, amount: int, succesCallable : Callable) -> void:
+func OnTrySpendCurrency(currencyType: GameEnums.CurrencyType, amount: int, succesCallable : Callable) -> void:
 	var wasSuccesfull := false
 	
 	if currentMoney >= amount:

@@ -1,0 +1,6 @@
+[gd_scene format=3 uid="uid://cj0m7fs7xnmtc"]
+
+[ext_resource type="Script" uid="uid://1dnwafwbiobq" path="res://Scripts/AttributeManager.gd" id="1_yeh5s"]
+
+[node name="AttributeManager" type="Node" unique_id=725133212]
+script = ExtResource("1_yeh5s")

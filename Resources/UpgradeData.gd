@@ -3,6 +3,7 @@ extends Resource
 
 @export var saveID: StringName = &"Upgrade"
 @export var displayName: String = "Upgrade"
+@export var effects: Array[UpgradeEffect]
 @export var baseCost: int = 1
 @export var maxLevel: int = 3
 @export var prerequisites: Array[UpgradeData]

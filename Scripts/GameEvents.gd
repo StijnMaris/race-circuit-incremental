@@ -7,5 +7,10 @@ signal UpgradeRequested(upgradeData: UpgradeData)
 signal UpgradePurchased(upgradeData: UpgradeData)
 
 # Economy
-signal TrySpendCurrency(currency : Economy.CurrencyType, amount : int, succesCallback: Callable)
-signal CurrencyChanged(currency : Economy.CurrencyType, amount : int)
+signal TrySpendCurrency(currency : GameEnums.CurrencyType, amount : int, succesCallback: Callable)
+signal CurrencyChanged(currency : GameEnums.CurrencyType, amount : int)
+
+# Car
+signal IncreaseCarBaseSpeed(amount: float)
+signal IncreaseCarSpeedMultipier(amount: float)
+signal CarTotalSpeedChanged(amount: float)
