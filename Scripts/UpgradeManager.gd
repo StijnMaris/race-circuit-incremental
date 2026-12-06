@@ -6,6 +6,7 @@ class_name UpgradeManager extends Node
 
 var dependents: Dictionary
 var levels: Dictionary
+var currentIncomePerLap: int = 1
 
 # Called when the node enters the scene tree for the first time.
 func _ready() -> void:
@@ -17,7 +18,6 @@ func _ready() -> void:
 			if not dependents.has(prerequisite):
 				dependents[prerequisite] = []
 			dependents[prerequisite].append(upgradeData)
-
 
 # Called every frame. 'delta' is the elapsed time since the previous frame.
 func _process(delta: float) -> void:
@@ -40,8 +40,30 @@ func OnCurrencySpent(wasSuccesfull: bool, upgradeData: UpgradeData) -> void:
 		Purchase(upgradeData)
 
 func Purchase(upgradeData: UpgradeData) -> void:
-	levels[upgradeData] = min(levels[upgradeData] + 1, upgradeData.maxLevel)
+	var oldLevel: int = int(levels[upgradeData])
+	levels[upgradeData] = min(oldLevel + 1, upgradeData.maxLevel)
+	var levelDelta: int = int(levels[upgradeData]) - oldLevel
 	GameEvents.UpgradePurchased.emit(upgradeData)
+	
+	for upgradeEffect in upgradeData.effects:
+		var effectValue: float = upgradeEffect.valuePerLevel * levelDelta
+		ApplyEffect(upgradeEffect, effectValue)
+
+func ApplyEffect(upgradeEffect: UpgradeEffect, effectValue: float) -> void:
+	if upgradeEffect.attributeType == GameEnums.AttributeType.CAR_AMOUNT:
+		GameEvents.IncreaseCarAmount.emit(int(effectValue))
+	elif upgradeEffect.attributeType == GameEnums.AttributeType.CAR_SPEED:
+		if upgradeEffect.operationType == GameEnums.OperationType.FLAT_ADD:
+			GameEvents.IncreaseCarBaseSpeed.emit(effectValue)
+		else:
+			# PERCENT_ADD / MULTIPLIER scale the car speed by the per level value
+			var speedMultiplier: float = upgradeEffect.valuePerLevel
+			if upgradeEffect.operationType == GameEnums.OperationType.PERCENT_ADD:
+				speedMultiplier = upgradeEffect.valuePerLevel / 100.0
+			GameEvents.IncreaseCarSpeedMultipier.emit(speedMultiplier)
+	elif upgradeEffect.attributeType == GameEnums.AttributeType.INCOME_PER_LAP:
+		currentIncomePerLap += int(effectValue)
+		GameEvents.IncomePerLapChanged.emit(currentIncomePerLap)
 
 func GetUpgrades() -> Array[UpgradeData]:
 	return upgradeDatabase.upgrades

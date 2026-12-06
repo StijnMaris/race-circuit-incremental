@@ -23,3 +23,10 @@ mono_crash.*.json
 Content/Temp/
 addons/at-icons/
 addons/windows_95_theme/
+
+# Logs and generated local files
+*.log
+code-indexing.html
+
+# Local process notes (kept on disk, not committed)
+PostMortems/

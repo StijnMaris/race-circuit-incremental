@@ -1,0 +1,27 @@
+[gd_scene format=3 uid="uid://dtestingrace1"]
+
+[ext_resource type="Script" path="res://Scripts/Steering/SteeringTest.gd" id="1_st"]
+[ext_resource type="Script" path="res://Scripts/Steering/SteeringRaceManager.gd" id="2_rms"]
+[ext_resource type="Script" path="res://Scripts/Steering/SteeringTrack.gd" id="3_str"]
+
+[node name="SteeringTest" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_st")
+
+[node name="SteeringTrack" type="Node2D" parent="."]
+script = ExtResource("3_str")
+trackPath = NodePath("TrackPath")
+
+[node name="TrackPath" type="Path2D" parent="SteeringTrack"]
+
+[node name="SteeringRaceManager" type="Node" parent="."]
+script = ExtResource("2_rms")
+
+[node name="Camera2D" type="Camera2D" parent="."]
+position = Vector2(0, 0)
+ortho_scale = 500.0

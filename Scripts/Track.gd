@@ -1,58 +1,322 @@
 extends Control
 
-signal LapComplete(Laps : int)
+signal LapComplete(Laps: int)
 
+const PIT_SPAWN_INTERVAL: float = 0.7
+const KART_SCENE: PackedScene = preload("res://Scenes/Kart.tscn")
+const VEHICLE_CLASS_PATHS: Array = [
+	"res://Resources/Vehicles/RentalKart.tres",
+	"res://Resources/Vehicles/SportKart.tres",
+	"res://Resources/Vehicles/GTCar.tres",
+	"res://Resources/Vehicles/FormulaCar.tres",
+]
+
+# Legacy wiring used solely to find the Path2D; the node itself is freed in _ready.
 @export var trackPathFollow2D: PathFollow2D
-var currentCarSpeed = 0.01
-var desiredCarSpeed = 0.01
-var progressRatio : float = 0
+@export var configData: ConfigData
+@export var use_procedural_circuit: bool = false
 
-var speedBoostTween: Tween
+var simulator: RaceSimulator
+var debug_drawer: TrackDebugDrawer
+var procedural_renderer: ProceduralTrackRenderer
+var _track_background: Control
+var _background_texture: Texture2D = null
+var _upgrades_menu: Control = null
+var _pending_pit_spawns: int = 0
+var _pit_spawn_cooldown: float = 0.0
+var track_path: Path2D
+var vehicle_classes: Array[VehicleClassData] = []
 var speedBoostTimer: Timer
-var isBoosted: bool
+var isBoosted: bool = false
 
-@export var configData : ConfigData
+var _base_speed_bonus: float = 0.0
+var _global_speed_multiplier: float = 1.0
+var _active_boost_multiplier: float = 1.0
+var _speed_step: int = 0
 
-# Called when the node enters the scene tree for the first time.
+
 func _ready() -> void:
+	if trackPathFollow2D != null:
+		track_path = trackPathFollow2D.get_parent() as Path2D
+	if track_path == null:
+		track_path = get_node("TextureButton/Path2D") as Path2D
+	if track_path != null:
+		_track_background = track_path.get_parent() as Control
+	if _track_background is TextureButton:
+		_background_texture = (_track_background as TextureButton).texture_normal
+	if get_parent() != null:
+		_upgrades_menu = get_parent().get_node_or_null("UpgradesMenu") as Control
+
+	if trackPathFollow2D != null and track_path != null and trackPathFollow2D.get_parent() == track_path:
+		track_path.remove_child(trackPathFollow2D)
+		trackPathFollow2D.queue_free()
+
 	speedBoostTimer = Timer.new()
 	speedBoostTimer.one_shot = true
 	speedBoostTimer.timeout.connect(OnBoostEnd)
 	add_child(speedBoostTimer)
 
+	for path in VEHICLE_CLASS_PATHS:
+		var preset := load(path) as VehicleClassData
+		if preset != null:
+			vehicle_classes.append(preset)
 
-# Called every frame. 'delta' is the elapsed time since the previous frame.
+	procedural_renderer = ProceduralTrackRenderer.new()
+	procedural_renderer.visible = false
+	add_child(procedural_renderer)
+
+	simulator = RaceSimulator.new()
+	add_child(simulator)
+
+	if use_procedural_circuit:
+		var procedural_ok: bool = _apply_new_procedural_circuit(randi())
+		if not procedural_ok:
+			_apply_circuit(_build_mugello_circuit(), false)
+	else:
+		_apply_circuit(_build_mugello_circuit(), false)
+
+	debug_drawer = TrackDebugDrawer.new()
+	debug_drawer.set_simulator(simulator)
+	debug_drawer.visible = false
+	add_child(debug_drawer)
+
+	GameEvents.IncreaseCarAmount.connect(OnIncreaseCarAmount)
+	GameEvents.IncreaseCarBaseSpeed.connect(OnIncreaseCarBaseSpeed)
+	GameEvents.IncreaseCarSpeedMultipier.connect(OnIncreaseCarSpeedMultipier)
+	GameEvents.LapCompleted.connect(_on_kart_lap_completed)
+
+	_spawn_kart(false)
+
+
+# Known caveat: if the upgrades menu stays open a long time, a bought kart is
+# silently delayed until it closes. A future "kart waiting in pits" indicator
+# or max-delay spawn is a noted TBD in the plan; do not add UI here.
 func _process(delta: float) -> void:
-	progressRatio += delta * currentCarSpeed
-	
-	while progressRatio >= 1 :
-		progressRatio -= 1
-		LapComplete.emit(1)
-	
-	trackPathFollow2D.progress_ratio = progressRatio
+	if _pit_spawn_cooldown > 0.0:
+		_pit_spawn_cooldown = maxf(0.0, _pit_spawn_cooldown - delta)
+	_try_spawn_pending()
+
+
+func _upgrades_menu_visible() -> bool:
+	return _upgrades_menu != null and is_instance_valid(_upgrades_menu) and _upgrades_menu.visible
+
+
+func _queue_pit_spawn() -> void:
+	_pending_pit_spawns += 1
+	_try_spawn_pending()
+
+
+func _try_spawn_pending() -> void:
+	if _pending_pit_spawns <= 0 or _pit_spawn_cooldown > 0.0 or _upgrades_menu_visible():
+		return
+	_pending_pit_spawns -= 1
+	_spawn_kart(true)
+	_pit_spawn_cooldown = PIT_SPAWN_INTERVAL
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	var key_event := event as InputEventKey
+	if key_event == null or not key_event.pressed or key_event.echo:
+		return
+	if key_event.keycode == KEY_F1:
+		if debug_drawer != null:
+			debug_drawer.visible = !debug_drawer.visible
+			if debug_drawer.visible:
+				debug_drawer.queue_redraw()
+	elif key_event.keycode == KEY_F2:
+		if simulator != null:
+			_speed_step = (_speed_step + 1) % 3
+			match _speed_step:
+				0:
+					simulator.time_scale = 1.0
+				1:
+					simulator.time_scale = 2.0
+				2:
+					simulator.time_scale = 4.0
+			prints("Sim speed: ", simulator.time_scale, "x")
+	elif key_event.keycode == KEY_F3:
+		var procedural_ok: bool = _apply_new_procedural_circuit(randi())
+		if not procedural_ok:
+			_apply_circuit(_build_mugello_circuit(), false)
+			_reset_karts_on_current_circuit()
+
+
+func _spawn_kart(from_pit: bool) -> Kart:
+	if simulator == null:
+		return null
+	var kart := KART_SCENE.instantiate() as Kart
+	if kart == null:
+		return null
+	var preset: VehicleClassData = vehicle_classes[simulator.karts.size() % vehicle_classes.size()] if not vehicle_classes.is_empty() else null
+	if preset != null:
+		kart.apply_vehicle_class(preset)
+		_apply_global_speed_to(kart)
+	if from_pit:
+		kart.distance_along_track = 0.0
+		kart.lateral_offset = simulator.pit_lane_offset
+		kart.target_v = kart.lateral_offset
+		kart.state = GameEnums.GuideState.PIT_EXIT
+	else:
+		kart.distance_along_track = -30.0 * float(simulator.karts.size())
+		kart.state = GameEnums.GuideState.CRUISE
+	_place_kart_at_guide(kart)
+	kart.z_index = 2
+	simulator.add_kart(kart)
+	if preset != null:
+		# Kart._ready() re-applies the raw class stats on entering the tree,
+		# which would wipe the global speed recompute above, so redo it.
+		kart.apply_vehicle_class(preset)
+		_apply_global_speed_to(kart)
+	return kart
+
+
+func _place_kart_at_guide(kart: Kart) -> void:
+	if simulator == null or kart == null:
+		return
+	var slice := simulator.get_slice_at_distance(kart.distance_along_track)
+	if slice == null:
+		return
+	# Simulator sits at the origin with identity transform as a child of
+	# this Control at the origin, so local coords match slice world positions.
+	kart.position = slice.get_world_pos(kart.lateral_offset)
+	kart.heading = slice.forward.angle()
+	kart.rotation = kart.heading
+	kart.velocity = Vector2.ZERO
+	kart.guide_world_pos = kart.position
+	kart.current_slice_index = slice.index
+
+
+func _build_mugello_circuit() -> Dictionary:
+	if track_path == null:
+		return {"slices": [], "lap_length": 0.0}
+	# The hand-authored Mugello Path2D is the ideal racing line, not the
+	# centre line, so the builder derives the centre/edges from it.
+	return CircuitBuilder.build_from_curve(track_path.curve, 10.0, 22.0, 22.0, track_path.global_transform, true)
+
+
+func _apply_circuit(circuit: Dictionary, procedural: bool) -> void:
+	if simulator == null:
+		return
+	simulator.set_circuit(circuit)
+	if procedural:
+		var typed_slices: Array[TrackSlice] = []
+		var raw_slices: Array = circuit.get("slices", [])
+		for entry in raw_slices:
+			if entry is TrackSlice:
+				typed_slices.append(entry as TrackSlice)
+		if procedural_renderer != null:
+			procedural_renderer.set_circuit_data(typed_slices, float(circuit.get("pit_lane_offset", 54.0)), float(circuit.get("pit_merge_distance", 180.0)))
+			procedural_renderer.visible = true
+		if _track_background != null:
+			# Invisible-but-present button still receives clicks -> the
+			# OnTextureButtonPressed boost works over the procedural renderer.
+			# The renderer is a Node2D under this Control; Control gui input
+			# happens in the viewport gui phase regardless of Node2D drawing,
+			# and procedural_renderer (Node2D, no gui input) does not consume
+			# clicks over the button rect.
+			_track_background.visible = true
+			_track_background.modulate = Color(1, 1, 1, 0)
+			if _track_background is TextureButton:
+				(_track_background as TextureButton).texture_normal = null
+	else:
+		if procedural_renderer != null:
+			procedural_renderer.visible = false
+			procedural_renderer.clear_circuit()
+		if _track_background != null:
+			_track_background.visible = true
+			_track_background.modulate = Color(1, 1, 1, 1)
+			if _track_background is TextureButton:
+				(_track_background as TextureButton).texture_normal = _background_texture
+
+
+func _apply_new_procedural_circuit(seed_val: int) -> bool:
+	var generated_circuit: Dictionary = CircuitGenerator.generate_circuit(seed_val)
+	if not bool(generated_circuit.get("valid", false)):
+		prints("Procedural circuit invalid for seed ", seed_val, " retrying once")
+		generated_circuit = CircuitGenerator.generate_circuit(seed_val + 1)
+	if not bool(generated_circuit.get("valid", false)):
+		push_warning("Procedural circuit invalid for seed " + str(seed_val) + " and retry " + str(seed_val + 1) + "; not applying it")
+		return false
+	var built: Dictionary = CircuitBuilder.build_from_curve(generated_circuit["curve"], 10.0, float(generated_circuit["width_left"]), float(generated_circuit["width_right"]), Transform2D.IDENTITY)
+	_apply_circuit(built, true)
+	_reset_karts_on_current_circuit()
+	prints("Procedural circuit ", seed_val, " lap=", int(built["lap_length"]))
+	return true
+
+
+func _reset_karts_on_current_circuit() -> void:
+	if simulator == null:
+		return
+	for kart_index in range(simulator.karts.size()):
+		var kart: Kart = simulator.karts[kart_index]
+		if kart == null:
+			continue
+		kart.distance_along_track = -30.0 * float(kart_index)
+		var starting_slice: TrackSlice = simulator.get_slice_at_distance(kart.distance_along_track)
+		kart.lateral_offset = starting_slice.racing_line_v if starting_slice != null else 0.0
+		kart.target_v = kart.lateral_offset
+		kart.state = GameEnums.GuideState.CRUISE
+		kart.laps_completed = 0
+		kart.velocity = Vector2.ZERO
+		_place_kart_at_guide(kart)
+
+
+func _apply_global_speed_to(kart: Kart) -> void:
+	if kart == null or kart.vehicle_class == null:
+		return
+	kart.top_speed = kart.vehicle_class.top_speed * _global_speed_multiplier + _base_speed_bonus
+
+
+func OnIncreaseCarAmount(amount: int) -> void:
+	for i in range(amount):
+		_queue_pit_spawn()
+
+
+func OnIncreaseCarBaseSpeed(amount: float) -> void:
+	_base_speed_bonus += amount
+	if simulator == null:
+		return
+	for kart in simulator.karts:
+		_apply_global_speed_to(kart)
+
+
+func OnIncreaseCarSpeedMultipier(amount: float) -> void:
+	_global_speed_multiplier *= (1.0 + amount)
+	if simulator == null:
+		return
+	for kart in simulator.karts:
+		_apply_global_speed_to(kart)
+
+
+func _on_kart_lap_completed(vehicle: Node2D) -> void:
+	var kart := vehicle as Kart
+	if kart != null:
+		LapComplete.emit(kart.laps_completed)
+
 
 func OnTextureButtonPressed() -> void:
 	prints("Track Button Pressed")
-	
-	BoostCarSpeed(configData.baseCarBoostMultiplier, configData.baseCarBoostTime)
+	if configData != null:
+		BoostCarSpeed(float(configData.baseCarBoostMultiplier), float(configData.baseCarBoostTime))
 
-func BoostCarSpeed(boostMultiplier : float, boostDuration : float) -> void:
-	if !isBoosted:
+
+func BoostCarSpeed(boost_multiplier: float, boost_duration: float) -> void:
+	if not isBoosted:
 		isBoosted = true
-		SetDesiredCarSpeed(configData.baseCarSpeed * boostMultiplier)
-	
-	speedBoostTimer.start(boostDuration)
+		_active_boost_multiplier = boost_multiplier
+		if simulator != null:
+			for kart in simulator.karts:
+				kart.speed_multiplier *= boost_multiplier
+	# Karts spawned mid-boost keep speed_multiplier 1.0; accepted 3.2 scope.
+	if speedBoostTimer != null:
+		speedBoostTimer.wait_time = boost_duration
+		speedBoostTimer.start()
+
 
 func OnBoostEnd() -> void:
-	isBoosted = false
-	
-	SetDesiredCarSpeed(configData.baseCarSpeed)
-
-func SetDesiredCarSpeed(newCarSpeed : float):
-	desiredCarSpeed = newCarSpeed
-	
-	if speedBoostTween:
-		speedBoostTween.kill() # stop any in-progress tween cleanly
-	speedBoostTween = create_tween()
-	speedBoostTween.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)   # gives that smoothstep-like ease in/out
-	speedBoostTween.tween_property(self, "currentCarSpeed", desiredCarSpeed, configData.baseCarAccelerationTime)
+	if isBoosted:
+		if simulator != null and _active_boost_multiplier != 0.0:
+			for kart in simulator.karts:
+				kart.speed_multiplier /= _active_boost_multiplier
+		isBoosted = false
+		_active_boost_multiplier = 1.0

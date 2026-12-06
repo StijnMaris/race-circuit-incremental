@@ -6,10 +6,10 @@
 [ext_resource type="Texture2D" uid="uid://c55i16hx1xgdn" path="res://addons/at-icons/control/gauge.svg" id="3_32kba"]
 [ext_resource type="Texture2D" uid="uid://cky2517iun4w5" path="res://addons/at-icons/control/car.svg" id="3_75htk"]
 [ext_resource type="Texture2D" uid="uid://dxepek2fbgoae" path="res://addons/at-icons/control/wing.svg" id="3_gd61q"]
+[ext_resource type="Texture2D" uid="uid://deecm65ayj74o" path="res://addons/at-icons/control/baseball_bat.svg" id="7_o2iy8"]
 
 [sub_resource type="Resource" id="Resource_yeh5s"]
 script = ExtResource("3_7p76q")
-attributeType = null
 operationType = 1
 valuePerLevel = 10.0
 metadata/_custom_type_script = "uid://dklxjpljnalrd"
@@ -19,6 +19,7 @@ script = ExtResource("2_32kba")
 saveID = &"Speed"
 displayName = "Speed"
 effects = Array[ExtResource("3_7p76q")]([SubResource("Resource_yeh5s")])
+baseCost = 10
 editorPosition = Vector2(600, 300)
 description = "This will improve your Speed"
 icon = ExtResource("3_gd61q")
@@ -36,32 +37,159 @@ script = ExtResource("2_32kba")
 saveID = &"Acceleration"
 displayName = "Acceleration"
 effects = Array[ExtResource("3_7p76q")]([SubResource("Resource_2f3lx")])
+baseCost = 25
 prerequisites = Array[ExtResource("2_32kba")]([SubResource("Resource_ei8lx")])
 editorPosition = Vector2(800, 300)
 description = "This will improve your Acceleration"
 icon = ExtResource("3_32kba")
 metadata/_custom_type_script = "uid://csf5u7gwwqn03"
 
-[sub_resource type="Resource" id="Resource_q0dn5"]
+[sub_resource type="Resource" id="Resource_mspd1"]
+script = ExtResource("3_7p76q")
+valuePerLevel = 50.0
+metadata/_custom_type_script = "uid://dklxjpljnalrd"
+
+[sub_resource type="Resource" id="Resource_mspd2"]
+script = ExtResource("2_32kba")
+saveID = &"Max Speed"
+displayName = "Max Speed"
+effects = Array[ExtResource("3_7p76q")]([SubResource("Resource_mspd1")])
+baseCost = 60
+prerequisites = Array[ExtResource("2_32kba")]([SubResource("Resource_32kba")])
+editorPosition = Vector2(800, 500)
+description = "This will improve your Top Speed"
+icon = ExtResource("3_gd61q")
+metadata/_custom_type_script = "uid://csf5u7gwwqn03"
+
+[sub_resource type="Resource" id="Resource_trbo1"]
+script = ExtResource("3_7p76q")
+operationType = 2
+valuePerLevel = 0.2
+metadata/_custom_type_script = "uid://dklxjpljnalrd"
+
+[sub_resource type="Resource" id="Resource_trbo2"]
+script = ExtResource("2_32kba")
+saveID = &"Turbo"
+displayName = "Turbo"
+effects = Array[ExtResource("3_7p76q")]([SubResource("Resource_trbo1")])
+baseCost = 150
+prerequisites = Array[ExtResource("2_32kba")]([SubResource("Resource_mspd2")])
+editorPosition = Vector2(800, 700)
+description = "This will boost your Speed"
+icon = ExtResource("3_gd61q")
+metadata/_custom_type_script = "uid://csf5u7gwwqn03"
+
+[sub_resource type="Resource" id="Resource_over1"]
+script = ExtResource("3_7p76q")
+operationType = 2
+valuePerLevel = 1.5
+metadata/_custom_type_script = "uid://dklxjpljnalrd"
+
+[sub_resource type="Resource" id="Resource_over2"]
+script = ExtResource("2_32kba")
+saveID = &"Overdrive"
+displayName = "Overdrive"
+effects = Array[ExtResource("3_7p76q")]([SubResource("Resource_over1")])
+baseCost = 400
+maxLevel = 2
+prerequisites = Array[ExtResource("2_32kba")]([SubResource("Resource_trbo2")])
+editorPosition = Vector2(950, 650)
+description = "This will boost your Speed even further"
+icon = ExtResource("3_gd61q")
+metadata/_custom_type_script = "uid://csf5u7gwwqn03"
+
+[sub_resource type="Resource" id="Resource_boost1"]
+script = ExtResource("3_7p76q")
+operationType = 2
+valuePerLevel = 0.25
+metadata/_custom_type_script = "uid://dklxjpljnalrd"
+
+[sub_resource type="Resource" id="Resource_boost2"]
+script = ExtResource("2_32kba")
+saveID = &"Boost"
+displayName = "Boost"
+effects = Array[ExtResource("3_7p76q")]([SubResource("Resource_boost1")])
+baseCost = 100
+prerequisites = Array[ExtResource("2_32kba")]([SubResource("Resource_ei8lx")])
+editorPosition = Vector2(600, 450)
+description = "This will boost your Speed"
+icon = ExtResource("3_gd61q")
+metadata/_custom_type_script = "uid://csf5u7gwwqn03"
+
+[sub_resource type="Resource" id="Resource_extr1"]
 script = ExtResource("3_7p76q")
 attributeType = 1
-operationType = null
 valuePerLevel = 1.0
 metadata/_custom_type_script = "uid://dklxjpljnalrd"
 
-[sub_resource type="Resource" id="Resource_75htk"]
+[sub_resource type="Resource" id="Resource_extr2"]
 script = ExtResource("2_32kba")
 saveID = &"Extra Car"
 displayName = "Extra Car"
-effects = Array[ExtResource("3_7p76q")]([SubResource("Resource_q0dn5")])
+effects = Array[ExtResource("3_7p76q")]([SubResource("Resource_extr1")])
 baseCost = 5
 prerequisites = Array[ExtResource("2_32kba")]([SubResource("Resource_ei8lx")])
 editorPosition = Vector2(400, 300)
-description = "Adds and extra Car"
+description = "Adds an extra Car"
 icon = ExtResource("3_75htk")
+metadata/_custom_type_script = "uid://csf5u7gwwqn03"
+
+[sub_resource type="Resource" id="Resource_incm1"]
+script = ExtResource("3_7p76q")
+attributeType = 3
+valuePerLevel = 1.0
+metadata/_custom_type_script = "uid://dklxjpljnalrd"
+
+[sub_resource type="Resource" id="Resource_incm2"]
+script = ExtResource("2_32kba")
+saveID = &"Income Amount"
+displayName = "Income Amount"
+effects = Array[ExtResource("3_7p76q")]([SubResource("Resource_incm1")])
+baseCost = 2
+maxLevel = 5
+prerequisites = Array[ExtResource("2_32kba")]([SubResource("Resource_extr2")])
+editorPosition = Vector2(400, 500)
+description = "This will improve your Income"
+icon = ExtResource("7_o2iy8")
+metadata/_custom_type_script = "uid://csf5u7gwwqn03"
+
+[sub_resource type="Resource" id="Resource_prz1"]
+script = ExtResource("3_7p76q")
+attributeType = 3
+valuePerLevel = 5.0
+metadata/_custom_type_script = "uid://dklxjpljnalrd"
+
+[sub_resource type="Resource" id="Resource_prz2"]
+script = ExtResource("2_32kba")
+saveID = &"Prize Money"
+displayName = "Prize Money"
+effects = Array[ExtResource("3_7p76q")]([SubResource("Resource_prz1")])
+baseCost = 15
+prerequisites = Array[ExtResource("2_32kba")]([SubResource("Resource_incm2")])
+editorPosition = Vector2(400, 700)
+description = "This will improve your Income"
+icon = ExtResource("7_o2iy8")
+metadata/_custom_type_script = "uid://csf5u7gwwqn03"
+
+[sub_resource type="Resource" id="Resource_spon1"]
+script = ExtResource("3_7p76q")
+attributeType = 3
+valuePerLevel = 10.0
+metadata/_custom_type_script = "uid://dklxjpljnalrd"
+
+[sub_resource type="Resource" id="Resource_spon2"]
+script = ExtResource("2_32kba")
+saveID = &"Sponsorship"
+displayName = "Sponsorship"
+effects = Array[ExtResource("3_7p76q")]([SubResource("Resource_spon1")])
+baseCost = 40
+prerequisites = Array[ExtResource("2_32kba")]([SubResource("Resource_prz2")])
+editorPosition = Vector2(250, 650)
+description = "This will improve your Income"
+icon = ExtResource("7_o2iy8")
 metadata/_custom_type_script = "uid://csf5u7gwwqn03"
 
 [resource]
 script = ExtResource("1_ei8lx")
-upgrades = Array[ExtResource("2_32kba")]([SubResource("Resource_ei8lx"), SubResource("Resource_32kba"), SubResource("Resource_75htk")])
+upgrades = Array[ExtResource("2_32kba")]([SubResource("Resource_ei8lx"), SubResource("Resource_32kba"), SubResource("Resource_mspd2"), SubResource("Resource_trbo2"), SubResource("Resource_over2"), SubResource("Resource_boost2"), SubResource("Resource_extr2"), SubResource("Resource_incm2"), SubResource("Resource_prz2"), SubResource("Resource_spon2")])
 metadata/_custom_type_script = "uid://d1y0lsc7p8q0c"

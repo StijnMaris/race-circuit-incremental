@@ -5,7 +5,7 @@
 [ext_resource type="Script" uid="uid://cqm6t76srh2aq" path="res://Scripts/UpgradeManager.gd" id="3_435jb"]
 [ext_resource type="Resource" uid="uid://vvfse7ih5blb" path="res://Resources/UpgradeDatabase.tres" id="4_ysjen"]
 
-[node name="UpgradesMenu" type="Control" unique_id=18762419 node_paths=PackedStringArray("connectionsNode", "buttonsNode", "upgradeManagerNode")]
+[node name="UpgradesMenu" type="Control" unique_id=18762419 node_paths=PackedStringArray("connectionsNode", "buttonsNode", "upgradeManagerNode", "moneyLabel")]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -17,6 +17,7 @@ connectionsNode = NodePath("Connections")
 buttonsNode = NodePath("Buttons")
 upgradeButtonScene = ExtResource("1_fkamj")
 upgradeManagerNode = NodePath("UpgradeManager")
+moneyLabel = NodePath("MoneyLabel")
 
 [node name="ColorRect" type="ColorRect" parent="." unique_id=738054464]
 layout_mode = 0
@@ -27,6 +28,15 @@ color = Color(0, 0, 0, 1)
 [node name="Connections" type="Node2D" parent="." unique_id=1553366789]
 
 [node name="Buttons" type="Node2D" parent="." unique_id=652961979]
+
+[node name="MoneyLabel" type="Label" parent="." unique_id=987654321]
+layout_mode = 0
+offset_left = 16.0
+offset_top = 16.0
+offset_right = 216.0
+offset_bottom = 40.0
+mouse_filter = 2
+text = "Money: 0"
 
 [node name="UpgradeManager" type="Node" parent="." unique_id=900610647]
 script = ExtResource("3_435jb")

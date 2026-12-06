@@ -66,4 +66,4 @@ func UpdateVisuals(isunlocked: bool, buttonLevel: int) -> void:
 func _notification(notificationType):
 	if notificationType == NOTIFICATION_TRANSFORM_CHANGED:
 		DataChanged.emit()
-		#print("move")
+	#print("move")

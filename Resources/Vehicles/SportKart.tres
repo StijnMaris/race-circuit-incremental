@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="VehicleClassData" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Kart/VehicleClassData.gd" id="1_vehicle"]
+
+[resource]
+script = ExtResource("1_vehicle")
+class_id = &"SportKart"
+display_name = "Sport Kart"
+top_speed = 230.0
+acceleration = 150.0
+braking = 230.0
+grip = 8.0
+turn_rate = 6.5
+body_radius = 8.0
+tint_color = Color(0.25, 0.55, 1, 1)

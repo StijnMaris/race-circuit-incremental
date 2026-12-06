@@ -4,9 +4,20 @@ extends Control
 
 var laps = 0
 
+const CheatMoneyAmount: int = 1000
+const CheatMoneyKey: Key = KEY_F4
+
 func _ready() -> void:
 	GameEvents.UpgradesMenuButtonPressed.connect(OnMainViewUIUpgradesButtonPressed)
 	#update_text()
+
+func _unhandled_input(event: InputEvent) -> void:
+	var key_event := event as InputEventKey
+	if key_event == null or not key_event.pressed or key_event.echo:
+		return
+	if key_event.keycode == CheatMoneyKey:
+		GameEvents.CheatAddCurrency.emit(CheatMoneyAmount)
+		print("Cheat: added $%d to money" % CheatMoneyAmount)
 
 #func _process(delta):
 	

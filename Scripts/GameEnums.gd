@@ -19,3 +19,36 @@ enum OperationType {
 	PERCENT_ADD,
 	MULTIPLIER
 }
+
+enum CornerZone {
+	STRAIGHT,
+	ENTRY,
+	APEX,
+	EXIT
+}
+
+enum GuideState {
+	PIT_EXIT,
+	CRUISE,
+	FOLLOW,
+	PASS_SETUP,
+	PASS_COMMIT,
+	REJOIN_LINE,
+	MISTAKE,
+	SPIN_RECOVERY
+}
+
+enum SurfaceType {
+	ASPHALT,
+	KERB,
+	RUNOFF
+}
+
+enum MistakeType {
+	NONE,
+	DEEP_ENTRY,
+	LOCKED_BRAKES,
+	OVERSTEER_DRIFT,
+	RUNNING_WIDE,
+	SPINOUT
+}
