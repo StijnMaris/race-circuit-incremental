@@ -1,35 +1,24 @@
 # TODO
 
-## AI & Driving
-- [ ] Add driver skill levels
-- [ ] Crashes or events
-- [ ] Upgrade → AI difficulty mapping
-- [ ] Off-track slowdown details (surface-dependent intensity, etc.)
+## Next (safe alongside racing-line work)
+- [ ] Boost clicks: confirm re-click = extend (not stack), and whether karts spawned mid-boost should get the multiplier (`Track.gd` BoostCarSpeed, lines 303-322; the old Tween is gone, only the one-shot Timer remains)
+- [ ] UI pass, first slice: shared theme/fonts/StyleBoxes for the HUD money label and upgrades menu (still a black ColorRect + plain labels, placeholder upgrade-node buttons)
 
-## Collisions & Movement
-- [ ] Collision physics toggle (separation vs physics)
-
-## Content & Tracks
-- [ ] Different circuits / track layouts
-- [ ] Track generation implementation
+## After racing line (don't touch CircuitBuilder/CircuitGenerator/Economy yet)
 - [ ] Procedural generator variety redesign: replace the ellipse base loop (heading-segment complex stitching or random star-shaped control polygon) so layouts aren't all ovals; place start/finish on the longest straight instead of fixed east θ=0; place the garage/pit building beside the start straight with randomized side/offset per layout and have it follow F3 layout switches (from HybridRubberLeashExecutionPlan future improvements)
+- [ ] Core loop stage 1: let the player choose the next kart class (Rental vs Sport) instead of auto-cycling classes by kart count (`Track.gd` _spawn_kart)
+- [ ] Core loop stage 2: clean-pass pay — `OvertakeCompleted` is already emitted, but Economy only pays per lap today
+- [ ] Add more upgrades to the UpgradeDatabase.tres (10 today; after the racing-line lap-time/economy re-check)
 
-## Racing Features
-- [ ] Drafting behaviour
-- [ ] Lap accuracy features (bonus)
-- [ ] Pit-spawn delay feedback: a bought kart silently waits in the pits while the upgrades menu stays open — add a "waiting in pits" indicator or spawn anyway after a max delay (from HybridRubberLeashExecutionPlan future improvements)
+## AI & Driving (needs a design decision first)
+- [ ] Upgrade → AI difficulty mapping: map upgrades to driver traits/class mix, not just the equal global speed bonus (`Track.gd` _apply_global_speed_to + OnIncreaseCarBaseSpeed/OnIncreaseCarSpeedMultipier today)
+- [ ] Off-track details: the basic runoff slowdown is in (grip ×0.55, speed ×0.65); remaining: give KERB a real effect (currently visual only) and depth-based runoff intensity
 
-## Tech / Polish
-- [ ] Fix the boost Tween + one-shot Timer timing
-- [ ] Add more upgrades to the UpgradeDatabase.tres
-- [ ] UI pass for the whole game — definitely the upgrade menu (no shared theme/fonts/StyleBoxes yet; current: plain HUD money label + pixel-art Upgrades button, black upgrades panel, placeholder upgrade-node buttons)
+## Later — review when the core loop is in a good state
+- [ ] Pit-spawn feedback review: the delay itself is handled (karts spawn from the queue after the upgrades menu closes), but silently. Revisit a "waiting in pits" indicator or max-delay spawn once the buy-next-kart flow (core loop stage 1) is settled (from HybridRubberLeashExecutionPlan future improvements)
+- [ ] Drafting behaviour (explicitly not in the first core-loop tests)
+- [ ] Lap accuracy features (bonus — GameVision: not important)
+- [ ] Collision physics toggle (separation vs physics; today: positional separation + bump impulse)
 
-## Post-mortem follow-ups (2026-12-06 orchestrator session)
-- [ ] Watchdog quit in every `Tests/` harness so a failed check terminates instead of hanging (2026-12-06-post-mortem-orchestrator-hybrid-rubber-leash.md item 1)
-- [ ] Scan-then-runtime verification sequence: editor scan for new/renamed `class_name`, then runtime scene smoke — never parse-scan alone or `--script` form (item 2)
-- [ ] Measure before diagnosing visual mismatches from screenshots: deviation px, bend radius, widths, counts (item 3)
-- [ ] At long subagent/shell launches, state tracker file, what is running, and next checkpoint in the same message (item 4)
-- [ ] Check mtime/dirty state since last read before editing a file the user may be live-tuning (item 5)
-- [ ] Settle naming/scope decisions (loop counters, `Tests/` inclusion, ambiguous names) before launching a rename subagent (item 6)
-- [ ] Parallelise disjoint-file plan sessions by default; serialise only real dependencies/visual gates (item 7)
-- [ ] Prune addressed items from plan Future improvements when a session is ticked `[x]` (item 8)
+## Tech / Polish (later)
+- [ ] UI pass for the whole game, beyond the first slice: rest of the HUD and menus on the shared theme

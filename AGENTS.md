@@ -29,7 +29,7 @@ Guidance for AI coding agents working in this repository.
 - Manager nodes are **scene instances**, not autoloads (recent change): `UpgradesMenu.tscn` contains the `UpgradeManager` node; `main.tscn` instantiates `Track`, `Economy`, `MainViewUI`, `UpgradesMenu`.
 - Upgrade flow: `UpgradeButton._on_pressed` → `GameEvents.UpgradeRequested` → `UpgradeManager.OnUpgradeRequested` → `GameEvents.TrySpendCurrency` → `Economy.OnTrySpendCurrency` → callback → `UpgradeManager.Purchase` → `GameEvents.UpgradePurchased` → `AttributeManager` + `UpgradesMenu` refresh.
 - Upgrade data lives in `Resources/UpgradeDatabase.tres` (10 upgrades: Speed → Acceleration → Max Speed → Turbo → Overdrive / Boost, plus Extra Car → Income Amount → Prize Money → Sponsorship); tuning values in `Resources/ConfigData.gd` / `ConfigData.tres`.
-- `Track.gd` moves the car via `PathFollow2D.progress_ratio` accumulation and lap counting; boost uses a `Tween` + one-shot `Timer`.
+- `Track.gd` builds the Mugello/procedural circuits, spawns karts into `RaceSimulator` (pit spawns queued while the upgrades menu is open), and applies the click boost via a one-shot `Timer` on kart `speed_multiplier` (no Tween).
 - Cheat pattern: new cheats go through `GameEvents.CheatAddCurrency(amount)` → `Economy.OnCheatAddCurrency` → `Economy.AddMoney` (emits `CurrencyChanged` for HUD updates); never mutate `Economy.currentMoney` from outside the economy.
 
 ## Godot best practices
