@@ -73,6 +73,17 @@ const EDGE_MARGIN: float = 4.0
 # is capped; the two factors can stack with BUMP_GRIP_FACTOR.
 const RUNOFF_GRIP_FACTOR: float = 0.55
 const RUNOFF_SPEED_FACTOR: float = 0.65
+# Hold-to-boost risk (the Scalextric rule): while boosted, _desired_speed
+# scales corner speed by the boost multiplier, so a kart can be carried
+# well over a corner's safe (unboosted) speed. Above BOOST_RISK_SPEED_RATIO
+# times that safe speed, _boost_risk_chance_per_sec gives a per-second
+# chance (growing with corner severity and excess speed, eased by driver
+# consistency) of running wide, oversteering or spinning via
+# _trigger_mistake. Straights are risk-free; lifting off before corners
+# is the skill.
+const BOOST_RISK_SPEED_RATIO: float = 1.15
+const BOOST_RISK_RATE: float = 2.5
+const BOOST_RISK_MIN_BOOST: float = 1.1
 # Session 6.4 tune (baseline, 4 karts Mugello 25s pre-tune: median |slip|
 # 4.5deg, p95 52.5deg, max 176deg spin, 16.5% over 18deg): aligns 2D
 # velocity to heading 60% faster, halving sustained slip duration without
@@ -356,6 +367,17 @@ func _step_guide(delta_time: float) -> void:
 				if randf() < mistake_chance:
 					var rolled_type: int = _roll_mistake_type(kart, risk_slice)
 					_trigger_mistake(kart, rolled_type, zone, false, -1)
+
+		# Hold-to-boost risk (continuous, unlike the ENTRY edge roll
+		# above): while boosted, _desired_speed lets the kart carry
+		# boost-scaled corner speed, well over the corner's safe speed.
+		# Every tick spent too fast in a real corner rolls the chance from
+		# _boost_risk_chance_per_sec; lifting off is safe again as soon as
+		# the speed ratio drops under BOOST_RISK_SPEED_RATIO.
+		if risk_slice != null and kart.boost_multiplier > BOOST_RISK_MIN_BOOST and kart.mistake_cooldown <= 0.0 and not _mistake_types.has(kart) and (kart.state == GameEnums.GuideState.CRUISE or kart.state == GameEnums.GuideState.FOLLOW or kart.state == GameEnums.GuideState.PASS_SETUP or kart.state == GameEnums.GuideState.PASS_COMMIT or kart.state == GameEnums.GuideState.REJOIN_LINE):
+			var boost_chance_per_sec: float = _boost_risk_chance_per_sec(kart, risk_slice)
+			if boost_chance_per_sec > 0.0 and randf() < boost_chance_per_sec * delta_time:
+				_trigger_mistake(kart, _roll_boost_mistake_type(kart, risk_slice), risk_slice.corner_zone, false, -1)
 
 		# Guide position BEFORE advancing (the body steers to this point).
 		var guide_pos: Vector2 = get_guide_world_pos(kart)
@@ -810,6 +832,56 @@ func _roll_mistake_type(kart: Kart, slice: TrackSlice) -> int:
 	return int(GameEnums.MistakeType.RUNNING_WIDE)
 
 
+## Guide speed relative to a slice's safe (unboosted) corner speed: the
+## same safe-speed formula _desired_speed uses before boost scaling
+## (target_speed * grip scale * corner_confidence). 1.0 = at the limit.
+func _boost_speed_ratio(kart: Kart, slice: TrackSlice) -> float:
+	if kart == null or slice == null:
+		return 0.0
+	var grip_scale: float = sqrt(clampf(_eff_grip(kart) / REFERENCE_GRIP_STAT, 0.5, 2.0))
+	var safe_speed: float = slice.target_speed * grip_scale * kart.corner_confidence
+	if safe_speed <= 0.0:
+		return 0.0
+	return kart.guide_speed / safe_speed
+
+
+## Per-second chance that holding boost through this corner throws the
+## kart wide or spinning: zero on straights and at/below
+## BOOST_RISK_SPEED_RATIO, growing with corner severity, excess speed
+## over the safe speed, and a wobbly driver (low consistency).
+func _boost_risk_chance_per_sec(kart: Kart, slice: TrackSlice) -> float:
+	if kart == null or slice == null:
+		return 0.0
+	var severity_n: float = clampf(slice.corner_severity / 0.02, 0.0, 1.0)
+	if severity_n <= 0.0:
+		return 0.0
+	var excess: float = _boost_speed_ratio(kart, slice) - BOOST_RISK_SPEED_RATIO
+	if excess <= 0.0:
+		return 0.0
+	return clampf(excess * severity_n * BOOST_RISK_RATE * (1.15 - kart.consistency), 0.0, 4.0)
+
+
+## Weighted mistake pick for a boost overspeed: running wide is the
+## common outcome, oversteer grows with severity, and a full spinout
+## needs a sharp corner taken well over the safe speed.
+func _roll_boost_mistake_type(kart: Kart, slice: TrackSlice) -> int:
+	if kart == null or slice == null:
+		return int(GameEnums.MistakeType.RUNNING_WIDE)
+	var severity_n: float = clampf(slice.corner_severity / 0.02, 0.0, 1.0)
+	var speed_ratio: float = _boost_speed_ratio(kart, slice)
+	var weight_wide: float = 2.0
+	var weight_oversteer: float = 1.0 + severity_n * 1.5
+	var weight_spinout: float = severity_n * severity_n * maxf(speed_ratio - 1.2, 0.0) * 4.0
+	var total_weight: float = weight_wide + weight_oversteer + weight_spinout
+	var remaining: float = randf_range(0.0, total_weight)
+	if remaining < weight_wide:
+		return int(GameEnums.MistakeType.RUNNING_WIDE)
+	remaining -= weight_wide
+	if remaining < weight_oversteer:
+		return int(GameEnums.MistakeType.OVERSTEER_DRIFT)
+	return int(GameEnums.MistakeType.SPINOUT)
+
+
 ## Starts a mistake (or a spin) for a kart: records the type and total
 ## duration here, sets mistake_timer/cooldown on the kart, switches the
 ## guide state and drops any pass in progress (a mistaking or spinning
@@ -1095,7 +1167,10 @@ func _desired_speed(kart: Kart) -> float:
 		desired = _eff_top_speed(kart) * 0.97
 	elif lookahead_slice != null:
 		var grip_scale: float = sqrt(clampf(_eff_grip(kart) / REFERENCE_GRIP_STAT, 0.5, 2.0))
-		var corner_speed: float = lookahead_slice.target_speed * grip_scale * kart.corner_confidence
+		# Boosted karts may carry boost-scaled speed through corners; the
+		# overspeed risk roll in _step_guide punishes staying over the
+		# corner's safe (unboosted) speed while boosted.
+		var corner_speed: float = lookahead_slice.target_speed * grip_scale * kart.corner_confidence * kart.boost_multiplier
 		desired = minf(desired, corner_speed)
 	# Following cap (Session 4.1): in FOLLOW / PASS_SETUP, never ram the
 	# leader - match its guide speed at the minimum gap and only gain
@@ -1114,11 +1189,14 @@ func _desired_speed(kart: Kart) -> float:
 
 
 func _eff_top_speed(kart: Kart) -> float:
-	return kart.top_speed * kart.speed_multiplier
+	return kart.top_speed * kart.speed_multiplier * kart.boost_multiplier
 
 
 func _eff_accel(kart: Kart) -> float:
-	return kart.acceleration * kart.acceleration_multiplier
+	# Boost scales acceleration too, so the surge builds while held (and
+	# the guide settles back quickly when released). The body still uses
+	# _eff_braking to shed speed for corners.
+	return kart.acceleration * kart.acceleration_multiplier * kart.boost_multiplier
 
 
 func _eff_braking(kart: Kart) -> float:

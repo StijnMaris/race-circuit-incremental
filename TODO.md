@@ -20,7 +20,7 @@
 - [ ] Pit-spawn delay feedback: a bought kart silently waits in the pits while the upgrades menu stays open — add a "waiting in pits" indicator or spawn anyway after a max delay (from HybridRubberLeashExecutionPlan future improvements)
 
 ## Tech / Polish
-- [ ] Fix the boost Tween + one-shot Timer timing
+- [x] Fix the boost Tween + one-shot Timer timing — replaced click+Timer boost with hold-to-boost: spool/release ramp in `Track.gd` (tuning in `ConfigData`: max multiplier/spool/release), boost scales top speed, acceleration and corner speed in `RaceSimulator.gd`, and holding boost over a corner's safe speed risks running wide/oversteer/spin (`_boost_risk_chance_per_sec`). Feel/tuning still to playtest.
 - [ ] Add more upgrades to the UpgradeDatabase.tres
 - [ ] UI pass for the whole game — definitely the upgrade menu (no shared theme/fonts/StyleBoxes yet; current: plain HUD money label + pixel-art Upgrades button, black upgrades panel, placeholder upgrade-node buttons)
 

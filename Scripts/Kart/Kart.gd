@@ -21,6 +21,10 @@ var turn_rate: float = 6.5
 
 # Global upgrade multipliers (1.0 = no upgrade), applied by the simulator.
 var speed_multiplier: float = 1.0
+# Temporary hold-to-boost multiplier (1.0 = off), set absolutely by Track
+# every frame while boosting. Kept separate from speed_multiplier so
+# boost on/off never multiplies/divides a permanent upgrade value.
+var boost_multiplier: float = 1.0
 var acceleration_multiplier: float = 1.0
 var braking_multiplier: float = 1.0
 var grip_multiplier: float = 1.0

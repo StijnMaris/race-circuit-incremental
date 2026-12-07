@@ -48,4 +48,5 @@ scale = Vector2(0.05, 0.05)
 texture = ExtResource("4_nrliu")
 flip_h = true
 
-[connection signal="pressed" from="TextureButton" to="." method="OnTextureButtonPressed"]
+[connection signal="button_down" from="TextureButton" to="." method="OnBoostButtonDown"]
+[connection signal="button_up" from="TextureButton" to="." method="OnBoostButtonUp"]

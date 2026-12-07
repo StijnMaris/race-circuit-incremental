@@ -26,12 +26,11 @@ var _pending_pit_spawns: int = 0
 var _pit_spawn_cooldown: float = 0.0
 var track_path: Path2D
 var vehicle_classes: Array[VehicleClassData] = []
-var speedBoostTimer: Timer
-var isBoosted: bool = false
 
 var _base_speed_bonus: float = 0.0
 var _global_speed_multiplier: float = 1.0
-var _active_boost_multiplier: float = 1.0
+var _boost_held: bool = false
+var _current_boost_multiplier: float = 1.0
 var _speed_step: int = 0
 
 
@@ -50,11 +49,6 @@ func _ready() -> void:
 	if trackPathFollow2D != null and track_path != null and trackPathFollow2D.get_parent() == track_path:
 		track_path.remove_child(trackPathFollow2D)
 		trackPathFollow2D.queue_free()
-
-	speedBoostTimer = Timer.new()
-	speedBoostTimer.one_shot = true
-	speedBoostTimer.timeout.connect(OnBoostEnd)
-	add_child(speedBoostTimer)
 
 	for path in VEHICLE_CLASS_PATHS:
 		var preset := load(path) as VehicleClassData
@@ -95,6 +89,32 @@ func _process(delta: float) -> void:
 	if _pit_spawn_cooldown > 0.0:
 		_pit_spawn_cooldown = maxf(0.0, _pit_spawn_cooldown - delta)
 	_try_spawn_pending()
+	_update_boost(delta)
+
+
+## Hold-to-boost: while the player holds the track button, the boost
+## multiplier spools up to ConfigData.boost_max_multiplier (boost_spool_time
+## seconds to full); releasing fades it back to 1.0 over boost_release_time.
+## The value is assigned absolutely to every kart each frame, never
+## multiplied/divided, so karts spawned mid-boost join at the current
+## level and releasing can never leave a kart stuck below 1.0. Holding
+## through a corner is risky (see RaceSimulator._boost_risk_chance_per_sec).
+func _update_boost(delta: float) -> void:
+	# _boost_held is driven by the track button's button_down/button_up
+	# signals (OnBoostButtonDown/OnBoostButtonUp, wired in track.tscn).
+	var max_multiplier: float = 1.0
+	if configData != null:
+		max_multiplier = maxf(1.0, float(configData.boost_max_multiplier))
+	var target: float = max_multiplier if _boost_held and not _upgrades_menu_visible() else 1.0
+	if delta > 0.0:
+		var spool_time: float = maxf(0.01, float(configData.boost_spool_time)) if configData != null else 0.6
+		var release_time: float = maxf(0.01, float(configData.boost_release_time)) if configData != null else 0.35
+		var ramp_time: float = spool_time if target > _current_boost_multiplier else release_time
+		var rate: float = (max_multiplier - 1.0) / ramp_time
+		_current_boost_multiplier = move_toward(_current_boost_multiplier, target, rate * delta)
+	if simulator != null:
+		for kart in simulator.karts:
+			kart.boost_multiplier = _current_boost_multiplier
 
 
 func _upgrades_menu_visible() -> bool:
@@ -167,6 +187,7 @@ func _spawn_kart(from_pit: bool) -> Kart:
 		# which would wipe the global speed recompute above, so redo it.
 		kart.apply_vehicle_class(preset)
 		_apply_global_speed_to(kart)
+	kart.boost_multiplier = _current_boost_multiplier
 	return kart
 
 
@@ -208,8 +229,8 @@ func _apply_circuit(circuit: Dictionary, procedural: bool) -> void:
 			procedural_renderer.set_circuit_data(typed_slices, float(circuit.get("pit_lane_offset", 54.0)), float(circuit.get("pit_merge_distance", 180.0)))
 			procedural_renderer.visible = true
 		if _track_background != null:
-			# Invisible-but-present button still receives clicks -> the
-			# OnTextureButtonPressed boost works over the procedural renderer.
+			# Invisible-but-present button still receives holds -> the
+			# hold-to-boost works over the procedural renderer.
 			# The renderer is a Node2D under this Control; Control gui input
 			# happens in the viewport gui phase regardless of Node2D drawing,
 			# and procedural_renderer (Node2D, no gui input) does not consume
@@ -294,29 +315,9 @@ func _on_kart_lap_completed(vehicle: Node2D) -> void:
 		LapComplete.emit(kart.laps_completed)
 
 
-func OnTextureButtonPressed() -> void:
-	prints("Track Button Pressed")
-	if configData != null:
-		BoostCarSpeed(float(configData.baseCarBoostMultiplier), float(configData.baseCarBoostTime))
+func OnBoostButtonDown() -> void:
+	_boost_held = true
 
 
-func BoostCarSpeed(boost_multiplier: float, boost_duration: float) -> void:
-	if not isBoosted:
-		isBoosted = true
-		_active_boost_multiplier = boost_multiplier
-		if simulator != null:
-			for kart in simulator.karts:
-				kart.speed_multiplier *= boost_multiplier
-	# Karts spawned mid-boost keep speed_multiplier 1.0; accepted 3.2 scope.
-	if speedBoostTimer != null:
-		speedBoostTimer.wait_time = boost_duration
-		speedBoostTimer.start()
-
-
-func OnBoostEnd() -> void:
-	if isBoosted:
-		if simulator != null and _active_boost_multiplier != 0.0:
-			for kart in simulator.karts:
-				kart.speed_multiplier /= _active_boost_multiplier
-		isBoosted = false
-		_active_boost_multiplier = 1.0
+func OnBoostButtonUp() -> void:
+	_boost_held = false
