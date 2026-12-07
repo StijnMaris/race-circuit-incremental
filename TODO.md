@@ -2,7 +2,6 @@
 
 ## Next (safe alongside racing-line work)
 - [ ] Fix the racing line follower: the kart body does not reliably follow `slice.racing_line_v` through corners — it can trail toward the centre line or spin/slide in tight corners even with events off (F5 toggle). Guide lateral lookahead trades off phase shift vs body anticipation (tested factors 0.0/0.18/0.35; see `Baselines/RacingLineBaselines.md` Session 3.6 addenda, `Tests/diag_follow.gd`, `Tests/diag_spin.gd`). Fix the follower/body steering, not by smoothing the line.
-- [ ] Boost clicks: confirm re-click = extend (not stack), and whether karts spawned mid-boost should get the multiplier (`Track.gd` BoostCarSpeed, lines 303-322; the old Tween is gone, only the one-shot Timer remains)
 - [ ] UI pass, first slice: shared theme/fonts/StyleBoxes for the HUD money label and upgrades menu (still a black ColorRect + plain labels, placeholder upgrade-node buttons)
 
 ## After racing line (don't touch CircuitBuilder/CircuitGenerator/Economy yet)
@@ -22,6 +21,7 @@
 - [ ] Collision physics toggle (separation vs physics; today: positional separation + bump impulse)
 
 ## Tech / Polish (later)
+- [x] Fix the boost Tween + one-shot Timer timing — replaced click+Timer boost with hold-to-boost: spool/release ramp in `Track.gd` (tuning in `ConfigData`: max multiplier/spool/release), boost scales top speed, acceleration and corner speed in `RaceSimulator.gd`, and holding boost over a corner's safe speed risks running wide/oversteer/spin (`_boost_risk_chance_per_sec`). Feel/tuning still to playtest.
 - [ ] UI pass for the whole game, beyond the first slice: rest of the HUD and menus on the shared theme
 
 ## Core-loop follow-ups (2026-12-06, from Design/CoreLoopDesign.md)

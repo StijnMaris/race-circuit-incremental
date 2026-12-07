@@ -79,5 +79,6 @@ offset_bottom = 106.6667
 theme_override_font_sizes/font_size = 27
 text = "Track: Mugello >"
 
-[connection signal="pressed" from="TextureButton" to="." method="OnTextureButtonPressed"]
+[connection signal="button_down" from="TextureButton" to="." method="OnBoostButtonDown"]
+[connection signal="button_up" from="TextureButton" to="." method="OnBoostButtonUp"]
 [connection signal="pressed" from="SwitchTrackButton" to="." method="OnSwitchTrackButtonPressed"]

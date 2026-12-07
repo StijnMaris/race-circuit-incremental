@@ -125,5 +125,51 @@ func _run() -> void:
 		await get_tree().create_timer(2.0).timeout
 		print("SMOKE track_switch wrapped mugello kart_moved=", int(kart0.position.distance_to(position_before)))
 
+	# Hold-to-boost: spool while the track button is held, release fades
+	# back to 1.0, a kart spawned mid-boost joins at the current level
+	# (regression: old multiply/divide left such a kart stuck at 0.2).
+	# Prints boosted vs plain desired speed and the corner risk roll:
+	# positive over the sharpest slice, zero on the straightest.
+	track.call("OnBoostButtonDown")
+	await get_tree().create_timer(1.2).timeout
+	var boost_kart: Node2D = (simulator.get("karts") as Array)[0]
+	print("SMOKE boost held multiplier=", snappedf(float(boost_kart.get("boost_multiplier")), 0.01), " guide_speed=", int(boost_kart.get("guide_speed")))
+	GameEvents.IncreaseCarAmount.emit(1)
+	await get_tree().create_timer(1.2).timeout
+	var boosted_karts: Array = simulator.get("karts")
+	var spawned_kart: Node2D = boosted_karts[boosted_karts.size() - 1]
+	print("SMOKE boost mid_spawn multiplier=", snappedf(float(spawned_kart.get("boost_multiplier")), 0.01), " karts=", boosted_karts.size())
+	track.call("OnBoostButtonUp")
+	await get_tree().create_timer(0.8).timeout
+	print("SMOKE boost released multiplier=", snappedf(float(boost_kart.get("boost_multiplier")), 0.01), " spawned=", snappedf(float(spawned_kart.get("boost_multiplier")), 0.01))
+	var risk_kart: Node2D = boost_kart
+	for candidate in boosted_karts:
+		var candidate_state: int = int((candidate as Node2D).get("state"))
+		if candidate_state != int(GameEnums.GuideState.MISTAKE) and candidate_state != int(GameEnums.GuideState.SPIN_RECOVERY):
+			risk_kart = candidate as Node2D
+			break
+	var sharp_slice: TrackSlice = null
+	var straight_slice: TrackSlice = null
+	for slice_entry in simulator.get("slices"):
+		var entry_slice: TrackSlice = slice_entry as TrackSlice
+		if sharp_slice == null or absf(entry_slice.curvature) > absf(sharp_slice.curvature):
+			sharp_slice = entry_slice
+		if straight_slice == null or absf(entry_slice.curvature) < absf(straight_slice.curvature):
+			straight_slice = entry_slice
+	# Same synchronous block, so Track._process cannot overwrite the
+	# manual boost value between setting and sampling it.
+	risk_kart.set("boost_multiplier", 2.0)
+	var desired_boosted: float = float(simulator.call("_desired_speed", risk_kart))
+	risk_kart.set("boost_multiplier", 1.0)
+	var desired_plain: float = float(simulator.call("_desired_speed", risk_kart))
+	risk_kart.set("distance_along_track", sharp_slice.distance_along_track)
+	risk_kart.set("boost_multiplier", 2.0)
+	var grip_scale: float = sqrt(clampf(float(risk_kart.get("grip")) / 8.0, 0.5, 2.0))
+	var safe_speed: float = sharp_slice.target_speed * grip_scale * float(risk_kart.get("corner_confidence"))
+	risk_kart.set("guide_speed", safe_speed * 1.8)
+	var risk_sharp: float = float(simulator.call("_boost_risk_chance_per_sec", risk_kart, sharp_slice))
+	var risk_straight: float = float(simulator.call("_boost_risk_chance_per_sec", risk_kart, straight_slice))
+	print("SMOKE boost desired boosted=", int(desired_boosted), " plain=", int(desired_plain), " risk_sharp=", snappedf(risk_sharp, 0.01), " risk_straight=", snappedf(risk_straight, 0.01))
+
 	print("SMOKE ALL DONE")
 	get_tree().quit()
