@@ -65,7 +65,7 @@ func IsOverUpgradeButton(localPos: Vector2) -> bool:
 	for buttonNode in buttonsNode.get_children():
 		if buttonNode is UpgradeNode:
 			var buttonGlobalPos: Vector2 = buttonNode.get_global_transform().origin
-			if (localPos - buttonGlobalPos).length() <= 64.0:
+			if (localPos - buttonGlobalPos).length() <= 107.0:
 				return true
 	return false
 

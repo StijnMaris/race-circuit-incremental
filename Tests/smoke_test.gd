@@ -22,6 +22,10 @@ func _key(code: Key) -> InputEventKey:
 	return key_event
 
 func _ready() -> void:
+	get_tree().create_timer(120.0).timeout.connect(func() -> void:
+		print("SMOKE WATCHDOG TIMEOUT")
+		get_tree().quit()
+	)
 	call_deferred("_run")
 
 func _run() -> void:
@@ -61,7 +65,7 @@ func _run() -> void:
 	await get_tree().create_timer(3.0).timeout
 	print("SMOKE kart_moved_3s=", int(kart0.position.distance_to(position_before)), " state=", kart0.get("state"))
 
-	# Keys: F1 drawer, F2 speed cycle, F4 cheat (F2 must not pay via main).
+	# Keys: F1 drawer, F2 speed cycle, F5 events toggle, F4 cheat (F2 must not pay via main).
 	var drawer: Node = track.get("debug_drawer")
 	track.call("_unhandled_input", _key(KEY_F1))
 	print("SMOKE F1 drawer_visible=", drawer.visible if drawer != null else "null")
@@ -70,6 +74,10 @@ func _run() -> void:
 	print("SMOKE F2 time_scale=", simulator.get("time_scale"))
 	track.call("_unhandled_input", _key(KEY_F2))
 	track.call("_unhandled_input", _key(KEY_F2))
+	track.call("_unhandled_input", _key(KEY_F5))
+	print("SMOKE F5 events_enabled=", simulator.get("events_enabled"))
+	track.call("_unhandled_input", _key(KEY_F5))
+	print("SMOKE F5 events_enabled=", simulator.get("events_enabled"))
 	var money_before_cheat: int = int(economy.get("currentMoney"))
 	main_node.call("_unhandled_input", _key(KEY_F4))
 	print("SMOKE F4 money_delta=", int(economy.get("currentMoney")) - money_before_cheat)
@@ -97,6 +105,25 @@ func _run() -> void:
 	position_before = kart0.position
 	await get_tree().create_timer(2.0).timeout
 	print("SMOKE F3 lap_changed=", int(simulator.get("lap_length")) != int(lap_before), " renderer_visible=", renderer.visible if renderer != null else "null", " kart_moved=", int(kart0.position.distance_to(position_before)))
+
+	# Track switch button cycles Mugello -> Spa -> Silverstone -> Mugello
+	# and leaves procedural mode (F3 above) for the authored circuit.
+	var background_button: TextureButton = track.get_node_or_null("TextureButton") as TextureButton
+	var switch_button: Button = track.get("switchTrackButton") as Button
+	print("SMOKE track_switch initial text=", switch_button.text if switch_button != null else "null", " index=", track.get("_current_track_index"))
+	for switch_step in range(3):
+		if switch_button != null:
+			switch_button.pressed.emit()
+		await get_tree().create_timer(0.4).timeout
+		var bg_path: String = background_button.texture_normal.resource_path if background_button != null and background_button.texture_normal != null else "null"
+		var first_kart: Node2D = (simulator.get("karts") as Array)[0] as Node2D if (simulator.get("karts") as Array).size() > 0 else null
+		var first_sprite: Sprite2D = first_kart.get_node_or_null("Sprite2D") as Sprite2D if first_kart != null else null
+		print("SMOKE track_switch step=", switch_step + 1, " text=", switch_button.text if switch_button != null else "null", " index=", track.get("_current_track_index"), " bg=", bg_path, " lap=", int(simulator.get("lap_length")), " slices=", (simulator.get("slices") as Array).size(), " renderer_visible=", renderer.visible if renderer != null else "null", " sprite_scale=", snappedf(first_sprite.scale.x, 0.0001) if first_sprite != null else "null", " kart_width_scale=", snappedf(float(simulator.get("kart_width_scale")), 0.01), " visual_half=", snappedf(float(drawer.get("visual_half_width")), 0.1) if drawer != null else "null")
+	kart0 = (simulator.get("karts") as Array)[0] if (simulator.get("karts") as Array).size() > 0 else null
+	if kart0 != null:
+		position_before = kart0.position
+		await get_tree().create_timer(2.0).timeout
+		print("SMOKE track_switch wrapped mugello kart_moved=", int(kart0.position.distance_to(position_before)))
 
 	print("SMOKE ALL DONE")
 	get_tree().quit()

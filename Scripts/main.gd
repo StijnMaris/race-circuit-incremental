@@ -2,7 +2,7 @@ extends Control
 
 @export var upgrades: Control
 
-var laps = 0
+var laps: int = 0
 
 const CheatMoneyAmount: int = 1000
 const CheatMoneyKey: Key = KEY_F4
@@ -23,8 +23,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	
 
 
-func _on_path_2d_lap_complete(Laps: int) -> void:
-	laps += Laps
+func _on_path_2d_lap_complete(laps_just_completed: int) -> void:
+	laps += laps_just_completed
 	prints("Laps:", laps)
 
 

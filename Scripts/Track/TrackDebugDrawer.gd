@@ -1,6 +1,12 @@
 class_name TrackDebugDrawer extends Node2D
 
 var simulator: RaceSimulator
+# >0 draws the white edge lines at this half-width instead of the
+# slice widths. Set by Track.gd for authored tracks so the lines
+# follow the painted road in the artwork (the simulator road is
+# deliberately wider than the paint). 0 = use slice widths
+# (procedural renderer draws at slice widths, so they agree).
+var visual_half_width: float = 0.0
 
 
 func set_simulator(simulator: RaceSimulator) -> void:
@@ -28,8 +34,12 @@ func _draw() -> void:
 	for slice in slices:
 		if slice == null:
 			continue
-		left_points.append(slice.edge_left_pos)
-		right_points.append(slice.edge_right_pos)
+		if visual_half_width > 0.0:
+			left_points.append(slice.center_pos - slice.normal * visual_half_width)
+			right_points.append(slice.center_pos + slice.normal * visual_half_width)
+		else:
+			left_points.append(slice.edge_left_pos)
+			right_points.append(slice.edge_right_pos)
 	if not left_points.is_empty():
 		left_points.append(left_points[0])
 		draw_polyline(left_points, edge_color, 2.0)
@@ -84,6 +94,22 @@ func _draw() -> void:
 			var draw_to: float = minf(draw_from + 6.0, segment_length)
 			draw_line(from_pos + dash_dir * draw_from, from_pos + dash_dir * draw_to, center_color, 2.0)
 			draw_from += 12.0
+
+	# Authored Mugello line (grey, thin): hand-authored baseline next to
+	# the coloured optimised line so the comparison is visible. Generated
+	# circuits (all-zero authored values) draw nothing extra.
+	var authored_color := Color(0.6, 0.6, 0.6, 0.9)
+	var authored_points := PackedVector2Array()
+	var has_authored_line := false
+	for slice in slices:
+		if slice == null:
+			continue
+		if slice.authored_racing_line_v != 0.0:
+			has_authored_line = true
+		authored_points.append(slice.get_world_pos(slice.authored_racing_line_v))
+	if has_authored_line and not authored_points.is_empty():
+		authored_points.append(authored_points[0])
+		draw_polyline(authored_points, authored_color, 1.5)
 
 	var leash_color := Color(0.3, 0.8, 1.0, 0.9)
 	for kart in simulator.karts:

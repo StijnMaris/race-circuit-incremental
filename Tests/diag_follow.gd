@@ -1,0 +1,123 @@
+extends Node
+## Follow-tracking diagnostic: does the kart guide actually track
+## slice.racing_line_v, or does it stay near the centre (alpha=0)?
+## Run headless:
+## & "C:\Godot\Godot_v4.8-rc1_win64.exe" --headless --path . res://Tests/diag_follow.tscn
+## Boots the real game, samples kart 0 on Mugello, then switches to
+## generated seed index 2 (4242 + 2*104729, a QP-success circuit) via
+## Track._apply_new_procedural_circuit and samples again.
+## Prints FOLLOW lines; watchdog quits after 180s.
+
+var sample_count: int = 0
+var sum_abs_alpha: float = 0.0
+var sum_abs_lat_err: float = 0.0
+var sum_abs_body_err: float = 0.0
+var sum_lat_alpha: float = 0.0
+var sum_alpha_sq: float = 0.0
+var sum_abs_target_err: float = 0.0
+var sum_abs_lat: float = 0.0
+var sum_abs_target: float = 0.0
+var sum_abs_look: float = 0.0
+var sum_lat_look: float = 0.0
+var sum_look_sq: float = 0.0
+var sum_abs_body: float = 0.0
+var sum_body_alpha: float = 0.0
+var sum_body_alpha_sq: float = 0.0
+var sum_abs_body_err2: float = 0.0
+var state_counts: Dictionary = {}
+
+func _ready() -> void:
+	get_tree().create_timer(180.0).timeout.connect(func() -> void:
+		print("FOLLOW WATCHDOG TIMEOUT")
+		get_tree().quit()
+	)
+	call_deferred("_run")
+
+func _run() -> void:
+	var main_scene: PackedScene = load("res://Scenes/main.tscn") as PackedScene
+	var main: Node = main_scene.instantiate()
+	add_child(main)
+	await get_tree().create_timer(0.5).timeout
+	var track: Node = _find_by_script(main, "Track.gd")
+	var simulator: Node = track.get("simulator")
+	await _sample(simulator, "mugello", 18.0)
+	# Switch to generated seed index 2 through the game's own F3 path.
+	track.call("_apply_new_procedural_circuit", 4242 + 2 * 104729)
+	await get_tree().create_timer(0.5).timeout
+	await _sample(simulator, "generated-seed2", 18.0)
+	print("FOLLOW ALL DONE")
+	await get_tree().create_timer(0.2).timeout
+	get_tree().quit()
+
+func _sample(simulator: Node, label: String, seconds: float) -> void:
+	sample_count = 0
+	sum_abs_alpha = 0.0
+	sum_abs_lat_err = 0.0
+	sum_abs_body_err = 0.0
+	sum_lat_alpha = 0.0
+	sum_alpha_sq = 0.0
+	sum_abs_target_err = 0.0
+	sum_abs_lat = 0.0
+	sum_abs_target = 0.0
+	sum_abs_look = 0.0
+	sum_lat_look = 0.0
+	sum_look_sq = 0.0
+	sum_abs_body = 0.0
+	sum_body_alpha = 0.0
+	sum_body_alpha_sq = 0.0
+	sum_abs_body_err2 = 0.0
+	state_counts.clear()
+	print("FOLLOW ", label, " spacing=", float(simulator.get("slice_spacing")), " lap=", float(simulator.get("lap_length")), " slices=", (simulator.get("slices") as Array).size(), " karts=", (simulator.get("karts") as Array).size())
+	var karts: Array = simulator.get("karts")
+	if karts.is_empty():
+		print("FOLLOW ", label, " NO KARTS")
+		return
+	var kart: Node = karts[0]
+	var waited: float = 0.0
+	while waited < seconds:
+		await get_tree().create_timer(0.05).timeout
+		waited += 0.05
+		var dist: float = float(kart.get("distance_along_track"))
+		var slice: TrackSlice = simulator.call("get_slice_at_distance", dist) as TrackSlice
+		if slice == null:
+			continue
+		var alpha: float = slice.racing_line_v
+		var look_slice: TrackSlice = simulator.call("_lookahead_slice", kart) as TrackSlice
+		var look_alpha: float = look_slice.racing_line_v if look_slice != null else 0.0
+		var lat: float = float(kart.get("lateral_offset"))
+		var body_lat: float = float(kart.get("body_lateral_offset"))
+		var body_slice: TrackSlice = simulator.call("get_slice_at_distance", float(kart.get("body_distance_along_track"))) as TrackSlice
+		var body_alpha: float = body_slice.racing_line_v if body_slice != null else 0.0
+		var target_v: float = float(kart.get("target_v"))
+		var state_val: int = int(kart.get("state"))
+		state_counts[state_val] = int(state_counts.get(state_val, 0)) + 1
+		sample_count += 1
+		sum_abs_alpha += absf(alpha)
+		sum_abs_lat_err += absf(lat - alpha)
+		sum_abs_body_err += absf(body_lat - alpha)
+		sum_abs_target_err += absf(target_v - alpha)
+		sum_lat_alpha += lat * alpha
+		sum_alpha_sq += alpha * alpha
+		sum_abs_lat += absf(lat)
+		sum_abs_target += absf(target_v)
+		sum_abs_look += absf(look_alpha)
+		sum_lat_look += lat * look_alpha
+		sum_look_sq += look_alpha * look_alpha
+		sum_abs_body += absf(body_lat)
+		sum_body_alpha += body_lat * body_alpha
+		sum_body_alpha_sq += body_alpha * body_alpha
+		sum_abs_body_err2 += absf(body_lat - body_alpha)
+		if sample_count % 40 == 0:
+			print("FOLLOWTRACE ", label, " t=", snappedf(waited, 0.1), " dist=", int(dist), " alpha=", snappedf(alpha, 1), " look=", snappedf(look_alpha, 1), " target=", snappedf(target_v, 1), " lat=", snappedf(lat, 1), " body=", snappedf(body_lat, 1), " body_alpha=", snappedf(body_alpha, 1), " speed=", int(float(kart.get("guide_speed"))))
+	var n: float = float(maxi(sample_count, 1))
+	var gain: float = sum_lat_alpha / maxf(sum_alpha_sq, 0.001)
+	print("FOLLOW ", label, " n=", sample_count, " mean_abs_alpha=", snappedf(sum_abs_alpha / n, 0.1), " gain_lat_vs_alpha=", snappedf(gain, 0.01), " gain_lat_vs_look=", snappedf(sum_lat_look / maxf(sum_look_sq, 0.001), 0.01), " gain_body_vs_bodyalpha=", snappedf(sum_body_alpha / maxf(sum_body_alpha_sq, 0.001), 0.01), " mean_abs_lat=", snappedf(sum_abs_lat / n, 0.1), " mean_abs_body=", snappedf(sum_abs_body / n, 0.1), " mean_abs_target=", snappedf(sum_abs_target / n, 0.1), " mean_abs_look=", snappedf(sum_abs_look / n, 0.1), " mean_lat_err=", snappedf(sum_abs_lat_err / n, 0.1), " mean_body_err_vs_bodyalpha=", snappedf(sum_abs_body_err2 / n, 0.1), " mean_target_err=", snappedf(sum_abs_target_err / n, 0.1), " states=", state_counts)
+
+func _find_by_script(node: Node, suffix: String) -> Node:
+	if node.get_script() != null and (node.get_script() as Script).resource_path.ends_with(suffix):
+		return node
+	for child in node.get_children():
+		var found: Node = _find_by_script(child, suffix)
+		if found != null:
+			return found
+	return null

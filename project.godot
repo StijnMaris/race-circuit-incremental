@@ -20,6 +20,12 @@ config/icon="res://icon.svg"
 GameEvents="*uid://cpwy0lkx4uf4v"
 GameEnums="*uid://bo2bjhxc0c6"
 
+[display]
+
+window/size/viewport_width=1920
+window/size/viewport_height=1080
+window/stretch/mode="canvas_items"
+
 [editor]
 
 naming/scene_name_casing=1

@@ -13,7 +13,7 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	pass
 
-func OnTrackLapComplete(Laps: int) -> void:
+func OnTrackLapComplete(_laps_just_completed: int) -> void:
 	currentMoney += currentIncomePerLap
 	GameEvents.CurrencyChanged.emit(currentMoney)
 

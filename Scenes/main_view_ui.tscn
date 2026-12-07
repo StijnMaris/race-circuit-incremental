@@ -19,23 +19,24 @@ moneyLabel = NodePath("MoneyLabel")
 [node name="TextureRect" type="TextureRect" parent="." unique_id=2129594847]
 visible = false
 layout_mode = 0
-offset_right = 1152.0
-offset_bottom = 648.0
+offset_right = 1920.0
+offset_bottom = 1080.0
 texture = ExtResource("2_junxb")
 expand_mode = 1
 
 [node name="MoneyLabel" type="Label" parent="." unique_id=1200040608]
 layout_mode = 0
-offset_right = 40.0
-offset_bottom = 23.0
+offset_right = 66.6667
+offset_bottom = 38.3333
+theme_override_font_sizes/font_size = 27
 text = "Money: "
 
 [node name="UpgradesButton" type="TextureButton" parent="." unique_id=1900483598]
 layout_mode = 0
-offset_left = 552.0
-offset_top = 176.0
-offset_right = 824.0
-offset_bottom = 312.0
+offset_left = 920.0
+offset_top = 293.3333
+offset_right = 1373.3333
+offset_bottom = 520.0
 texture_normal = ExtResource("3_qvblb")
 texture_pressed = ExtResource("3_qvblb")
 texture_hover = ExtResource("4_qm1vg")

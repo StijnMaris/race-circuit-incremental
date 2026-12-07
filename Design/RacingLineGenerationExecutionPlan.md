@@ -9,7 +9,10 @@ only the orchestrator changes checkboxes.
 Design decisions this plan implements (design header, 2026-12-06): full TUM
 pipeline (new line **and** speed profile from that line's curvature), custom
 bound-constrained QP solver in GDScript, Mugello authored line kept in
-`Scenes/track.tscn` as comparison baseline, switch decided by measured gate.
+`Scenes/track.tscn` as comparison baseline only (user decision, Open
+Question 5): the generated (optimised) line ships for Mugello too —
+optimised-vs-authored numbers are recorded for comparison, they do not
+decide a switch.
 
 Verified against the real code while planning (2026-12-06): every class,
 method, and constant named below exists today (`CircuitBuilder.build_from_curve`
@@ -91,10 +94,12 @@ Phase 4: Cleanup + tune
 
 ## Phase 1 — Baselines (measure first)
 
-### [ ] Session 1.1 — Lap-time estimator + legacy baselines `[PARALLEL GROUP A]`
+### [x] Session 1.1 — Lap-time estimator + legacy baselines `[PARALLEL GROUP A]`
 - **Depends on:** None
 - **Files to create:**
-  - `Design/RacingLineBaselines.md` (baseline record; see Open Question 1)
+  - `Baselines/RacingLineBaselines.md` (baseline record in a new top-level
+    `Baselines/` folder, so it is not mistaken for a design doc in `Design/`;
+    see Open Question 1)
 - **Files to modify:**
   - `Tests/diag_racing_line.gd` (add estimated lap time; keep the 600s watchdog, lines 18–21)
 - **Tasks:**
@@ -113,7 +118,7 @@ Phase 4: Cleanup + tune
      Also compute the centre-line (`alpha = 0`) lap estimate per circuit for
      later comparison.
   3. Run all three harnesses on the current tree and record every number in
-     `Design/RacingLineBaselines.md`: `diag_racing_line` (10 generated seeds
+     `Baselines/RacingLineBaselines.md`: `diag_racing_line` (10 generated seeds
      4242+seed·104729 + Mugello), `diag_minicurv`, and `slip_baseline`
      (median/p95/max slip, % over 14°/18°/25°). No production code changes.
 - **Done criteria:** Headless editor scan clean; `diag_racing_line.tscn` run
@@ -121,7 +126,7 @@ Phase 4: Cleanup + tune
   the legacy median lap time, bending energies, apex-relative offsets, and
   slip baseline numbers, reproducible by re-running the harnesses.
 
-### [ ] Session 1.2 — Watchdog quits for slip/smoke harnesses `[PARALLEL GROUP A]`
+### [x] Session 1.2 — Watchdog quits for slip/smoke harnesses `[PARALLEL GROUP A]`
 - **Depends on:** None
 - **Files to modify:**
   - `Tests/slip_baseline.gd` (add watchdog timer only)
@@ -143,7 +148,7 @@ Phase 4: Cleanup + tune
 
 ## Phase 2 — Optimiser + candidate shoot-out (harness only, builder untouched)
 
-### [ ] Session 2.1 — `RacingLineOptimizer.gd` core solver
+### [x] Session 2.1 — `RacingLineOptimizer.gd` core solver
 - **Depends on:** Session 1.1, Session 1.2
 - **Files to create:**
   - `Scripts/Track/RacingLineOptimizer.gd`
@@ -179,6 +184,12 @@ Phase 4: Cleanup + tune
      (`sign(kappa_centre[i])`). The exact `LAMBDACENTRE` starting value is not
      numerically fixed by the design ("1e-4-scaled relative to the curvature
      term") — see Open Question 2; Session 2.4 fixes it from harness data.
+     No sideways-step (`dv`) penalty in the phase-1 objective: TUM/CommonRoad
+     have none either (checked in `opt_min_curv.py` — only box limits plus
+     curvature-bound constraints; their smoothness comes from the curvature
+     objective and the spline path), and ours is deferred/absent in the same
+     places (design Section 4.5). See Open Question 4 for the conditional
+     remedy if measured `dv_max` ever demands it.
   5. Solver: accelerated projected gradient (FISTA) on the box limits.
      Gradient from per-slice residuals, O(N) per iteration, no matrix; step
      `1/L` with `L` from the Gershgorin row-sum bound of the banded Hessian
@@ -202,7 +213,7 @@ Phase 4: Cleanup + tune
   still prints `SMOKE ALL DONE` (builder untouched, optimiser not yet called
   by production code). Tabs-only indentation.
 
-### [ ] Session 2.2 — Shoot-out on `diag_minicurv` curves `[PARALLEL GROUP B]`
+### [x] Session 2.2 — Shoot-out on `diag_minicurv` curves `[PARALLEL GROUP B]`
 - **Depends on:** Session 2.1
 - **Files to modify:**
   - `Tests/diag_minicurv.gd` (add QP candidate profile; keep 600s watchdog)
@@ -220,13 +231,13 @@ Phase 4: Cleanup + tune
   3. Curves: the harness's existing set — generated seeds 0–1, stadium,
      roadcourse (lines 29–34). Do **not** edit `RacingLineOptimizer.gd`
      constants in this session; report sensitivity if the numbers demand it
-     (Session 2.4 decides values). Do not touch `Design/RacingLineBaselines.md`.
+     (Session 2.4 decides values). Do not touch `Baselines/RacingLineBaselines.md`.
 - **Done criteria:** Headless scan clean; `diag_minicurv.tscn` run prints
   `DIAG2 ...:qp` lines with solve times per curve and ends `DIAG2 ALL DONE`;
   QP bending energy and lap estimate can be read against centre and current
   (legacy) values on the same lines.
 
-### [ ] Session 2.3 — Shoot-out on generated seeds 0–9 + Mugello `[PARALLEL GROUP B]`
+### [x] Session 2.3 — Shoot-out on generated seeds 0–9 + Mugello `[PARALLEL GROUP B]`
 - **Depends on:** Session 2.1
 - **Files to modify:**
   - `Tests/diag_racing_line.gd` (add QP candidate + Mugello comparison; keep watchdog)
@@ -241,11 +252,11 @@ Phase 4: Cleanup + tune
   2. Mugello: boot the main scene as today (lines 32–41), snapshot the
      authored alpha from the slices' current `racing_line_v` **before**
      calling the optimiser, then compute the QP alpha and report the design
-     Section 6 gate numbers: estimated lap time (optimised vs authored),
+     Section 6 comparison numbers: estimated lap time (optimised vs authored),
      bending energy, mean/max `|alpha_opt − alpha_authored|`, max line
      curvature, and solve time in ms.
   3. Print solve time per circuit. Do **not** edit `RacingLineOptimizer.gd`
-     constants or `Design/RacingLineBaselines.md` in this session.
+     constants or `Baselines/RacingLineBaselines.md` in this session.
 - **Done criteria:** Headless scan clean; `diag_racing_line.tscn` run prints
   QP aggregate lines for the 10 seeds and the Mugello optimised-vs-authored
   numbers, ends `DIAG ALL DONE`. Gates readable per design Section 7.2:
@@ -254,39 +265,69 @@ Phase 4: Cleanup + tune
   at 140px/s ≈ 4.7px per 10px slice at 300px/s); solve-time budget checked
   against the <200ms-median placeholder.
 
-### [ ] Session 2.4 — Record gate decision + fix constants
+### [x] Session 2.4 — Record gate decision + fix constants
 - **Depends on:** Session 2.2, Session 2.3
 - **Files to modify:**
-  - `Design/RacingLineBaselines.md` (append shoot-out results + decisions)
-  - `Scripts/Track/RacingLineOptimizer.gd` (constant values only)
+  - `Baselines/RacingLineBaselines.md` (append shoot-out results + decisions)
+  - `Scripts/Track/RacingLineOptimizer.gd` (constant values; plus the
+    step-penalty term **only** in Case B below, after explicit user
+    confirmation)
 - **Tasks:**
-  1. Append to `Design/RacingLineBaselines.md`: the gate table from Sessions
+  1. Append to `Baselines/RacingLineBaselines.md`: the gate table from Sessions
      2.2–2.3 (median-seed QP vs legacy vs centre bending energy and lap time;
-     worst `dv_max` vs 4.5px; median solve ms vs budget; Mugello gate numbers
-     from design Section 6), then the decisions:
+     worst `dv_max` vs 4.5px; median solve ms vs budget; Mugello comparison
+     numbers from design Section 6), then the decisions:
      - GO / NO-GO for Phase 3, per design Section 7.2 gates.
-     - Mugello: optimised line ships, or authored fallback kept (worse lap
-       time, or deviation large enough to leave the painted asphalt).
+     - Mugello: per user decision (Open Question 5) the authored line is
+       comparison-only and the generated line ships — record the comparison
+       numbers (lap time, bending energy, mean/max deviation in px, max line
+       curvature) for information; deviation does **not** revert Mugello to
+       the authored line. A large deviation is recorded as centre-derivation
+       quality data (Future improvements), nothing more.
      - Final `LAMBDACENTRE` / `LAMBDAPEX` values and the IQP
        curvature-error tolerance (Open Question 2) — write them into
        `RacingLineOptimizer.gd` as the named constants.
      - Solve-time budget: confirm or revise the <200ms placeholder from the
        measured per-circuit times.
-     - `dv_max`: is a sideways-step regulariser needed? Design Section 7.2
-       says "report, then decide" but specifies no regulariser — if needed,
-       STOP here and record it as a design gap for the user (Open Question
-       4); do not invent one in this plan.
+     - `dv_max` — exactly what this session does (see Open Question 4).
+       Following TUM/CommonRoad, Session 2.1 added **no** sideways-step
+       penalty. Here, and only here, the measured numbers are judged:
+       - **Case A — every shoot-out circuit's `dv_max` ≤ 4.7px/slice**
+         (the most the guide can follow: 140px/s sideways ÷ 300px/s forward
+         ≈ 4.7px per 10px slice; today's legacy cap is 4.5px): **do
+         nothing.** Record "dv_max OK — no step penalty" in
+         `Baselines/RacingLineBaselines.md`. No penalty constant is created,
+         the optimiser objective stays curvature + centre ridge + apex term
+         only, and the session proceeds to the GO/NO-GO confirmation below.
+       - **Case B — any shoot-out circuit's `dv_max` > 4.7px/slice:** this
+         session **stops**. It does not add a penalty, does not tick `[x]`,
+         and Phase 3 does not start. It writes the per-circuit `dv_max`
+         numbers into `Baselines/RacingLineBaselines.md`, shows them to the
+         user, and asks for **explicit confirmation** before any remedy.
+         Nothing is added automatically.
+       - **Case B continued — only if the user explicitly confirms** a
+         remedy is needed: add one named first-difference step-penalty
+         constant (`LAMBDADV`) to the optimiser objective (penalty =
+         `LAMBDADV · Σ (a[i+1] − a[i])²`, wrapped; still a box QP, so the
+         existing FISTA solver gains one gradient term), re-run the
+         Sessions 2.2/2.3 harness measurements, and record the tuned value
+         plus the new `dv_max`, bending-energy and lap-time numbers. If
+         `dv_max` is still > 4.7px/slice, or the Section 7.2 gates now fail,
+         STOP again and record a design gap — do not guess a second remedy.
+       - **Case B, user declines the remedy:** record the decline and the
+         numbers; proceeding anyway (accepting guide lag where the line
+         jumps) then counts as part of the GO/NO-GO confirmation below.
   2. Present the numbers and decisions to the user and stop: the user
-     confirms GO/NO-GO and the Mugello decision before this session is
-     ticked `[x]` (this is the design's "decided before the S3 switch" gate,
-     Section 6). If NO-GO, Phase 3 does not start.
+     confirms GO/NO-GO before this session is ticked `[x]`. If NO-GO,
+     Phase 3 does not start. (No Mugello switch decision exists — the
+     generated line ships for Mugello either way, Open Question 5.)
 - **Done criteria:** Headless scan + `smoke_test.tscn` clean with the chosen
-  constants in place; `Design/RacingLineBaselines.md` contains the full gate
+  constants in place; `Baselines/RacingLineBaselines.md` contains the full gate
   table and the recorded decisions, confirmed by the user.
 
 ## Phase 3 — Wire in
 
-### [ ] Session 3.1 — `TrackSlice` fields
+### [x] Session 3.1 — `TrackSlice` fields
 - **Depends on:** Session 2.4
 - **Files to modify:**
   - `Scripts/Track/TrackSlice.gd` (add two fields)
@@ -298,7 +339,7 @@ Phase 4: Cleanup + tune
 - **Done criteria:** Headless scan clean; `smoke_test.tscn` runtime run
   prints `SMOKE ALL DONE` (defaults keep every existing consumer unchanged).
 
-### [ ] Session 3.2 — `CircuitBuilder`: optimiser call + Mugello restructure
+### [x] Session 3.2 — `CircuitBuilder`: optimiser call + Mugello restructure
 - **Depends on:** Session 3.1
 - **Files to modify:**
   - `Scripts/Track/CircuitBuilder.gd` (signature, `_compute_racing_line`, build order)
@@ -308,8 +349,9 @@ Phase 4: Cleanup + tune
      unaffected): `compute_racing_line: bool = true` (design Section 7).
      When `false`: skip the optimiser call and the speed-profile call;
      Mugello centre derivation (step 2) still runs so centres/edges stay
-     correct; generated slices keep `racing_line_v = 0`, Mugello keeps the
-     authored alpha.
+     correct; generated slices keep `racing_line_v = 0`, Mugello slices
+     keep 0 offset from the derived centre (the authored alpha stays only
+     in `authored_racing_line_v`).
   2. Restructure the Session 2.2 passes in `build_from_curve` (today lines
      248–264) to the design Section 6 order. Corner zones and inside-bend
      compression run first, unchanged. Then:
@@ -321,15 +363,19 @@ Phase 4: Cleanup + tune
        each centre by `−normal · authored_racing_line_v` and rebuild edges
        from the shifted centre (move today's lines 261–264 block **here**,
        shifting by the authored alpha — never by the optimised alpha), then
-       run the optimiser on the derived-centre slices. Assign
-       `racing_line_v = alpha_opt` only if Session 2.4's gate decision was
-       "optimised ships" and the result is `ok`; otherwise keep the authored
-       alpha. The authored `Path2D` in `Scenes/track.tscn` is not touched.
+       run the optimiser on the derived-centre slices. On `ok`, assign
+       `racing_line_v = alpha_opt` — the generated line ships for Mugello
+       too (user decision, Open Question 5: the authored line is used only
+       to derive the centre and for comparison, never as the shipped racing
+       line). On failure set `racing_line_v = 0` (derived-centre fallback,
+       same guard as generated curves) and keep the authored alpha only in
+       `authored_racing_line_v`. The authored `Path2D` in
+       `Scenes/track.tscn` is not touched.
   3. After assigning `racing_line_v`, set
      `slice.racing_line_curvature` from
      `RacingLineOptimizer.compute_line_curvature(slices, alpha, actual_step)`
-     for every slice (generated and Mugello; Mugello uses whichever alpha
-     shipped). Keep `_compute_racing_line_from_shape` and the `SHAPE_*`
+     for every slice (generated and Mugello alike, using the shipped/generated
+     alpha). Keep `_compute_racing_line_from_shape` and the `SHAPE_*`
      constants — they still derive the Mugello centre (Open Question 3).
      `_compute_speed_profile` internals are **not** changed in this session
      (Session 3.3); the call order change above is the only behavioural
@@ -340,7 +386,7 @@ Phase 4: Cleanup + tune
   `diag_racing_line.tscn` runs to `DIAG ALL DONE` and its generated/Mugello
   line metrics now reflect the optimiser's alpha.
 
-### [ ] Session 3.3 — Speed profile from line curvature `[PARALLEL GROUP C]`
+### [x] Session 3.3 — Speed profile from line curvature `[PARALLEL GROUP C]`
 - **Depends on:** Session 3.2
 - **Files to modify:**
   - `Scripts/Track/CircuitBuilder.gd` (`_compute_speed_profile` only)
@@ -370,7 +416,7 @@ Phase 4: Cleanup + tune
   bend — expected, design Section 5). This session edits the same file as
   Session 3.2, so it runs **after** it, never in parallel with it.
 
-### [ ] Session 3.4 — `_validate` skips the optimiser `[PARALLEL GROUP C]`
+### [x] Session 3.4 — `_validate` skips the optimiser `[PARALLEL GROUP C]`
 - **Depends on:** Session 3.2
 - **Files to modify:**
   - `Scripts/Track/CircuitGenerator.gd` (one call argument, line 262)
@@ -384,7 +430,7 @@ Phase 4: Cleanup + tune
   `SMOKE generator valid=5/5` and `SMOKE ALL DONE` (validation behaviour
   unchanged, validation builds no longer run the optimiser).
 
-### [ ] Session 3.5 — Optional: F1 overlay draws authored Mugello line `[VISUAL CHECK]` `[PARALLEL GROUP C]`
+### [~] Session 3.5 — Optional: F1 overlay draws authored Mugello line `[VISUAL CHECK]` `[PARALLEL GROUP C]`
 - **Depends on:** Session 3.2
 - **Files to modify:**
   - `Scripts/Track/TrackDebugDrawer.gd` (`_draw` only)
@@ -405,18 +451,18 @@ Phase 4: Cleanup + tune
   (the hand-authored baseline vs the optimised line), and the two separate
   most in the bends. On a generated circuit (F3) no grey line appears.
 
-### [ ] Session 3.6 — Wire-in verification (runtime + feel) `[VISUAL CHECK]`
+### [~] Session 3.6 — Wire-in verification (runtime + feel) `[VISUAL CHECK]`
 - **Depends on:** Session 3.3, Session 3.4 (and Session 3.5 if it was run)
 - **Files to modify:**
-  - `Design/RacingLineBaselines.md` (append after-numbers)
+  - `Baselines/RacingLineBaselines.md` (append after-numbers)
 - **Tasks:**
   1. Headless: editor scan, then `smoke_test.tscn` — require `SMOKE ALL DONE`,
      generator `valid=5/5`, and printed `worst_racing_v` / `mugello_max_v`
      within corridor bounds. Re-run `diag_racing_line.tscn` and compare
-     against `Design/RacingLineBaselines.md` (chosen line now built-in).
+     against `Baselines/RacingLineBaselines.md` (chosen line now built-in).
   2. Feel guard: run `slip_baseline.tscn` and record median/p95/max slip and
      % over 14°/18°/25° next to the Session 1.1 baseline in
-     `Design/RacingLineBaselines.md`. Body model is unchanged (design
+     `Baselines/RacingLineBaselines.md`. Body model is unchanged (design
      Section 7.4); flag any material worsening of median/p95 in the report.
      Note the expected side-effect by eye: apex speeds up where the line
      flattens bends → faster laps → income-per-minute up (design Section 5;
@@ -445,10 +491,15 @@ Phase 4: Cleanup + tune
      in `RacingLineOptimizer.EDGE_MARGIN` (Session 2.1), so no behaviour
      change. Grep the file afterwards: no remaining references to any deleted
      name.
-  2. Keep `_compute_racing_line_from_shape` and the `SHAPE_*` constants:
-     they still derive the Mugello centre from the authored line even when
-     the optimised line ships (design Sections 4.4/6 — deleting them needs a
-     separate centre-derivation design; see Open Question 3).
+  2. Nothing is deleted before the new version is confirmed working: this
+     session already depends on Session 3.6's visual confirmation, and that
+     rule also covers `_compute_racing_line_from_shape` (user decision,
+     Open Question 3). One extra catch for that one function: it is still
+     the only code that derives the Mugello centre/edges from the authored
+     line, even when the optimised line ships, so confirmation alone is not
+     enough to delete it — it stays (with the `SHAPE_*` constants) until a
+     replacement centre derivation is designed and confirmed (design
+     Section 6 known-risk item, listed under Future improvements).
 - **Done criteria:** Headless scan clean; `smoke_test.tscn` prints
   `SMOKE ALL DONE`; `diag_racing_line.tscn` still completes (its "legacy"
   numbers are now simply the built optimiser line — compare against the
@@ -458,7 +509,7 @@ Phase 4: Cleanup + tune
 - **Depends on:** Session 4.1
 - **Files to modify:**
   - `Scripts/Track/RacingLineOptimizer.gd` (constant values only)
-  - `Design/RacingLineBaselines.md` (append tuning + playtest notes)
+  - `Baselines/RacingLineBaselines.md` (append tuning + playtest notes)
 - **Tasks:**
   1. Using the shoot-out harnesses and the Session 3.6 playtest, tune
      `LAMBDACENTRE` (straight-line wandering vs centre-pulling) and
@@ -470,18 +521,18 @@ Phase 4: Cleanup + tune
   2. Corridor semantics: only if Session 2.4/3.6 data demands it, adjust the
      optimiser corridor toward TUM's kart-half-width shrink (design Sections
      4.1/9 S4); otherwise record why today's formula stays.
-  3. Record playtest notes in `Design/RacingLineBaselines.md`: lap pace /
+  3. Record playtest notes in `Baselines/RacingLineBaselines.md`: lap pace /
      income-per-minute effect, and whether corner zones/mistake rolls should
      later move to line curvature (design Section 5 follow-up question — a
      playtest decision, **not** implemented here without a new design).
 - **Done criteria:** Headless scan + `smoke_test.tscn` clean; harness numbers
-  after tuning are recorded in `Design/RacingLineBaselines.md` and still meet
+  after tuning are recorded in `Baselines/RacingLineBaselines.md` and still meet
   the Session 2.4 gates against the centre line and the Session 1.1 baselines.
 
 ### [ ] Session 4.3 — Keep-or-retire `Tests/diag_minicurv.gd`
 - **Depends on:** Session 4.2
 - **Files to modify:**
-  - `Design/RacingLineBaselines.md` (append the decision)
+  - `Baselines/RacingLineBaselines.md` (append the decision)
 - **Files to delete (only if the decision is "retire"):**
   - `Tests/diag_minicurv.gd`
   - `Tests/diag_minicurv.tscn`
@@ -489,39 +540,82 @@ Phase 4: Cleanup + tune
   1. Design Section 9 S4 leaves this open: retire the DP prototype harness
      now that the QP ships, or keep it as a regression cross-check. Decide
      from Sessions 2.2/4.2 experience and record the decision + reason in
-     `Design/RacingLineBaselines.md`. If "retire": delete both files and grep
+     `Baselines/RacingLineBaselines.md`. If "retire": delete both files and grep
      the project (`Tests/`, `Design/`, `TODO.md`) for remaining references.
      If "keep": change nothing.
 - **Done criteria:** Decision recorded; if retired — headless scan clean and
   no dangling references to `diag_minicurv` outside the design/baseline
   history; if kept — scan clean, files untouched.
 
-## Open questions (need user confirmation; proposed defaults in brackets)
+## Open questions — all decided 2026-12-06 (kept here as the decision record)
 
-1. **Baseline record location.** Plan uses a new
-   `Design/RacingLineBaselines.md` for Session 1.1's numbers and the Session
-   2.4/3.6/4.2 appends. [Proposed: yes, that file.] Alternative: keep numbers
-   only in session reports/logs.
-2. **Two numbers the design does not fix.** `LAMBDACENTRE`'s exact scale
-   ("1e-4-scaled relative to the curvature term", design Section 4.3) and the
-   IQP stop tolerance for `|kappa_true − kappa_lin|` have no numeric values
-   in the design. [Plan: implement both as named constants in Session 2.1,
-   fix the values from shoot-out data in Session 2.4 — no number is invented
-   by this plan.]
-3. **Deleting `_compute_racing_line_from_shape`.** Design Section 4.4 says it
-   is "deleted only if the Mugello gate retires it", but the shape estimate
-   is still what derives the Mugello centre/edges from the authored line
-   (Section 6, steps 2–3) even when the optimised line ships. [Proposed
-   reading: keep it and the `SHAPE_*` constants throughout this plan;
-   retirement needs a separate centre-derivation design.] Confirm?
-4. **Sideways-step regulariser stop-rule.** If Session 2.3's `dv_max` data
-   says the guide cannot follow the QP line (design Section 7.2), the design
-   specifies no regulariser. [Plan: Session 2.4 stops Phase 3 and records a
-   design gap instead of inventing a regulariser.] Confirm?
-5. **Mugello gate authority.** Session 2.4 presents the Section 6 numbers and
-   the user confirms GO/NO-GO + optimised-vs-authored before `[x]`.
-   [Proposed: yes — that is the design's "decided before the S3 switch"
-   gate.]
+1. **Baseline record location — DECIDED (yes, new folder).** Numbers go in
+   `Baselines/RacingLineBaselines.md`, in a new top-level `Baselines/`
+   folder (Session 1.1 creates it; Sessions 2.4/3.6/4.2/4.3 append),
+   deliberately outside `Design/` so the file is not mistaken for a design
+   doc.
+2. **Two numbers the design does not fix — DECIDED (follow the plan's
+   recommendation).** `LAMBDACENTRE`'s exact scale ("1e-4-scaled relative to
+   the curvature term", design Section 4.3) and the IQP stop tolerance for
+   `|kappa_true − kappa_lin|` have no numeric values in the design. Plan:
+   implement both as named constants in Session 2.1, fix the values from
+   shoot-out data in Session 2.4 — no number is invented by this plan.
+3. **Deleting old code — DECIDED (only once the new version is confirmed
+   working).** No legacy code is deleted before its replacement is visually
+   confirmed (Session 4.1 depends on Session 3.6 `[x]`). For
+   `_compute_racing_line_from_shape` specifically the design says "deleted
+   only if the Mugello gate retires it" (Section 4.4), but that function is
+   also still the only code deriving the Mugello centre/edges from the
+   authored line (Section 6, steps 2–3) — so for this one function,
+   confirmation is necessary before deletion, not by itself sufficient: it
+   stays until a replacement centre derivation is designed and confirmed.
+4. **What if the new line jumps sideways too fast? — DECIDED (follow
+   TUM/CommonRoad: measure first, no penalty up front; Case B checkpoint
+   explicitly confirmed needed by the user, 2026-12-06).** Plain version:
+   slices are ~10px apart along the track. `dv_max` is the biggest sideways
+   jump between two neighbouring slices on the racing line (e.g. −20px on
+   one slice, +5px on the next = a 25px jump). The kart guide can only slide
+   sideways at 140px/s, so at 300px/s forward speed it can follow about
+   4.7px of sideways jump per slice — today's old line caps jumps at 4.5px.
+   What TUM/CommonRoad do (checked in TUM's `opt_min_curv.py`, which the
+   CommonRoad planner wraps): **no sideways-jump penalty and no jump cap at
+   all.** Their QP has exactly two constraint kinds — box limits on each
+   offset, and hard limits on curvature itself (`|kappa| <= kappa_bound`).
+   Smoothness comes from (a) the curvature objective — a jagged sawtooth
+   offset has huge second differences, hence huge curvature, hence is
+   punished directly — and (b) the path being a smooth cubic spline through
+   the points. Both safeguards are weaker in this project: our design
+   defers the curvature-bound constraints (design Section 4.5, needs a
+   bigger solver) and uses discrete per-slice offsets instead of splines,
+   and our 140px/s guide cap is a game mechanism TUM does not have. So the
+   decision is: Sessions 2.2/2.3 measure `dv_max` as planned; Session 2.1
+   adds **no** jump penalty. Exactly what Session 2.4 then does with those
+   numbers (full text in Session 2.4's tasks):
+   - **Case A — every circuit ≤ 4.7px/slice:** do nothing, record
+     "dv_max OK — no step penalty", proceed to GO/NO-GO.
+   - **Case B — any circuit > 4.7px/slice:** Session 2.4 **stops** — no
+     penalty added, session not ticked, Phase 3 does not start. It records
+     the per-circuit numbers, shows them to the user, and asks for
+     **explicit confirmation** that a remedy is needed. Only on an explicit
+     yes does it add the one named penalty constant (`LAMBDADV`, a
+     first-difference penalty still solvable by the existing box-QP FISTA),
+     re-measure, and record the result; if jumps are still > 4.7px/slice or
+     the gates fail, it stops again and records a design gap. If the user
+     declines, the decline is recorded and proceeding anyway becomes part
+     of the GO/NO-GO decision.
+   **Explicit confirmation given (user, 2026-12-06):** the Case B
+   checkpoint is needed exactly as written — Session 2.4 stops and asks
+   before any penalty exists.
+5. **Mugello line choice — DECIDED (authored line is comparison-only).**
+   User decision overruling the design's safety-valve switch: the
+   hand-authored Mugello line is used only for comparison against the
+   generated line (Session 2.3 harness numbers, Session 3.5 overlay) and to
+   derive the centre/edges. The generated (optimised) line ships for
+   Mugello in Session 3.2 — there is no gate decision and no authored
+   fallback racing line. Optimised-vs-authored deviation is recorded as
+   centre-derivation quality data; if it is ever large, the follow-up is
+   fixing centre derivation (Future improvements), not reverting to the
+   authored line.
 
 ## Future improvements (not sessions)
 

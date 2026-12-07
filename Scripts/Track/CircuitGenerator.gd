@@ -259,7 +259,7 @@ static func _validate(circuit_curve: Curve2D, width_left: float, width_right: fl
 		return false
 	if width_left <= 0.0 or width_right <= 0.0:
 		return false
-	var built: Dictionary = CircuitBuilder.build_from_curve(circuit_curve, VALIDATION_SLICE_SPACING, width_left, width_right, Transform2D.IDENTITY)
+	var built: Dictionary = CircuitBuilder.build_from_curve(circuit_curve, VALIDATION_SLICE_SPACING, width_left, width_right, Transform2D.IDENTITY, false, false)
 	if not built.has("slices") or not built.has("lap_length"):
 		return false
 	var raw_slices: Array = built["slices"] as Array

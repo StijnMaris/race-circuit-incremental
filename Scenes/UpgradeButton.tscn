@@ -4,6 +4,7 @@
 [ext_resource type="Script" uid="uid://b2rdtlipc1pje" path="res://Scripts/UpgradeButton.gd" id="2_6vefb"]
 
 [node name="UpgradeButton" type="Node2D" unique_id=1495566354 node_paths=PackedStringArray("upgradeNameNode", "upgradeLevelNode", "textureButtonNode", "costNode")]
+scale = Vector2(1.666667, 1.666667)
 script = ExtResource("2_6vefb")
 upgradeNameNode = NodePath("Control/UpgradeName")
 upgradeLevelNode = NodePath("Control/UpgradeLevel")

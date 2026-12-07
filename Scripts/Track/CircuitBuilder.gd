@@ -107,13 +107,23 @@ const PIT_MERGE_LAP_FRACTION: float = 0.12
 const PIT_MERGE_MAX_DISTANCE: float = 180.0
 
 
-static func build_from_curve(curve: Curve2D, slice_spacing: float = 10.0, default_width_left: float = 30.0, default_width_right: float = 30.0, world_transform: Transform2D = Transform2D.IDENTITY, curve_is_racing_line: bool = false) -> Dictionary:
+static func build_from_curve(curve: Curve2D, slice_spacing: float = 10.0, default_width_left: float = 30.0, default_width_right: float = 30.0, world_transform: Transform2D = Transform2D.IDENTITY, curve_is_racing_line: bool = false, compute_racing_line: bool = true) -> Dictionary:
 	# curve_is_racing_line: the sampled curve points are the ideal
 	# racing line, not the centre line (the hand-authored Mugello
 	# Path2D). Generated curves are genuine centre lines and keep the
 	# default false. When true, the centre/edges are derived below by
-	# shifting each sampled point by -racing_line_v along the normal,
-	# so get_world_pos(racing_line_v) lands back on the authored line.
+	# shifting each sampled point by -authored_racing_line_v (the
+	# shape estimate of the authored offset) along the normal, so
+	# derived_centre + normal * authored_racing_line_v lands back on
+	# the authored line. The optimised alpha then replaces
+	# racing_line_v for Mugello too (design Section 6).
+	# compute_racing_line: when false, skip the optimiser call and the
+	# speed profile (validation builds check centre geometry only).
+	# The Mugello centre derivation above still runs, generated
+	# slices keep racing_line_v = 0, Mugello slices keep 0 offset
+	# from the derived centre (the authored alpha stays only in
+	# authored_racing_line_v), and racing_line_curvature keeps its
+	# 0.0 default.
 	# --- Guard ---
 	var empty_slices: Array[TrackSlice] = []
 	if curve == null or slice_spacing <= 0.0:
@@ -239,29 +249,23 @@ static func build_from_curve(curve: Curve2D, slice_spacing: float = 10.0, defaul
 	for i in range(slice_count):
 		slices[i].curvature = curvature_buffer[i]
 
-	# --- Session 2.2 passes ---
-	# Corner zones and severity first, then the usable-bounds clamp (the
-	# racing line reads the clamped inside bound), then the racing line,
-	# then the speed profile. The helpers also guard empty input; the
-	# guard here keeps the call site obvious. (slice_count is >= 1 here
-	# because of the early returns above, so slices is normally non-empty.)
+	# --- Corner zones, compression, racing line, speed profile ---
+	# Corner zones and severity first, then the usable-bounds clamp
+	# (the racing line reads the clamped inside bound), then the
+	# racing line, then the speed profile (design Sections 5-6). The
+	# racing-line step derives the Mugello centre from the authored
+	# alpha before optimising (see _compute_racing_line), and the
+	# speed profile runs only after that step and only when
+	# compute_racing_line is true. The helpers also guard empty
+	# input; the guard here keeps the call site obvious.
+	# (slice_count is >= 1 here because of the early returns above,
+	# so slices is normally non-empty.)
 	if not slices.is_empty():
 		_classify_corner_zones(slices)
 		_apply_inside_bend_compression(slices)
-		_compute_racing_line(slices, curve_is_racing_line)
-		_compute_speed_profile(slices, actual_step)
-		if curve_is_racing_line:
-			# Sampled points are the racing line (see the parameter
-			# note above): derive the true centre by shifting each
-			# point back by its racing offset, then rebuild the edges
-			# from the shifted centre with the same width rule as the
-			# frames pass. Curvature/zones/speeds keep the values
-			# computed from the authored line (a close approximation:
-			# the derived centre bends slightly differently).
-			for slice in slices:
-				slice.center_pos = slice.center_pos - slice.normal * slice.racing_line_v
-				slice.edge_left_pos = slice.center_pos - slice.normal * slice.width_left
-				slice.edge_right_pos = slice.center_pos + slice.normal * slice.width_right
+		_compute_racing_line(slices, curve_is_racing_line, actual_step, compute_racing_line)
+		if compute_racing_line:
+			_compute_speed_profile(slices)
 
 	# Pit merge configuration (Design Section 2.3): the pit lane runs
 	# outside the right edge, and merges back by pit_merge_distance along the lap.
@@ -364,23 +368,55 @@ static func _apply_inside_bend_compression(slices: Array[TrackSlice]) -> void:
 			slice.usable_min_v = maxf(slice.usable_min_v, -inside_limit)
 
 
-static func _compute_racing_line(slices: Array[TrackSlice], curve_is_racing_line: bool) -> void:
-	# Two different inputs need two different methods:
-	# - Centre-line curve (generated tracks): the racing line is
-	#   derived from the centre by rubber-band relaxation (below).
-	# - Racing-line curve (hand-authored Mugello): the authored line
-	#   is already ideal, so racing_line_v only records the typical
-	#   offset from the (to be derived) centre, estimated from the
-	#   curvature shape; build_from_curve then shifts the centre by
-	#   that offset. The shape estimate only has to place the
-	#   centre/edges plausibly, whereas on a centre-line curve the
-	#   racing offset IS the driven line and must be geometrically
-	#   correct (the old zone estimate put it on the wrong side on
-	#   flowing corners).
+static func _compute_racing_line(slices: Array[TrackSlice], curve_is_racing_line: bool, slice_spacing: float, compute_enabled: bool) -> void:
+	# Racing-line step, in design Section 6 order:
+	# - Racing-line curve (hand-authored Mugello): the shape estimate
+	#   gives the authored offset per slice. Copy it into
+	#   authored_racing_line_v (the comparison baseline), reset
+	#   racing_line_v to 0, then derive the true centre by shifting
+	#   each sampled point back by -normal * authored_racing_line_v
+	#   and rebuild the edges from the shifted centre with the same
+	#   width rule as the frames pass. This derivation runs even
+	#   when compute_enabled is false, so centres/edges stay correct
+	#   on validation builds. The shape estimate only has to place
+	#   the centre/edges plausibly against the fixed background.
+	# - Centre-line curve (generated tracks): sampled points already
+	#   are the centre, so nothing to derive.
+	# - Then, when compute_enabled, run the minimum-curvature
+	#   optimiser on the (derived-)centre slices for BOTH kinds of
+	#   curve: the generated line ships for Mugello too. On ok,
+	#   racing_line_v takes the optimiser alpha; on failure it stays
+	#   0 (centre-line fallback, or derived-centre fallback for
+	#   Mugello with the authored alpha only in
+	#   authored_racing_line_v) and the circuit still builds.
+	# - Finally set racing_line_curvature from the shipped alpha
+	#   (the optimiser's all-zero failure alpha gives the centre
+	#   path's curvature, which is correct on the fallback).
+	# _compute_racing_line_rubber_band is no longer called; the
+	# function and its constants stay untouched until Session 4.1.
 	if curve_is_racing_line:
 		_compute_racing_line_from_shape(slices)
-	else:
-		_compute_racing_line_rubber_band(slices)
+		for slice in slices:
+			slice.authored_racing_line_v = slice.racing_line_v
+			slice.racing_line_v = 0.0
+		for slice in slices:
+			slice.center_pos = slice.center_pos - slice.normal * slice.authored_racing_line_v
+			slice.edge_left_pos = slice.center_pos - slice.normal * slice.width_left
+			slice.edge_right_pos = slice.center_pos + slice.normal * slice.width_right
+	if not compute_enabled:
+		return
+	var result: Dictionary = RacingLineOptimizer.compute_racing_line(slices, slice_spacing)
+	var raw_alpha: Array = result.get("alpha", []) as Array
+	var alpha: Array[float] = []
+	alpha.resize(slices.size())
+	for slice_index in range(slices.size()):
+		alpha[slice_index] = float(raw_alpha[slice_index]) if slice_index < raw_alpha.size() else 0.0
+	if bool(result.get("ok", false)):
+		for slice_index in range(slices.size()):
+			slices[slice_index].racing_line_v = alpha[slice_index]
+	var line_curvatures: Array[float] = RacingLineOptimizer.compute_line_curvature(slices, alpha, slice_spacing)
+	for slice_index in range(slices.size()):
+		slices[slice_index].racing_line_curvature = line_curvatures[slice_index] if slice_index < line_curvatures.size() else 0.0
 
 
 static func _compute_racing_line_rubber_band(slices: Array[TrackSlice]) -> void:
@@ -608,39 +644,67 @@ static func _compute_racing_line_from_shape(slices: Array[TrackSlice]) -> void:
 		slices[i].racing_line_v = clampf(smoothed_values[i], eff_min[i], eff_max[i])
 
 
-static func _compute_speed_profile(slices: Array[TrackSlice], slice_spacing: float) -> void:
-	# Three passes (Design Section 2.5), repeated twice so the wrapped
+static func _compute_speed_profile(slices: Array[TrackSlice]) -> void:
+	# Three passes (Design Section 5), repeated twice so the wrapped
 	# braking/acceleration limits converge around the loop seam.
-	# slice_spacing is the actual step returned by build_from_curve,
-	# derived from the curve-local baked length; if world_transform scales world
-	# space the world spacing differs by that scale (the few-percent
-	# caveat from 2.1) - kept as-is, and braking distances use the
-	# returned spacing consistently.
+	# Passes 2-3 use per-slice line spacing seg[i] = |p[i+1] - p[i]| on
+	# the offset polyline p[i] = slice.get_world_pos(racing_line_v),
+	# wrapped, instead of a constant step, so braking/acceleration
+	# distances are measured along the driven line in world space.
+	# A zero-length seg is harmless (allowed = neighbouring speed);
+	# nothing divides by seg.
 	var slice_count: int = slices.size()
-	if slice_count == 0 or slice_spacing <= 0.0:
+	if slice_count == 0:
 		return
-	# Pass 1 (raw curvature): sqrt(REFERENCE_GRIP / max(abs(curv), eps)),
+	# Smoothed line curvature: an internal copy of the raw
+	# racing_line_curvature with a wrapped moving average of
+	# +/-CURVATURE_SMOOTHING_RADIUS slices; the raw per-slice
+	# slice.racing_line_curvature stays unsmoothed. Centre
+	# slice.curvature is not read here (it still drives corner
+	# zones and the other centre-curvature consumers, unchanged).
+	var smoothed_line_curvature: Array[float] = []
+	smoothed_line_curvature.resize(slice_count)
+	for slice_index in range(slice_count):
+		var curvature_total: float = 0.0
+		for offset in range(-CURVATURE_SMOOTHING_RADIUS, CURVATURE_SMOOTHING_RADIUS + 1):
+			var window_i: int = ((slice_index + offset) % slice_count + slice_count) % slice_count
+			curvature_total += slices[window_i].racing_line_curvature
+		smoothed_line_curvature[slice_index] = curvature_total / float(2 * CURVATURE_SMOOTHING_RADIUS + 1)
+	# Per-slice line spacing along the offset polyline, wrapped:
+	# seg[i] is the segment travelled from slice i to slice i+1.
+	var seg: Array[float] = []
+	seg.resize(slice_count)
+	for slice_index in range(slice_count):
+		var next_i: int = (slice_index + 1) % slice_count
+		var line_pos: Vector2 = slices[slice_index].get_world_pos(slices[slice_index].racing_line_v)
+		var next_line_pos: Vector2 = slices[next_i].get_world_pos(slices[next_i].racing_line_v)
+		seg[slice_index] = line_pos.distance_to(next_line_pos)
+	# Pass 1 (smoothed line curvature):
+	# sqrt(REFERENCE_GRIP / max(abs(kappa_line_smooth), eps)),
 	# clamped to [MIN_REFERENCE_SPEED, MAX_REFERENCE_SPEED].
 	# Worked examples with REFERENCE_GRIP = 576: radius 100 px -> 240 px/s,
 	# radius 40 px hairpin -> about 152 px/s, straight -> clamped 320 px/s.
-	for slice in slices:
-		var raw_speed: float = sqrt(REFERENCE_GRIP / maxf(absf(slice.curvature), CURVATURE_EPSILON))
-		slice.target_speed = clampf(raw_speed, MIN_REFERENCE_SPEED, MAX_REFERENCE_SPEED)
+	for slice_index in range(slice_count):
+		var kappa_line_smooth: float = smoothed_line_curvature[slice_index]
+		var raw_speed: float = sqrt(REFERENCE_GRIP / maxf(absf(kappa_line_smooth), CURVATURE_EPSILON))
+		slices[slice_index].target_speed = clampf(raw_speed, MIN_REFERENCE_SPEED, MAX_REFERENCE_SPEED)
 	for _repeat in range(2):
 		# Pass 2 (backward braking): walk backward so each slice is
 		# lowered by the already-lowered next slice:
-		# allowed = sqrt(next^2 + 2 * REFERENCE_BRAKING * spacing).
+		# allowed = sqrt(next^2 + 2 * REFERENCE_BRAKING * seg[i]),
+		# where seg[i] is the segment from slice i to the next slice.
 		for step in range(slice_count):
 			var slice_index: int = slice_count - 1 - step
 			var next_i: int = (slice_index + 1) % slice_count
 			var next_speed: float = slices[next_i].target_speed
-			var allowed_braking: float = sqrt(next_speed * next_speed + 2.0 * REFERENCE_BRAKING * slice_spacing)
+			var allowed_braking: float = sqrt(next_speed * next_speed + 2.0 * REFERENCE_BRAKING * seg[slice_index])
 			slices[slice_index].target_speed = minf(slices[slice_index].target_speed, allowed_braking)
 		# Pass 3 (forward acceleration): walk forward so each slice is
 		# limited by the already-limited previous slice:
-		# allowed = sqrt(prev^2 + 2 * REFERENCE_ACCEL * spacing).
+		# allowed = sqrt(prev^2 + 2 * REFERENCE_ACCEL * seg[prev]),
+		# where seg[prev] is the segment actually travelled prev -> i.
 		for slice_index in range(slice_count):
 			var prev_i: int = ((slice_index - 1) % slice_count + slice_count) % slice_count
 			var prev_speed: float = slices[prev_i].target_speed
-			var allowed_accel: float = sqrt(prev_speed * prev_speed + 2.0 * REFERENCE_ACCEL * slice_spacing)
+			var allowed_accel: float = sqrt(prev_speed * prev_speed + 2.0 * REFERENCE_ACCEL * seg[prev_i])
 			slices[slice_index].target_speed = minf(slices[slice_index].target_speed, allowed_accel)

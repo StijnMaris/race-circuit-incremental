@@ -17,6 +17,17 @@ const LANE_MAX: float = 24.0
 const MAX_LANE_JUMP: int = 2
 const EDGE_MARGIN: float = 6.0
 const INF_COST: float = 1e18
+# Estimated lap time (design Sections 5 and 7.1), copied from
+# Tests/diag_racing_line.gd (Session 1.1): harness-only copies of the
+# CircuitBuilder speed-profile constants, so every candidate profile
+# below can print a comparable lap_est on its own DIAG2 line.
+const EST_REFERENCE_GRIP: float = 576.0
+const EST_MIN_SPEED: float = 80.0
+const EST_MAX_SPEED: float = 320.0
+const EST_BRAKING: float = 140.0
+const EST_ACCEL: float = 140.0
+const EST_CURVATURE_EPSILON: float = 0.0005
+const EST_CURVATURE_SMOOTHING_RADIUS: int = 4
 
 func _ready() -> void:
 	get_tree().create_timer(600.0).timeout.connect(func() -> void:
@@ -29,22 +40,24 @@ func _run() -> void:
 	for seed_index in range(2):
 		var generated: Dictionary = CircuitGenerator.generate_circuit(4242 + seed_index * 104729)
 		var built: Dictionary = CircuitBuilder.build_from_curve(generated["curve"], 10.0, generated["width_left"], generated["width_right"], Transform2D.IDENTITY)
-		_compare("generated%d" % seed_index, built["slices"])
-	_compare("stadium", _build_synthetic(_stadium_points()))
-	_compare("roadcourse", _build_synthetic(_roadcourse_points()))
+		_compare("generated%d" % seed_index, built["slices"], float(built["slice_spacing"]))
+	var stadium: Dictionary = _build_synthetic(_stadium_points())
+	_compare("stadium", stadium["slices"], float(stadium["spacing"]))
+	var roadcourse: Dictionary = _build_synthetic(_roadcourse_points())
+	_compare("roadcourse", roadcourse["slices"], float(roadcourse["spacing"]))
 	print("DIAG2 ALL DONE")
 	await get_tree().create_timer(0.2).timeout
 	get_tree().quit()
 
-func _build_synthetic(points: Array) -> Array:
+func _build_synthetic(points: Array) -> Dictionary:
 	var typed_points: Array[Vector2] = []
 	for p in points:
 		typed_points.append(p as Vector2)
 	var curve: Curve2D = CircuitGenerator._build_closed_curve(typed_points) as Curve2D
 	var built: Dictionary = CircuitBuilder.build_from_curve(curve, 10.0, 30.0, 30.0, Transform2D.IDENTITY)
-	return built["slices"]
+	return {"slices": built["slices"], "spacing": float(built["slice_spacing"])}
 
-func _compare(label: String, slices: Array) -> void:
+func _compare(label: String, slices: Array, spacing: float) -> void:
 	if slices.is_empty():
 		print("DIAG2 ", label, " EMPTY")
 		return
@@ -60,6 +73,26 @@ func _compare(label: String, slices: Array) -> void:
 	_profile(label + ":centre", slices, centre_values)
 	_profile(label + ":current", slices, current_values)
 	_profile(label + ":minicurv-lanesearch", slices, candidate)
+	# QP candidate (Session 2.1 solver): minimum-curvature FISTA/IQP
+	# over the same corridor. On ok=false the returned alpha is the
+	# centre fallback (all zeros); it is still profiled below and the
+	# printed ok flag says so.
+	var typed_slices: Array[TrackSlice] = []
+	for slice_value in slices:
+		typed_slices.append(slice_value as TrackSlice)
+	var t0: int = Time.get_ticks_msec()
+	var qp_result: Dictionary = RacingLineOptimizer.compute_racing_line(typed_slices, spacing)
+	var solve_ms: int = Time.get_ticks_msec() - t0
+	var qp_alpha: Array[float] = qp_result.get("alpha", [])
+	if qp_alpha.size() != slices.size():
+		var resized_alpha: Array[float] = []
+		resized_alpha.resize(slices.size())
+		resized_alpha.fill(0.0)
+		for i in range(mini(qp_alpha.size(), slices.size())):
+			resized_alpha[i] = qp_alpha[i]
+		qp_alpha = resized_alpha
+	print("DIAG2 ", label, ":qp-solve ok=", bool(qp_result.get("ok", false)), " objective=", snappedf(float(qp_result.get("objective", 0.0)), 0.000001), " max_curvature_error=", snappedf(float(qp_result.get("max_curvature_error", 0.0)), 0.000001), " iterations=", int(qp_result.get("iterations", 0)), " solve_ms=", solve_ms)
+	_profile(label + ":qp", slices, qp_alpha)
 
 # Global lane search (dynamic programming over lane PAIRS, because
 # bending at a slice depends on previous + current + next lanes).
@@ -249,7 +282,72 @@ func _profile(label: String, slices: Array, values: Array) -> void:
 	var rel_parts: Array[String] = []
 	for rel in rel_offsets:
 		rel_parts.append("%+d:%spx" % [rel, snappedf(float(rel_sums.get("r%d" % rel, 0.0)) / float(maxi(peaks, 1)), 0.1)])
-	print("DIAG2 ", label, " bend=", snappedf(bend, 0.3), " mean_absv=", snappedf(absv_sum / float(count), 0.1), " mean_inside_curved=", snappedf(inside_sum / float(maxi(curved, 1)), 0.1), " centre_on_curved=", snappedf(100.0 * centre_curved / float(maxi(curved, 1)), 0.1), "% pinned=", snappedf(100.0 * pinned / float(count), 0.1), "% dv_max=", snappedf(dv_max, 0.1), " curv_pos=", curv_pos, " curv_neg=", curv_neg, " peaks=", peaks, " apexrel ", " ".join(rel_parts))
+	print("DIAG2 ", label, " bend=", snappedf(bend, 0.3), " mean_absv=", snappedf(absv_sum / float(count), 0.1), " mean_inside_curved=", snappedf(inside_sum / float(maxi(curved, 1)), 0.1), " centre_on_curved=", snappedf(100.0 * centre_curved / float(maxi(curved, 1)), 0.1), "% pinned=", snappedf(100.0 * pinned / float(count), 0.1), "% dv_max=", snappedf(dv_max, 0.1), " curv_pos=", curv_pos, " curv_neg=", curv_neg, " peaks=", peaks, " apexrel ", " ".join(rel_parts), " lap_est=", snappedf(_estimated_lap_time(slices, values), 0.01))
+
+# Estimated lap time for a candidate alpha array, copied from
+# Tests/diag_racing_line.gd _estimated_lap_time (Session 1.1; design
+# Sections 5 and 7.1): offset polyline p[i] = slice.get_world_pos(
+# alpha[i]), signed line curvature (turn between segments p[i]-p[i-1]
+# and p[i+1]-p[i] over their average length), wrapped moving-average
+# smoothing of +/-4 slices, then the three-pass speed profile
+# (REFERENCE_GRIP 576, clamp 80-320, braking/acceleration 140, eps
+# 0.0005, 2x wrapped passes, per-slice seg[i] = |p[i+1]-p[i]|), then
+# t = sum(seg[i] / avg(v[i], v[i+1])) with indices wrapped.
+func _estimated_lap_time(slices: Array, alpha: Array) -> float:
+	var count: int = slices.size()
+	if count < 3 or alpha.size() != count:
+		return 0.0
+	var points: Array[Vector2] = []
+	points.resize(count)
+	for i in range(count):
+		var slice: TrackSlice = slices[i]
+		points[i] = slice.get_world_pos(float(alpha[i]))
+	var seg: Array[float] = []
+	seg.resize(count)
+	for i in range(count):
+		seg[i] = points[i].distance_to(points[(i + 1) % count])
+	var raw_curvature: Array[float] = []
+	raw_curvature.resize(count)
+	for i in range(count):
+		var prev_i: int = (i - 1 + count) % count
+		var next_i: int = (i + 1) % count
+		var incoming: Vector2 = points[i] - points[prev_i]
+		var outgoing: Vector2 = points[next_i] - points[i]
+		if incoming.length_squared() <= 0.000001 or outgoing.length_squared() <= 0.000001:
+			raw_curvature[i] = 0.0
+			continue
+		var signed_angle: float = incoming.normalized().angle_to(outgoing.normalized())
+		var avg_len: float = (incoming.length() + outgoing.length()) * 0.5
+		raw_curvature[i] = signed_angle / avg_len if avg_len > 0.001 else 0.0
+	var smooth_curvature: Array[float] = []
+	smooth_curvature.resize(count)
+	for i in range(count):
+		var total: float = 0.0
+		for offset in range(-EST_CURVATURE_SMOOTHING_RADIUS, EST_CURVATURE_SMOOTHING_RADIUS + 1):
+			total += raw_curvature[(i + offset + count) % count]
+		smooth_curvature[i] = total / float(2 * EST_CURVATURE_SMOOTHING_RADIUS + 1)
+	var speeds: Array[float] = []
+	speeds.resize(count)
+	for i in range(count):
+		var raw_speed: float = sqrt(EST_REFERENCE_GRIP / maxf(absf(smooth_curvature[i]), EST_CURVATURE_EPSILON))
+		speeds[i] = clampf(raw_speed, EST_MIN_SPEED, EST_MAX_SPEED)
+	for _repeat in range(2):
+		for step in range(count):
+			var slice_index: int = count - 1 - step
+			var next_speed: float = speeds[(slice_index + 1) % count]
+			var allowed_braking: float = sqrt(next_speed * next_speed + 2.0 * EST_BRAKING * seg[slice_index])
+			speeds[slice_index] = minf(speeds[slice_index], allowed_braking)
+		for slice_index in range(count):
+			var prev_i: int = (slice_index - 1 + count) % count
+			var prev_speed: float = speeds[prev_i]
+			var allowed_accel: float = sqrt(prev_speed * prev_speed + 2.0 * EST_ACCEL * seg[prev_i])
+			speeds[slice_index] = minf(speeds[slice_index], allowed_accel)
+	var lap_time: float = 0.0
+	for i in range(count):
+		var avg_speed: float = (speeds[i] + speeds[(i + 1) % count]) * 0.5
+		if avg_speed > 0.0 and seg[i] > 0.0:
+			lap_time += seg[i] / avg_speed
+	return lap_time
 
 func _stadium_points() -> Array:
 	var points: Array = []

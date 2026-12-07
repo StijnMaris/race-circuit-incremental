@@ -15,6 +15,10 @@ func _find_by_script(node: Node, suffix: String) -> Node:
 	return null
 
 func _ready() -> void:
+	get_tree().create_timer(120.0).timeout.connect(func() -> void:
+		print("SLIPBASE WATCHDOG TIMEOUT")
+		get_tree().quit()
+	)
 	call_deferred("_run")
 
 func _run() -> void:

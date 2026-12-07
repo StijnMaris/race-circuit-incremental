@@ -1,8 +1,14 @@
 extends Control
 
-signal LapComplete(Laps: int)
+signal LapComplete(laps_just_completed: int)
 
 const PIT_SPAWN_INTERVAL: float = 0.7
+# Internal viewport is 1920x1080; authored track curves/images were
+# made for 1152x648, so the track world scales by 5/3 (via the
+# Path2D transform and these widths). Each artwork's road is a
+# different pixel width, so kart sprite size is per-track
+# (trackCarScales) to keep car-vs-road proportions similar.
+const TRACK_WORLD_SCALE: float = 5.0 / 3.0
 const KART_SCENE: PackedScene = preload("res://Scenes/Kart.tscn")
 const VEHICLE_CLASS_PATHS: Array = [
 	"res://Resources/Vehicles/RentalKart.tres",
@@ -15,12 +21,21 @@ const VEHICLE_CLASS_PATHS: Array = [
 @export var trackPathFollow2D: PathFollow2D
 @export var configData: ConfigData
 @export var use_procedural_circuit: bool = false
+@export var switchTrackButton: Button
+@export var trackNames: PackedStringArray
+@export var trackTextures: Array[Texture2D]
+@export var trackCurves: Array[Curve2D]
+@export var trackCurveIsRacingLine: Array[bool]
+@export var trackCarScales: Array[float]
+@export var trackVisualHalfWidths: Array[float]
 
 var simulator: RaceSimulator
 var debug_drawer: TrackDebugDrawer
 var procedural_renderer: ProceduralTrackRenderer
 var _track_background: Control
 var _background_texture: Texture2D = null
+var _current_track_index: int = 0
+var _procedural_active: bool = false
 var _upgrades_menu: Control = null
 var _pending_pit_spawns: int = 0
 var _pit_spawn_cooldown: float = 0.0
@@ -71,12 +86,16 @@ func _ready() -> void:
 	if use_procedural_circuit:
 		var procedural_ok: bool = _apply_new_procedural_circuit(randi())
 		if not procedural_ok:
-			_apply_circuit(_build_mugello_circuit(), false)
+			_apply_circuit(_build_current_authored_circuit(), false)
 	else:
-		_apply_circuit(_build_mugello_circuit(), false)
+		_apply_circuit(_build_current_authored_circuit(), false)
+
+	_update_switch_track_button_text()
+	_apply_current_car_scale_to_all()
 
 	debug_drawer = TrackDebugDrawer.new()
 	debug_drawer.set_simulator(simulator)
+	_apply_visual_half_width()
 	debug_drawer.visible = false
 	add_child(debug_drawer)
 
@@ -134,10 +153,14 @@ func _unhandled_input(event: InputEvent) -> void:
 				2:
 					simulator.time_scale = 4.0
 			prints("Sim speed: ", simulator.time_scale, "x")
+	elif key_event.keycode == KEY_F5:
+		if simulator != null:
+			simulator.set_events_enabled(not simulator.events_enabled)
+			prints("Events: ", "on" if simulator.events_enabled else "off")
 	elif key_event.keycode == KEY_F3:
 		var procedural_ok: bool = _apply_new_procedural_circuit(randi())
 		if not procedural_ok:
-			_apply_circuit(_build_mugello_circuit(), false)
+			_apply_circuit(_build_current_authored_circuit(), false)
 			_reset_karts_on_current_circuit()
 
 
@@ -162,6 +185,7 @@ func _spawn_kart(from_pit: bool) -> Kart:
 	_place_kart_at_guide(kart)
 	kart.z_index = 2
 	simulator.add_kart(kart)
+	_apply_car_scale(kart)
 	if preset != null:
 		# Kart._ready() re-applies the raw class stats on entering the tree,
 		# which would wipe the global speed recompute above, so redo it.
@@ -186,18 +210,25 @@ func _place_kart_at_guide(kart: Kart) -> void:
 	kart.current_slice_index = slice.index
 
 
-func _build_mugello_circuit() -> Dictionary:
+func _build_current_authored_circuit() -> Dictionary:
 	if track_path == null:
 		return {"slices": [], "lap_length": 0.0}
-	# The hand-authored Mugello Path2D is the ideal racing line, not the
+	# Mugello's hand-authored Path2D is the ideal racing line, not the
 	# centre line, so the builder derives the centre/edges from it.
-	return CircuitBuilder.build_from_curve(track_path.curve, 10.0, 22.0, 22.0, track_path.global_transform, true)
+	# The Spa/Silverstone curves were traced from their background
+	# images as centre lines, so they keep this flag false.
+	var curve_is_racing_line: bool = true
+	if _current_track_index < trackCurveIsRacingLine.size():
+		curve_is_racing_line = trackCurveIsRacingLine[_current_track_index]
+	return CircuitBuilder.build_from_curve(track_path.curve, 10.0, 22.0 * TRACK_WORLD_SCALE, 22.0 * TRACK_WORLD_SCALE, track_path.global_transform, curve_is_racing_line)
 
 
 func _apply_circuit(circuit: Dictionary, procedural: bool) -> void:
 	if simulator == null:
 		return
+	_procedural_active = procedural
 	simulator.set_circuit(circuit)
+	_apply_visual_half_width()
 	if procedural:
 		var typed_slices: Array[TrackSlice] = []
 		var raw_slices: Array = circuit.get("slices", [])
@@ -237,7 +268,8 @@ func _apply_new_procedural_circuit(seed_val: int) -> bool:
 	if not bool(generated_circuit.get("valid", false)):
 		push_warning("Procedural circuit invalid for seed " + str(seed_val) + " and retry " + str(seed_val + 1) + "; not applying it")
 		return false
-	var built: Dictionary = CircuitBuilder.build_from_curve(generated_circuit["curve"], 10.0, float(generated_circuit["width_left"]), float(generated_circuit["width_right"]), Transform2D.IDENTITY)
+	var procedural_transform := Transform2D.IDENTITY.scaled(Vector2(TRACK_WORLD_SCALE, TRACK_WORLD_SCALE))
+	var built: Dictionary = CircuitBuilder.build_from_curve(generated_circuit["curve"], 10.0, float(generated_circuit["width_left"]) * TRACK_WORLD_SCALE, float(generated_circuit["width_right"]) * TRACK_WORLD_SCALE, procedural_transform)
 	_apply_circuit(built, true)
 	_reset_karts_on_current_circuit()
 	prints("Procedural circuit ", seed_val, " lap=", int(built["lap_length"]))
@@ -259,6 +291,35 @@ func _reset_karts_on_current_circuit() -> void:
 		kart.laps_completed = 0
 		kart.velocity = Vector2.ZERO
 		_place_kart_at_guide(kart)
+
+
+func _current_car_scale() -> float:
+	if _current_track_index < trackCarScales.size():
+		return trackCarScales[_current_track_index]
+	return 0.05
+
+
+func _apply_car_scale(kart: Kart) -> void:
+	if kart == null or kart.sprite == null:
+		return
+	kart.sprite.scale = Vector2.ONE * _current_car_scale()
+
+
+func _apply_current_car_scale_to_all() -> void:
+	if simulator == null:
+		return
+	simulator.kart_width_scale = _current_car_scale() / 0.05
+	for kart in simulator.karts:
+		_apply_car_scale(kart)
+
+
+func _apply_visual_half_width() -> void:
+	if debug_drawer == null:
+		return
+	if _procedural_active or _current_track_index >= trackVisualHalfWidths.size():
+		debug_drawer.visual_half_width = 0.0
+	else:
+		debug_drawer.visual_half_width = trackVisualHalfWidths[_current_track_index]
 
 
 func _apply_global_speed_to(kart: Kart) -> void:
@@ -291,7 +352,11 @@ func OnIncreaseCarSpeedMultipier(amount: float) -> void:
 func _on_kart_lap_completed(vehicle: Node2D) -> void:
 	var kart := vehicle as Kart
 	if kart != null:
-		LapComplete.emit(kart.laps_completed)
+		# One LapCompleted event = one lap just finished by this kart.
+		# Emit that delta (1), not kart.laps_completed (the kart's running
+		# total): forwarding the total made main's laps += Laps counter
+		# grow 1, 3, 6, 10... instead of 1, 2, 3, 4...
+		LapComplete.emit(1)
 
 
 func OnTextureButtonPressed() -> void:
@@ -311,6 +376,33 @@ func BoostCarSpeed(boost_multiplier: float, boost_duration: float) -> void:
 	if speedBoostTimer != null:
 		speedBoostTimer.wait_time = boost_duration
 		speedBoostTimer.start()
+
+
+func OnSwitchTrackButtonPressed() -> void:
+	if trackNames.is_empty() or trackTextures.is_empty() or trackCurves.is_empty():
+		return
+	_apply_track((_current_track_index + 1) % trackNames.size())
+
+
+func _apply_track(track_index: int) -> void:
+	if track_index < 0 or track_index >= trackNames.size():
+		return
+	if track_index >= trackTextures.size() or track_index >= trackCurves.size():
+		return
+	_current_track_index = track_index
+	if track_path != null:
+		track_path.curve = trackCurves[track_index]
+	_background_texture = trackTextures[track_index]
+	_update_switch_track_button_text()
+	_apply_current_car_scale_to_all()
+	_apply_circuit(_build_current_authored_circuit(), false)
+	_reset_karts_on_current_circuit()
+	prints("Track switched to: ", trackNames[track_index])
+
+
+func _update_switch_track_button_text() -> void:
+	if switchTrackButton != null and _current_track_index < trackNames.size():
+		switchTrackButton.text = "Track: %s >" % trackNames[_current_track_index]
 
 
 func OnBoostEnd() -> void:

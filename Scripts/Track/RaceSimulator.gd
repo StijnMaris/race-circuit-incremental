@@ -44,9 +44,19 @@ const LEASH_RAMP_LENGTH: float = 25.0
 # The guide aims a short distance ahead of the body:
 # clamp(speed * 0.35, 35.0, 85.0). The 35 px floor matters at spawn, where
 # guide_speed is 0 and there would otherwise be no lookahead at all.
+# This braking/desired-speed lookahead is separate from the lateral
+# lookahead below: braking keeps the full 0.35 factor, while the guide's
+# lateral target samples only a shorter distance ahead. Tradeoff: a
+# longer lateral lookahead gives the body more anticipation but
+# phase-shifts the guide target past the line the guide is actually on
+# (worse line following), while 0.0 gave the body too little
+# anticipation; 0.18 (18.0-43.7 px) was the measured middle.
 const LOOKAHEAD_TIME_FACTOR: float = 0.35
 const LOOKAHEAD_MIN_DISTANCE: float = 35.0
 const LOOKAHEAD_MAX_DISTANCE: float = 85.0
+const LATERAL_LOOKAHEAD_TIME_FACTOR: float = 0.18
+const LATERAL_LOOKAHEAD_MIN_DISTANCE: float = 18.0
+const LATERAL_LOOKAHEAD_MAX_DISTANCE: float = 43.7
 
 # Pit-exit merge tolerance (Section 2.3): close enough to the racing line.
 const PIT_MERGE_TOLERANCE: float = 4.0
@@ -146,6 +156,15 @@ const FOLLOW_CAP_MAX_EXTRA_GAP: float = 45.0
 const FOLLOW_CAP_RATE: float = 0.35
 
 @export var time_scale: float = 1.0
+# Debug/testing toggle (F5 in Track.gd), default on: when off, no new
+# mistakes roll, the overtaking brain does not run and bumps deal no
+# impulses, grip loss or chain spins (positional separation only), so
+# karts hold CRUISE on the racing line for follower-feel testing.
+var events_enabled: bool = true
+# Multiplier on body_radius widths, set by Track.gd per authored
+# track so the simulated kart width matches the sprite size
+# drawn on that track's artwork scale (1.0 = 1152x648 sizes).
+var kart_width_scale: float = 1.0
 
 var slices: Array[TrackSlice] = []
 var lap_length: float = 0.0
@@ -207,6 +226,32 @@ func remove_kart(kart: Kart) -> void:
 	if kart == null:
 		return
 	karts.erase(kart)
+
+
+## Debug/testing toggle (F5 in Track.gd): when disabling, clean slate so
+## no kart is stuck mid-event - mistake/spin/defense bookkeeping is
+## cleared and every kart drops its pass and returns to CRUISE, except
+## PIT_EXIT karts, which are left to merge normally. While off there are
+## no mistake rolls, no overtaking brain and no bump impulses, grip loss
+## or chain spins (positional separation only). When enabling, just
+## set the flag (the brain and mistake rolls resume on the next tick).
+func set_events_enabled(enabled: bool) -> void:
+	events_enabled = enabled
+	if enabled:
+		return
+	_mistake_types.clear()
+	_mistake_durations.clear()
+	_defense_offsets.clear()
+	_spin_incident_counts.clear()
+	_next_spin_incident_id = 1
+	for kart in karts:
+		if kart == null:
+			continue
+		kart.pass_target = null
+		kart.chosen_pass_side = 0.0
+		kart.spin_incident_id = -1
+		if kart.state != GameEnums.GuideState.PIT_EXIT:
+			kart.state = GameEnums.GuideState.CRUISE
 
 
 ## O(1) slice lookup by distance along the lap. Returns null when there is
@@ -349,7 +394,7 @@ func _step_guide(delta_time: float) -> void:
 			var zone: int = risk_slice.corner_zone
 			var prev_zone: int = int(_last_corner_zones.get(kart, GameEnums.CornerZone.STRAIGHT))
 			_last_corner_zones[kart] = zone
-			if (kart.state == GameEnums.GuideState.CRUISE or kart.state == GameEnums.GuideState.FOLLOW or kart.state == GameEnums.GuideState.PASS_SETUP or kart.state == GameEnums.GuideState.PASS_COMMIT or kart.state == GameEnums.GuideState.REJOIN_LINE) and zone == GameEnums.CornerZone.ENTRY and prev_zone != GameEnums.CornerZone.ENTRY and kart.mistake_cooldown <= 0.0 and not _mistake_types.has(kart):
+			if events_enabled and (kart.state == GameEnums.GuideState.CRUISE or kart.state == GameEnums.GuideState.FOLLOW or kart.state == GameEnums.GuideState.PASS_SETUP or kart.state == GameEnums.GuideState.PASS_COMMIT or kart.state == GameEnums.GuideState.REJOIN_LINE) and zone == GameEnums.CornerZone.ENTRY and prev_zone != GameEnums.CornerZone.ENTRY and kart.mistake_cooldown <= 0.0 and not _mistake_types.has(kart):
 				var severity_n: float = clampf(risk_slice.corner_severity / 0.02, 0.0, 1.0)
 				var pressure: float = 1.5 if (kart.state == GameEnums.GuideState.FOLLOW or kart.state == GameEnums.GuideState.PASS_COMMIT) else 1.0
 				var mistake_chance: float = clampf((0.04 + 0.30 * severity_n) * (1.15 - kart.consistency) * pressure * kart.corner_confidence, 0.0, 0.35)
@@ -374,6 +419,7 @@ func _step_guide(delta_time: float) -> void:
 		kart.guide_speed = move_toward(kart.guide_speed, desired_guide_speed, _eff_accel(kart) * delta_time)
 
 		var lookahead_slice: TrackSlice = _lookahead_slice(kart)
+		var lateral_slice: TrackSlice = _lateral_target_slice(kart)
 
 		# Lateral target by guide state. The overtaking brain pre-pass has
 		# already set the FOLLOW tuck-in target and the PASS_SETUP /
@@ -381,26 +427,30 @@ func _step_guide(delta_time: float) -> void:
 		# target_v here (except a pending leader-defense offset for a
 		# FOLLOW leader, below). REJOIN_LINE simply blends back onto the
 		# racing line here, then turns CRUISE in the brain when close.
+		# The racing-line target comes from the lateral lookahead slice
+		# (0.18 factor, see LATERAL_LOOKAHEAD_* above), a shorter sample
+		# ahead than the braking/desired-speed lookahead in
+		# _lookahead_slice, which is unchanged.
 		if kart.state == GameEnums.GuideState.PIT_EXIT:
 			if kart.distance_along_track < pit_merge_distance:
 				# Still in the pit lane, running parallel to the track.
 				kart.target_v = pit_lane_offset
 			else:
-				if lookahead_slice != null:
-					kart.target_v = lookahead_slice.racing_line_v
+				if lateral_slice != null:
+					kart.target_v = lateral_slice.racing_line_v
 				if absf(kart.lateral_offset - kart.target_v) < PIT_MERGE_TOLERANCE:
 					kart.state = GameEnums.GuideState.CRUISE
 					GameEvents.VehicleMergedFromPit.emit(kart)
 		elif kart.state == GameEnums.GuideState.CRUISE or kart.state == GameEnums.GuideState.REJOIN_LINE:
-			if lookahead_slice != null:
-				kart.target_v = lookahead_slice.racing_line_v
+			if lateral_slice != null:
+				kart.target_v = lateral_slice.racing_line_v
 				if _defense_offsets.has(kart):
 					# Leader defense (Section 4.3): the brain stored an
 					# offset because this assignment would overwrite a
 					# direct target_v change. Apply it to the fresh racing
 					# -line target, clamped to usable bounds. Recomputed
 					# from the racing line every tick, so it cannot pile up.
-					kart.target_v = clampf(kart.target_v + float(_defense_offsets[kart]), lookahead_slice.usable_min_v, lookahead_slice.usable_max_v)
+					kart.target_v = clampf(kart.target_v + float(_defense_offsets[kart]), lateral_slice.usable_min_v, lateral_slice.usable_max_v)
 		elif kart.state == GameEnums.GuideState.FOLLOW:
 			# target_v was set by the brain (tucked in behind the leader).
 			# A FOLLOW leader that is defending against its own follower
@@ -449,6 +499,8 @@ func _update_overtaking() -> void:
 	# Defense offsets live for one tick: the guide step consumes them
 	# later in this same _step_guide call (see the lateral-target block).
 	_defense_offsets.clear()
+	if not events_enabled:
+		return
 	if karts.is_empty() or lap_length <= 0.0:
 		return
 	var ordered: Array[Kart] = []
@@ -506,7 +558,10 @@ func _update_overtaking() -> void:
 			# becomes CRUISE, then this same tick may still detect a leader
 			# below (REJOIN is otherwise treated exactly like CRUISE).
 			if kart.state == GameEnums.GuideState.REJOIN_LINE:
-				var line_slice: TrackSlice = _lookahead_slice(kart)
+				# Compare against the racing line at the lateral
+				# target slice (see the lateral-target block in
+				# _step_guide), the same slice the guide is steering toward.
+				var line_slice: TrackSlice = _lateral_target_slice(kart)
 				if line_slice != null and absf(kart.lateral_offset - line_slice.racing_line_v) < REJOIN_TOLERANCE:
 					kart.state = GameEnums.GuideState.CRUISE
 			if nearest_leader != null:
@@ -663,7 +718,9 @@ func _reset_pass_to_line(kart: Kart) -> void:
 		return
 	kart.pass_target = null
 	kart.chosen_pass_side = 0.0
-	var line_slice: TrackSlice = _lookahead_slice(kart)
+	# Racing line at the lateral target slice, the same slice the
+	# guide steers toward in _step_guide.
+	var line_slice: TrackSlice = _lateral_target_slice(kart)
 	if line_slice != null and absf(kart.lateral_offset - line_slice.racing_line_v) >= REJOIN_TOLERANCE:
 		kart.state = GameEnums.GuideState.REJOIN_LINE
 	else:
@@ -746,8 +803,8 @@ func _distance_gap_ahead(from_kart: Kart, to_kart: Kart) -> float:
 ## zero-radius test class still takes up sensible road space.
 func _kart_width(kart: Kart) -> float:
 	if kart == null or kart.vehicle_class == null:
-		return FALLBACK_KART_WIDTH
-	return maxf(2.0 * kart.vehicle_class.body_radius, MIN_KART_WIDTH)
+		return FALLBACK_KART_WIDTH * kart_width_scale
+	return maxf(2.0 * kart.vehicle_class.body_radius * kart_width_scale, MIN_KART_WIDTH)
 
 
 ## Wider of two karts' widths: the scale every lane offset is built from.
@@ -1006,7 +1063,7 @@ func _resolve_bumps() -> void:
 			var overlap: float = BUMP_DISTANCE - distance_between
 			kart_a.position += normal * overlap * 0.5
 			kart_b.position -= normal * overlap * 0.5
-			if kart_a.bump_grip_timer <= 0.0 and kart_b.bump_grip_timer <= 0.0:
+			if events_enabled and kart_a.bump_grip_timer <= 0.0 and kart_b.bump_grip_timer <= 0.0:
 				kart_a.velocity += normal * BUMP_FORCE
 				kart_b.velocity -= normal * BUMP_FORCE
 				kart_a.bump_grip_timer = BUMP_GRIP_DURATION
@@ -1069,6 +1126,13 @@ func _lookahead_slice(kart: Kart) -> TrackSlice:
 	if kart == null:
 		return null
 	var offset: float = clampf(kart.guide_speed * LOOKAHEAD_TIME_FACTOR, LOOKAHEAD_MIN_DISTANCE, LOOKAHEAD_MAX_DISTANCE)
+	return get_slice_at_distance(kart.distance_along_track + offset)
+
+
+func _lateral_target_slice(kart: Kart) -> TrackSlice:
+	if kart == null:
+		return null
+	var offset: float = clampf(kart.guide_speed * LATERAL_LOOKAHEAD_TIME_FACTOR, LATERAL_LOOKAHEAD_MIN_DISTANCE, LATERAL_LOOKAHEAD_MAX_DISTANCE)
 	return get_slice_at_distance(kart.distance_along_track + offset)
 
 

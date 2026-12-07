@@ -21,8 +21,8 @@ moneyLabel = NodePath("MoneyLabel")
 
 [node name="ColorRect" type="ColorRect" parent="." unique_id=738054464]
 layout_mode = 0
-offset_right = 1152.0
-offset_bottom = 648.0
+offset_right = 1920.0
+offset_bottom = 1080.0
 color = Color(0, 0, 0, 1)
 
 [node name="Connections" type="Node2D" parent="." unique_id=1553366789]
@@ -31,11 +31,12 @@ color = Color(0, 0, 0, 1)
 
 [node name="MoneyLabel" type="Label" parent="." unique_id=987654321]
 layout_mode = 0
-offset_left = 16.0
-offset_top = 16.0
-offset_right = 216.0
-offset_bottom = 40.0
+offset_left = 26.6667
+offset_top = 26.6667
+offset_right = 360.0
+offset_bottom = 66.6667
 mouse_filter = 2
+theme_override_font_sizes/font_size = 27
 text = "Money: 0"
 
 [node name="UpgradeManager" type="Node" parent="." unique_id=900610647]
