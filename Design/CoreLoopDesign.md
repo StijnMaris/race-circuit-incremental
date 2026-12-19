@@ -3,7 +3,7 @@
 Status: decided — loop sequence (user picked option 1, 2026-12-06), plus follow-up
 decisions on running format, automatic pits, and fuel (2026-12-06). Tuning and
 sub-choices below marked open/assumption are **not** final decisions.
-Vision doc: [GameVision.md](GameVision.md) · Track/kart shape: [HybridRubberLeashDesign.md](HybridRubberLeashDesign.md)
+Vision doc: [GameVision.md](GameVision.md) · Track/kart shape: [ThreePathCruiseDesign.md](ThreePathCruiseDesign.md) (former: [HybridRubberLeashDesign.md](Archive/HybridRubberLeashDesign.md))
 
 ## Problem
 
@@ -201,7 +201,8 @@ All values are **hypotheses to test**, live eventually in `Resources/ConfigData`
 - Exact pass-bonus amount and anti-farm rule, once the share is measured.
 - Do crashes ever carry a cash cost, or is lost earning time the whole cost? (First tests: time only.)
 - Early click: tow-the-spun-kart / send-out, a click aimed at a forming battle, or retire the click once purchases take over?
-- Full upgrade catalogue beyond “next kart”: per-kart tunes, per-class/global upgrades, track upgrades — and their order. Fuel-related upgrades are a decided *direction* (longer on-track time = more earnings); their exact catalogue is open below. The upgrade axes map above is the candidate list to prioritise/cut from — which groups are core, which are deferred, which are cut?
+- Full upgrade catalogue beyond “next kart”: **decided in [UpgradeCatalogueDesign.md](UpgradeCatalogueDesign.md) (2026-12-10)** — narrow phased core (~15 types): field/class + per-class pace (Power/Corner collapsed) now, tank/tyre durability + rig/crew count global at Stage 3 behind a measured pit-time trigger, at most 2 capped slow-payback income steps, driver/track/meta deferred; recorded cuts include the repeatable flat income stack, sponsor income multipliers, duplicate global speed tiles, and bare single-stat shop tiles. What stays open there: base-pay measure gating the income step, part naming/splitting, and later per-kart slots (max 3) after baselines. The axes map above remains the candidate record.
+  - **Update (2026-12-16, see `Design/UpgradeTreeDesign.md`):** ~15 types and the five-class assumption are **Stage-1 slice counts**, not end states. End goal is 20+ kart types with a PoE-style fog-of-war tree UI; per-type pages rejected; 2-class *test* scope stays small.
 - Circuit move: when (triggers above), and what carries over? Panel hypothesis, *not decided*: karts/drivers/unlocks carry, old track-specific upgrades do not.
 - Prestige: what resets, what is kept/granted, and when? Panel hypothesis, *not decided*: reset money/karts/circuit tier/track upgrades; keep unlocks and perks.
 - Fuel/tyre visit rules: when does each gauge trigger a visit (fuel only / tyres only / both), when is the healthier system topped up opportunistically so a kart does not pit again next lap, and what happens at empty fuel — coast in, stop, or never quite reach empty?

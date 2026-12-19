@@ -28,7 +28,7 @@ Guidance for AI coding agents working in this repository.
   - Events: `UpgradesMenuButtonPressed`, `UpgradeRequested(upgradeData)`, `UpgradePurchased(upgradeData)`; economy: `TrySpendCurrency(currency, amount, succesCallback: Callable)`, `CurrencyChanged`; car: `IncreaseCarBaseSpeed`, `IncreaseCarSpeedMultipier` (note misspelling), `CarTotalSpeedChanged`.
 - Manager nodes are **scene instances**, not autoloads (recent change): `UpgradesMenu.tscn` contains the `UpgradeManager` node; `main.tscn` instantiates `Track`, `Economy`, `MainViewUI`, `UpgradesMenu`.
 - Upgrade flow: `UpgradeButton._on_pressed` → `GameEvents.UpgradeRequested` → `UpgradeManager.OnUpgradeRequested` → `GameEvents.TrySpendCurrency` → `Economy.OnTrySpendCurrency` → callback → `UpgradeManager.Purchase` → `GameEvents.UpgradePurchased` → `AttributeManager` + `UpgradesMenu` refresh.
-- Upgrade data lives in `Resources/UpgradeDatabase.tres` (10 upgrades: Speed → Acceleration → Max Speed → Turbo → Overdrive / Boost, plus Extra Car → Income Amount → Prize Money → Sponsorship); tuning values in `Resources/ConfigData.gd` / `ConfigData.tres`.
+- Upgrade data lives in `Resources/UpgradeDatabase.tres` (15 upgrades: Speed → Acceleration → Max Speed → Turbo → Overdrive / Boost, plus Extra Car → Income Amount → Prize Money → Sponsorship, and BuyNextJunk/Rental/Sport/Super/GT/Formula with per-class Power/Corner kits); tuning values in `Resources/ConfigData.gd` / `ConfigData.tres`.
 - `Track.gd` builds the Mugello/procedural circuits, spawns karts into `RaceSimulator` (pit spawns queued while the upgrades menu is open), and applies hold-to-boost: holding the track button spools a boost multiplier (tuning in `ConfigData`) that `RaceSimulator` applies to top speed, acceleration and corner speed, with corner overspeed risk (`_boost_risk_chance_per_sec`).
 - Cheat pattern: new cheats go through `GameEvents.CheatAddCurrency(amount)` → `Economy.OnCheatAddCurrency` → `Economy.AddMoney` (emits `CurrencyChanged` for HUD updates); never mutate `Economy.currentMoney` from outside the economy.
 
@@ -52,10 +52,19 @@ When writing or modifying GDScript, follow the official Godot conventions so the
 - Before adding a new input handler, cheat key, or `KEY_*` binding, search the codebase for existing `_unhandled_input`, InputMap, and `KEY_*` usages to avoid conflicts.
 - When changing canvas/render layering, include a visibility sanity-check (quick headless run) after the change.
 - When adding new input handling to a Control-based UI (e.g. drag), prefer `_input` over `_unhandled_input` and verify with a headless run after wiring.
+- Overtaking/pass/follow test harnesses run with mistakes OFF (`simulator.set_mistakes_enabled(false)` at start; overtaking stays on) unless the user asks otherwise - mistakes only add noise to these measurements.
 - Every headless harness must quit on a watchdog timer, not only at the end of its happy path — a GDScript error before the final quit leaves headless Godot running until the shell timeout (happened twice on 2026-12-06).
 - When diagnosing a visual mismatch from a screenshot, measure first (deviation px, bend radius, widths, counts) and label unmeasured readings as hypotheses; do not present eyeball causes as findings.
 - Before editing a file, check whether it changed since you read it (mtime / `git status`) — the user may be live-tuning it in the editor; treat half-saved constants/comments as work-in-progress, not inconsistencies to report.
 - For long subagent/shell work, say at launch what is running, where progress is tracked, and when the next update comes; silence reads as a hang.
+
+## Token budget
+
+- Screenshots: crop to the area being checked and shrink to about 1000 px wide before reading them (a full-size PNG stays in the chat and is re-sent every turn). Read a before/after pair only when the comparison itself is the point.
+- Godot output: always cap it, e.g. `& "C:\Godot\Godot_v4.8-rc1_win64.exe" --headless --path . res://Tests/smoke_test.tscn 2>&1 | Select-Object -Last 50`. Test harnesses should print a short summary at the end rather than a line per episode or frame; if a filter like `Select-String` still matches hundreds of lines, add `| Select-Object -Last 50` after it.
+- Big scripts: `Scripts/Track/RaceSimulator.gd` (~2,400 lines) and `Scripts/Track.gd` (~800 lines) are never read whole. Search for the function first (e.g. `Select-String -Path Scripts/Track/RaceSimulator.gd -Pattern '^func _update_overtaking'`), then read only that range with offset/limit. Do not re-read a range you already read this session unless the file changed.
+- Logs and diagnostic output (e.g. `diag_out.log`, temp `passdiag*.txt` files): read the last lines or search them for what you need; never read them whole.
+- Fresh sessions: after a plan task (or batch) is finished and ticked, tell the user to start a new session for the next one. The plan file's checkboxes carry the progress over, and a long chat re-reads its whole history on every turn.
 
 ## Response style
 

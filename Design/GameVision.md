@@ -6,7 +6,7 @@ they should be judged against.
 
 ## Related documents
 
-- [Hybrid Rubber Leash Design](HybridRubberLeashDesign.md) — current track and car design: 1D Guide + 2D Body, corridor model, overtaking, mistakes, and events. (Superseded designs live in [Archive/](Archive/).)
+- [Three-Path Cruise Design](ThreePathCruiseDesign.md) — current racing-line design: 3 fixed cruise paths per slice. Former track and car architecture: [Hybrid Rubber Leash Design](Archive/HybridRubberLeashDesign.md) (1D Guide + 2D Body, corridor model, overtaking, mistakes, events). (Superseded designs live in [Archive/](Archive/).)
 - [Core Loop Design](CoreLoopDesign.md) — decided test sequence: mixed field first, then clean-pass pay; track/circuit/prestige deferred behind triggers. Answers below are annotated, not dropped.
 
 ## Elevator pitch
@@ -74,7 +74,7 @@ What the player should enjoy watching, in priority order:
 ## Constraints and non-goals
 
 - **No manual track authoring** — no hand-placed waypoints or outlines. Track
-  generation is automated (see [Hybrid Rubber Leash Design](HybridRubberLeashDesign.md)).
+  generation is automated (see [Three-Path Cruise Design](ThreePathCruiseDesign.md)).
 - No manual driving: the player never drives a kart.
 - No AI opponents or rival teams: there is no opposition to beat, only growth.
 - Realism is not a goal.
@@ -87,11 +87,12 @@ Decisions deliberately deferred — this doc states direction, not answers, for:
 - **Upgrades:** First test spend decided in [Core Loop Design](CoreLoopDesign.md) — choose the next kart (Rental vs Sport), visibly joining from the pits; no driver screens in the first tests. Fuel-related upgrades are a decided direction (longer on-track time → more earnings), and kart upgrades default to per-kart/per-class-type scope (variety and realistic part names; global scope only for shared pit/track/income things). Still open: the full catalogue beyond that (exact fuel upgrades, per-kart tunes, per-class/global and track upgrades, and prices) — candidate axes are mapped in [Core Loop Design](CoreLoopDesign.md) by what they buy (pace, uptime, or income rate), to be prioritised/cut after the first tests.
 - **Circuits:** Deferred by [Core Loop Design](CoreLoopDesign.md) behind explicit triggers (two valid generated circuits, readable mixed-field passes, players hitting the field cap). Still open: how moves work and what carries over (a panel hypothesis — karts/unlocks carry, old track upgrades reset — is recorded there as *not decided*).
 - **Prestige:** Deferred with circuits above. Still open: what resets, what is kept/granted, and when (panel hypothesis recorded as *not decided* in [Core Loop Design](CoreLoopDesign.md)).
-- **Click action:** Narrowed but still open — hypotheses are tow a spun kart / send the next kart out, or a click aimed at a forming battle, possibly retired once purchases take over. Exact mechanic to be tested separately.
+- **Click action:** Narrowed but still open - hypotheses are tow a spun kart / send the next kart out, or a click aimed at a forming battle, possibly retired once purchases take over. Exact mechanic to be tested separately.
+- **Cinematic follow cam:** designed as an opt-in camera-only mode in [FollowCamDesign.md](FollowCamDesign.md); it is not the gameplay click action above, which remains open.
 - **Crashes:** First core-loop tests decided as spectacle with a time cost only — a spun kart earns nothing while recovering, no cash repair bill. Still open: whether a cash cost is ever added (revisit if time-loss proves invisible in income).
 - **Pits, fuel, and race format:** Direction decided in [Core Loop Design](CoreLoopDesign.md) — running stays infinite/continuous for now; pitstops are automatic only (no player pit-calling/babysitting); fuel and tyres are separate service tracks with separate pit stations/crews, because fuel upgrades buy longer on-track earning time and separate stations let the owner invest in the actual bottleneck (fuel rigs vs tyre crews, station count/service speed vs tank/tyre endurance). A finite show race is a liked later candidate, not a priority. Still open: visit trigger/top-up rules, station layout and capacity/queueing, and the exact upgrade catalogue.
 - **Session shape:** Continuous running decided for now (see above; a show race may come later). Still open: target session length, offline progress, and saving.
-- **Presentation:** Art style, and whether desktop-only is assumed.
+- **Presentation:** Art style decided — native 1 px world grid, fixed full-field camera, 2 px design unit, class identity by chassis silhouette × accent colour, event-driven pooled effects, optional SubViewport retro toggle, free screenshot gate first. Desktop-only (Windows) confirmed. Doc: [ArtStyleDesign.md](ArtStyleDesign.md) (status: decided).
 - **Endgame:** Endless prestige cycling, or a final goal to work toward?
 
 ## Note on current implementation
