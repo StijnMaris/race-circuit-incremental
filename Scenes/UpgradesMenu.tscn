@@ -5,7 +5,9 @@
 [ext_resource type="Script" uid="uid://cqm6t76srh2aq" path="res://Scripts/UpgradeManager.gd" id="3_435jb"]
 [ext_resource type="Resource" uid="uid://vvfse7ih5blb" path="res://Resources/UpgradeDatabase.tres" id="4_ysjen"]
 
-[node name="UpgradesMenu" type="Control" unique_id=18762419 node_paths=PackedStringArray("connectionsNode", "buttonsNode", "upgradeManagerNode", "moneyLabel")]
+[node name="UpgradesMenu" type="Control" unique_id=18762419 node_paths=PackedStringArray("connectionsNode", "buttonsNode", "upgradeManagerNode", "moneyLabel", "detailPanel", "detailNameLabel", "detailLevelLabel", "detailStatusLabel", "detailDescLabel", "detailEffectLabel", "detailPrereqLabel", "detailCostLabel", "buyButton", "closeButton", "resetViewButton", "zoomToNextButton")]
+z_index = 10
+z_as_relative = false
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -18,26 +20,284 @@ buttonsNode = NodePath("Buttons")
 upgradeButtonScene = ExtResource("1_fkamj")
 upgradeManagerNode = NodePath("UpgradeManager")
 moneyLabel = NodePath("MoneyLabel")
+detailPanel = NodePath("DetailPanel")
+detailNameLabel = NodePath("DetailPanel/DetailVBox/DetailNameLabel")
+detailLevelLabel = NodePath("DetailPanel/DetailVBox/DetailLevelLabel")
+detailStatusLabel = NodePath("DetailPanel/DetailVBox/DetailStatusLabel")
+detailDescLabel = NodePath("DetailPanel/DetailVBox/DetailDescLabel")
+detailEffectLabel = NodePath("DetailPanel/DetailVBox/DetailEffectLabel")
+detailPrereqLabel = NodePath("DetailPanel/DetailVBox/DetailPrereqLabel")
+detailCostLabel = NodePath("DetailPanel/DetailVBox/DetailCostLabel")
+buyButton = NodePath("DetailPanel/DetailVBox/BuyButton")
+closeButton = NodePath("CloseButton")
+resetViewButton = NodePath("ResetViewButton")
+zoomToNextButton = NodePath("ZoomToNextButton")
 
-[node name="ColorRect" type="ColorRect" parent="." unique_id=738054464]
+[node name="ColorRect" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 1
+color = Color(0.07, 0.07, 0.08, 0.85)
+
+[node name="Connections" type="Node2D" parent="."]
+
+[node name="Buttons" type="Node2D" parent="."]
+
+[node name="TopBar" type="Panel" parent="."]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_bottom = 84.0
+grow_horizontal = 2
+mouse_filter = 2
+
+[node name="PitEmblem" type="TextureRect" parent="TopBar"]
 layout_mode = 0
-offset_right = 1920.0
-offset_bottom = 1080.0
-color = Color(0, 0, 0, 1)
+offset_left = 14.0
+offset_top = 10.0
+offset_right = 92.0
+offset_bottom = 74.0
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
 
-[node name="Connections" type="Node2D" parent="." unique_id=1553366789]
+[node name="KerbStrip" type="TextureRect" parent="TopBar"]
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -8.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 1
 
-[node name="Buttons" type="Node2D" parent="." unique_id=652961979]
+[node name="TitleLabel" type="Label" parent="."]
+layout_mode = 0
+offset_left = 115.0
+offset_top = 12.0
+offset_right = 238.0
+offset_bottom = 43.0
+mouse_filter = 2
+theme_type_variation = &"HeadingLabel"
+text = "Garage"
+
+[node name="TitlePlate" type="Panel" parent="TitleLabel"]
+show_behind_parent = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -12.0
+offset_top = 2.0
+offset_right = 12.0
+offset_bottom = 2.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_type_variation = &"TitlePlate"
 
 [node name="MoneyLabel" type="Label" parent="." unique_id=987654321]
 layout_mode = 0
-offset_left = 26.6667
-offset_top = 26.6667
-offset_right = 360.0
-offset_bottom = 66.6667
+offset_left = 115.0
+offset_top = 54.0
+offset_right = 451.0
+offset_bottom = 82.0
 mouse_filter = 2
-theme_override_font_sizes/font_size = 27
-text = "Money: 0"
+text = "Earnings: 0"
+
+[node name="HintLabel" type="Label" parent="."]
+layout_mode = 1
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 24.0
+offset_top = -42.0
+offset_right = 760.0
+offset_bottom = -14.0
+grow_vertical = 0
+mouse_filter = 2
+theme_type_variation = &"SecondaryLabel"
+text = "Drag to look around the garage - Reset view recentres - Esc to close"
+
+[node name="HintPlate" type="Panel" parent="HintLabel"]
+show_behind_parent = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -12.0
+offset_top = 2.0
+offset_right = 12.0
+offset_bottom = -6.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="ResetViewButton" type="Button" parent="."]
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -330.0
+offset_top = 20.0
+offset_right = -150.0
+offset_bottom = 64.0
+grow_horizontal = 0
+text = "Reset view"
+
+[node name="ZoomToNextButton" type="Button" parent="."]
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -520.0
+offset_top = 20.0
+offset_right = -340.0
+offset_bottom = 64.0
+grow_horizontal = 0
+tooltip_text = "Frames the next part you can buy"
+text = "Zoom to next"
+
+[node name="CloseButton" type="Button" parent="."]
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -134.0
+offset_top = 20.0
+offset_right = -24.0
+offset_bottom = 64.0
+grow_horizontal = 0
+text = "Close"
+
+[node name="DetailPanel" type="PanelContainer" parent="."]
+layout_mode = 1
+anchors_preset = 11
+anchor_left = 1.0
+anchor_top = 0.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -384.0
+offset_top = 100.0
+offset_right = -16.0
+offset_bottom = -16.0
+grow_horizontal = 0
+grow_vertical = 2
+
+[node name="DetailVBox" type="VBoxContainer" parent="DetailPanel"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="DetailNameLabel" type="Label" parent="DetailPanel/DetailVBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"HeadingLabel"
+text = "Select an upgrade"
+autowrap_mode = 2
+
+[node name="DetailNamePlate" type="Panel" parent="DetailPanel/DetailVBox/DetailNameLabel"]
+show_behind_parent = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -12.0
+offset_top = 2.0
+offset_right = 12.0
+offset_bottom = 2.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_type_variation = &"TitlePlate"
+
+[node name="DetailLevelLabel" type="Label" parent="DetailPanel/DetailVBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"SecondaryLabel"
+autowrap_mode = 2
+
+[node name="DetailStatusLabel" type="Label" parent="DetailPanel/DetailVBox"]
+layout_mode = 2
+mouse_filter = 2
+autowrap_mode = 2
+
+[node name="DetailDescLabel" type="Label" parent="DetailPanel/DetailVBox"]
+layout_mode = 2
+mouse_filter = 2
+autowrap_mode = 2
+
+[node name="DetailEffectLabel" type="Label" parent="DetailPanel/DetailVBox"]
+layout_mode = 2
+mouse_filter = 2
+autowrap_mode = 2
+
+[node name="DetailPrereqLabel" type="Label" parent="DetailPanel/DetailVBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"SecondaryLabel"
+autowrap_mode = 2
+
+[node name="DetailCostLabel" type="Label" parent="DetailPanel/DetailVBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"HeadingLabel"
+autowrap_mode = 2
+
+[node name="Spacer" type="Control" parent="DetailPanel/DetailVBox"]
+layout_mode = 2
+size_flags_vertical = 3
+mouse_filter = 2
+
+[node name="HazardStrip" type="TextureRect" parent="DetailPanel/DetailVBox"]
+custom_minimum_size = Vector2(0, 8)
+layout_mode = 2
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 1
+
+[node name="BuyButton" type="Button" parent="DetailPanel/DetailVBox"]
+custom_minimum_size = Vector2(0, 50)
+layout_mode = 2
+theme_type_variation = &"PrimaryButton"
+disabled = true
+text = "Fit part"
+
+[node name="DetailKerbStrip" type="TextureRect" parent="."]
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -382.0
+offset_top = -26.0
+offset_right = -18.0
+offset_bottom = -18.0
+grow_horizontal = 0
+grow_vertical = 0
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 1
+
+[node name="ScreenKerbBottom" type="TextureRect" parent="."]
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -8.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 1
 
 [node name="UpgradeManager" type="Node" parent="." unique_id=900610647]
 script = ExtResource("3_435jb")

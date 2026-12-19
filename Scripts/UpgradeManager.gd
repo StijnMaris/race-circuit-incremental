@@ -50,20 +50,58 @@ func Purchase(upgradeData: UpgradeData) -> void:
 		ApplyEffect(upgradeEffect, effectValue)
 
 func ApplyEffect(upgradeEffect: UpgradeEffect, effectValue: float) -> void:
+	var isTargeted: bool = upgradeEffect.targetClassId != &""
+	var isPercentStyle: bool = upgradeEffect.operationType != GameEnums.OperationType.FLAT_ADD
 	if upgradeEffect.attributeType == GameEnums.AttributeType.CAR_AMOUNT:
-		GameEvents.IncreaseCarAmount.emit(int(effectValue))
+		if isTargeted:
+			GameEvents.IncreaseCarAmountForClass.emit(int(effectValue), upgradeEffect.targetClassId)
+		else:
+			GameEvents.IncreaseCarAmount.emit(int(effectValue))
 	elif upgradeEffect.attributeType == GameEnums.AttributeType.CAR_SPEED:
 		if upgradeEffect.operationType == GameEnums.OperationType.FLAT_ADD:
-			GameEvents.IncreaseCarBaseSpeed.emit(effectValue)
+			if isTargeted:
+				push_warning("UpgradeManager.ApplyEffect: CAR_SPEED effect '%s' targets class '%s' with FLAT_ADD, which is only supported globally - effect ignored." % [upgradeEffect.resource_path, upgradeEffect.targetClassId])
+			else:
+				GameEvents.IncreaseCarBaseSpeed.emit(effectValue)
+		elif isTargeted:
+			GameEvents.IncreaseClassSpeedMultiplier.emit(_effect_fraction(upgradeEffect), upgradeEffect.targetClassId)
 		else:
 			# PERCENT_ADD / MULTIPLIER scale the car speed by the per level value
-			var speedMultiplier: float = upgradeEffect.valuePerLevel
-			if upgradeEffect.operationType == GameEnums.OperationType.PERCENT_ADD:
-				speedMultiplier = upgradeEffect.valuePerLevel / 100.0
-			GameEvents.IncreaseCarSpeedMultipier.emit(speedMultiplier)
+			GameEvents.IncreaseCarSpeedMultipier.emit(_effect_fraction(upgradeEffect))
+	elif upgradeEffect.attributeType == GameEnums.AttributeType.CAR_ACCELERATION:
+		if isTargeted and isPercentStyle:
+			GameEvents.IncreaseClassAccelerationMultiplier.emit(_effect_fraction(upgradeEffect), upgradeEffect.targetClassId)
+		elif isTargeted:
+			push_warning("UpgradeManager.ApplyEffect: CAR_ACCELERATION effect '%s' targets class '%s' with FLAT_ADD, which is only supported globally - effect ignored." % [upgradeEffect.resource_path, upgradeEffect.targetClassId])
+		else:
+			push_warning("UpgradeManager.ApplyEffect: CAR_ACCELERATION effect '%s' has no target class and no global signal exists - effect ignored." % upgradeEffect.resource_path)
+	elif upgradeEffect.attributeType == GameEnums.AttributeType.CAR_BRAKING:
+		if isTargeted and isPercentStyle:
+			GameEvents.IncreaseClassBrakingMultiplier.emit(_effect_fraction(upgradeEffect), upgradeEffect.targetClassId)
+		elif isTargeted:
+			push_warning("UpgradeManager.ApplyEffect: CAR_BRAKING effect '%s' targets class '%s' with FLAT_ADD, which is only supported globally - effect ignored." % [upgradeEffect.resource_path, upgradeEffect.targetClassId])
+		else:
+			push_warning("UpgradeManager.ApplyEffect: CAR_BRAKING effect '%s' has no target class and no global signal exists - effect ignored." % upgradeEffect.resource_path)
+	elif upgradeEffect.attributeType == GameEnums.AttributeType.CAR_GRIP:
+		if isTargeted and isPercentStyle:
+			GameEvents.IncreaseClassGripMultiplier.emit(_effect_fraction(upgradeEffect), upgradeEffect.targetClassId)
+		elif isTargeted:
+			push_warning("UpgradeManager.ApplyEffect: CAR_GRIP effect '%s' targets class '%s' with FLAT_ADD, which is only supported globally - effect ignored." % [upgradeEffect.resource_path, upgradeEffect.targetClassId])
+		else:
+			push_warning("UpgradeManager.ApplyEffect: CAR_GRIP effect '%s' has no target class and no global signal exists - effect ignored." % upgradeEffect.resource_path)
 	elif upgradeEffect.attributeType == GameEnums.AttributeType.INCOME_PER_LAP:
 		currentIncomePerLap += int(effectValue)
 		GameEvents.IncomePerLapChanged.emit(currentIncomePerLap)
+
+# Fraction form of a percent-style effect (Track applies it as multiplier *= (1.0 + amount)).
+func _effect_fraction(upgradeEffect: UpgradeEffect) -> float:
+	match upgradeEffect.operationType:
+		GameEnums.OperationType.PERCENT_ADD:
+			return upgradeEffect.valuePerLevel / 100.0
+		GameEnums.OperationType.MULTIPLIER:
+			return upgradeEffect.valuePerLevel
+		_:
+			return 0.0
 
 func GetUpgrades() -> Array[UpgradeData]:
 	return upgradeDatabase.upgrades

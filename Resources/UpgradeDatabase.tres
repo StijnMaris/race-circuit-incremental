@@ -8,6 +8,24 @@
 [ext_resource type="Texture2D" uid="uid://dxepek2fbgoae" path="res://addons/at-icons/control/wing.svg" id="3_gd61q"]
 [ext_resource type="Texture2D" uid="uid://deecm65ayj74o" path="res://addons/at-icons/control/baseball_bat.svg" id="7_o2iy8"]
 
+[sub_resource type="Resource" id="Resource_bpay1"]
+script = ExtResource("3_7p76q")
+attributeType = 3
+valuePerLevel = 1.0
+metadata/_custom_type_script = "uid://dklxjpljnalrd"
+
+[sub_resource type="Resource" id="Resource_bpay2"]
+script = ExtResource("2_32kba")
+saveID = &"BasePayStep"
+displayName = "Better Base Pay"
+effects = Array[ExtResource("3_7p76q")]([SubResource("Resource_bpay1")])
+baseCost = 5
+maxLevel = 1
+editorPosition = Vector2(600, 80)
+description = "This will improve your Income"
+icon = ExtResource("7_o2iy8")
+metadata/_custom_type_script = "uid://csf5u7gwwqn03"
+
 [sub_resource type="Resource" id="Resource_yeh5s"]
 script = ExtResource("3_7p76q")
 operationType = 1
@@ -189,7 +207,546 @@ description = "This will improve your Income"
 icon = ExtResource("7_o2iy8")
 metadata/_custom_type_script = "uid://csf5u7gwwqn03"
 
+[sub_resource type="Resource" id="Resource_buyj1"]
+script = ExtResource("3_7p76q")
+attributeType = 1
+valuePerLevel = 1.0
+targetClassId = &"JunkKart"
+metadata/_custom_type_script = "uid://dklxjpljnalrd"
+
+[sub_resource type="Resource" id="Resource_buyj2"]
+script = ExtResource("2_32kba")
+saveID = &"BuyNextJunk"
+displayName = "Buy Junk Kart"
+effects = Array[ExtResource("3_7p76q")]([SubResource("Resource_buyj1")])
+baseCost = 2
+maxLevel = 1
+prerequisites = Array[ExtResource("2_32kba")]([SubResource("Resource_bpay2")])
+editorPosition = Vector2(600, 80)
+description = "Adds a Junk Kart to the race"
+icon = ExtResource("3_75htk")
+metadata/_custom_type_script = "uid://csf5u7gwwqn03"
+
+[sub_resource type="Resource" id="Resource_buyr1"]
+script = ExtResource("3_7p76q")
+attributeType = 1
+valuePerLevel = 1.0
+targetClassId = &"RentalKart"
+metadata/_custom_type_script = "uid://dklxjpljnalrd"
+
+[sub_resource type="Resource" id="Resource_buyr2"]
+script = ExtResource("2_32kba")
+saveID = &"BuyNextRental"
+displayName = "Buy Rental Kart"
+effects = Array[ExtResource("3_7p76q")]([SubResource("Resource_buyr1")])
+baseCost = 5
+maxLevel = 1
+prerequisites = Array[ExtResource("2_32kba")]([SubResource("Resource_buyj2")])
+editorPosition = Vector2(600, 280)
+description = "Adds a Rental Kart to the race"
+icon = ExtResource("3_75htk")
+metadata/_custom_type_script = "uid://csf5u7gwwqn03"
+
+[sub_resource type="Resource" id="Resource_buys1"]
+script = ExtResource("3_7p76q")
+attributeType = 1
+valuePerLevel = 1.0
+targetClassId = &"SportKart"
+metadata/_custom_type_script = "uid://dklxjpljnalrd"
+
+[sub_resource type="Resource" id="Resource_buys2"]
+script = ExtResource("2_32kba")
+saveID = &"BuyNextSport"
+displayName = "Buy Sport Kart"
+effects = Array[ExtResource("3_7p76q")]([SubResource("Resource_buys1")])
+baseCost = 50
+maxLevel = 1
+prerequisites = Array[ExtResource("2_32kba")]([SubResource("Resource_buyr2")])
+editorPosition = Vector2(600, 480)
+description = "Adds a Sport Kart to the race"
+icon = ExtResource("3_75htk")
+metadata/_custom_type_script = "uid://csf5u7gwwqn03"
+
+[sub_resource type="Resource" id="Resource_buysu1"]
+script = ExtResource("3_7p76q")
+attributeType = 1
+valuePerLevel = 1.0
+targetClassId = &"SuperKart"
+metadata/_custom_type_script = "uid://dklxjpljnalrd"
+
+[sub_resource type="Resource" id="Resource_buysu2"]
+script = ExtResource("2_32kba")
+saveID = &"BuyNextSuper"
+displayName = "Buy Super Kart"
+effects = Array[ExtResource("3_7p76q")]([SubResource("Resource_buysu1")])
+baseCost = 100
+maxLevel = 1
+prerequisites = Array[ExtResource("2_32kba")]([SubResource("Resource_buys2")])
+editorPosition = Vector2(600, 580)
+description = "Adds a Super Kart to the race"
+icon = ExtResource("3_75htk")
+metadata/_custom_type_script = "uid://csf5u7gwwqn03"
+
+[sub_resource type="Resource" id="Resource_buyg1"]
+script = ExtResource("3_7p76q")
+attributeType = 1
+valuePerLevel = 1.0
+targetClassId = &"GTCar"
+metadata/_custom_type_script = "uid://dklxjpljnalrd"
+
+[sub_resource type="Resource" id="Resource_buyg2"]
+script = ExtResource("2_32kba")
+saveID = &"BuyNextGT"
+displayName = "Buy GT Car"
+effects = Array[ExtResource("3_7p76q")]([SubResource("Resource_buyg1")])
+baseCost = 150
+maxLevel = 1
+prerequisites = Array[ExtResource("2_32kba")]([SubResource("Resource_buysu2")])
+editorPosition = Vector2(600, 680)
+description = "Adds a GT Car to the race"
+icon = ExtResource("3_75htk")
+metadata/_custom_type_script = "uid://csf5u7gwwqn03"
+
+[sub_resource type="Resource" id="Resource_buyf1"]
+script = ExtResource("3_7p76q")
+attributeType = 1
+valuePerLevel = 1.0
+targetClassId = &"FormulaCar"
+metadata/_custom_type_script = "uid://dklxjpljnalrd"
+
+[sub_resource type="Resource" id="Resource_buyf2"]
+script = ExtResource("2_32kba")
+saveID = &"BuyNextFormula"
+displayName = "Buy Formula Car"
+effects = Array[ExtResource("3_7p76q")]([SubResource("Resource_buyf1")])
+baseCost = 450
+maxLevel = 1
+prerequisites = Array[ExtResource("2_32kba")]([SubResource("Resource_buysu2")])
+editorPosition = Vector2(600, 880)
+description = "Adds a Formula Car to the race"
+icon = ExtResource("3_75htk")
+metadata/_custom_type_script = "uid://csf5u7gwwqn03"
+
+[sub_resource type="Resource" id="Resource_rpw1"]
+script = ExtResource("3_7p76q")
+operationType = 1
+valuePerLevel = 10.0
+targetClassId = &"RentalKart"
+metadata/_custom_type_script = "uid://dklxjpljnalrd"
+
+[sub_resource type="Resource" id="Resource_rpw2"]
+script = ExtResource("3_7p76q")
+attributeType = 0
+operationType = 1
+valuePerLevel = 10.0
+targetClassId = &"RentalKart"
+metadata/_custom_type_script = "uid://dklxjpljnalrd"
+
+[sub_resource type="Resource" id="Resource_rpw3"]
+script = ExtResource("2_32kba")
+saveID = &"RentalPower"
+displayName = "Rental Power Kit"
+effects = Array[ExtResource("3_7p76q")]([SubResource("Resource_rpw1"), SubResource("Resource_rpw2")])
+baseCost = 25
+maxLevel = 1
+prerequisites = Array[ExtResource("2_32kba")]([SubResource("Resource_buyr2")])
+editorPosition = Vector2(240, 280)
+description = "This will improve your Rental Kart's speed and acceleration"
+icon = ExtResource("3_gd61q")
+metadata/_custom_type_script = "uid://csf5u7gwwqn03"
+
+[sub_resource type="Resource" id="Resource_rcn1"]
+script = ExtResource("3_7p76q")
+attributeType = 4
+operationType = 1
+valuePerLevel = 10.0
+targetClassId = &"RentalKart"
+metadata/_custom_type_script = "uid://dklxjpljnalrd"
+
+[sub_resource type="Resource" id="Resource_rcn2"]
+script = ExtResource("3_7p76q")
+attributeType = 5
+operationType = 1
+valuePerLevel = 10.0
+targetClassId = &"RentalKart"
+metadata/_custom_type_script = "uid://dklxjpljnalrd"
+
+[sub_resource type="Resource" id="Resource_rcn3"]
+script = ExtResource("2_32kba")
+saveID = &"RentalCorner"
+displayName = "Rental Corner Kit"
+effects = Array[ExtResource("3_7p76q")]([SubResource("Resource_rcn1"), SubResource("Resource_rcn2")])
+baseCost = 25
+maxLevel = 1
+prerequisites = Array[ExtResource("2_32kba")]([SubResource("Resource_buyr2")])
+editorPosition = Vector2(960, 280)
+description = "This will improve your Rental Kart's braking and grip"
+icon = ExtResource("3_32kba")
+metadata/_custom_type_script = "uid://csf5u7gwwqn03"
+
+[sub_resource type="Resource" id="Resource_spw1"]
+script = ExtResource("3_7p76q")
+operationType = 1
+valuePerLevel = 10.0
+targetClassId = &"SportKart"
+metadata/_custom_type_script = "uid://dklxjpljnalrd"
+
+[sub_resource type="Resource" id="Resource_spw2"]
+script = ExtResource("3_7p76q")
+attributeType = 0
+operationType = 1
+valuePerLevel = 10.0
+targetClassId = &"SportKart"
+metadata/_custom_type_script = "uid://dklxjpljnalrd"
+
+[sub_resource type="Resource" id="Resource_spw3"]
+script = ExtResource("2_32kba")
+saveID = &"SportPower"
+displayName = "Slingshot Gearbox"
+effects = Array[ExtResource("3_7p76q")]([SubResource("Resource_spw1"), SubResource("Resource_spw2")])
+baseCost = 75
+maxLevel = 1
+prerequisites = Array[ExtResource("2_32kba")]([SubResource("Resource_buys2")])
+editorPosition = Vector2(240, 480)
+description = "This will improve your Sport Kart's speed and acceleration"
+icon = ExtResource("3_gd61q")
+metadata/_custom_type_script = "uid://csf5u7gwwqn03"
+
+[sub_resource type="Resource" id="Resource_scn1"]
+script = ExtResource("3_7p76q")
+attributeType = 4
+operationType = 1
+valuePerLevel = 10.0
+targetClassId = &"SportKart"
+metadata/_custom_type_script = "uid://dklxjpljnalrd"
+
+[sub_resource type="Resource" id="Resource_scn2"]
+script = ExtResource("3_7p76q")
+attributeType = 5
+operationType = 1
+valuePerLevel = 10.0
+targetClassId = &"SportKart"
+metadata/_custom_type_script = "uid://dklxjpljnalrd"
+
+[sub_resource type="Resource" id="Resource_scn3"]
+script = ExtResource("2_32kba")
+saveID = &"SportCorner"
+displayName = "Carbon Brake Pads"
+effects = Array[ExtResource("3_7p76q")]([SubResource("Resource_scn1"), SubResource("Resource_scn2")])
+baseCost = 75
+maxLevel = 1
+prerequisites = Array[ExtResource("2_32kba")]([SubResource("Resource_buys2")])
+editorPosition = Vector2(960, 480)
+description = "This will improve your Sport Kart's braking and grip"
+icon = ExtResource("3_32kba")
+metadata/_custom_type_script = "uid://csf5u7gwwqn03"
+
+[sub_resource type="Resource" id="Resource_gpw1"]
+script = ExtResource("3_7p76q")
+operationType = 1
+valuePerLevel = 10.0
+targetClassId = &"GTCar"
+metadata/_custom_type_script = "uid://dklxjpljnalrd"
+
+[sub_resource type="Resource" id="Resource_gpw2"]
+script = ExtResource("3_7p76q")
+attributeType = 0
+operationType = 1
+valuePerLevel = 10.0
+targetClassId = &"GTCar"
+metadata/_custom_type_script = "uid://dklxjpljnalrd"
+
+[sub_resource type="Resource" id="Resource_gpw3"]
+script = ExtResource("2_32kba")
+saveID = &"GTPower"
+displayName = "GT Power Kit"
+effects = Array[ExtResource("3_7p76q")]([SubResource("Resource_gpw1"), SubResource("Resource_gpw2")])
+baseCost = 225
+maxLevel = 1
+prerequisites = Array[ExtResource("2_32kba")]([SubResource("Resource_buyg2")])
+editorPosition = Vector2(240, 680)
+description = "This will improve your GT Car's speed and acceleration"
+icon = ExtResource("3_gd61q")
+metadata/_custom_type_script = "uid://csf5u7gwwqn03"
+
+[sub_resource type="Resource" id="Resource_gcn1"]
+script = ExtResource("3_7p76q")
+attributeType = 4
+operationType = 1
+valuePerLevel = 10.0
+targetClassId = &"GTCar"
+metadata/_custom_type_script = "uid://dklxjpljnalrd"
+
+[sub_resource type="Resource" id="Resource_gcn2"]
+script = ExtResource("3_7p76q")
+attributeType = 5
+operationType = 1
+valuePerLevel = 10.0
+targetClassId = &"GTCar"
+metadata/_custom_type_script = "uid://dklxjpljnalrd"
+
+[sub_resource type="Resource" id="Resource_gcn3"]
+script = ExtResource("2_32kba")
+saveID = &"GTCorner"
+displayName = "GT Corner Kit"
+effects = Array[ExtResource("3_7p76q")]([SubResource("Resource_gcn1"), SubResource("Resource_gcn2")])
+baseCost = 225
+maxLevel = 1
+prerequisites = Array[ExtResource("2_32kba")]([SubResource("Resource_buyg2")])
+editorPosition = Vector2(960, 680)
+description = "This will improve your GT Car's braking and grip"
+icon = ExtResource("3_32kba")
+metadata/_custom_type_script = "uid://csf5u7gwwqn03"
+
+[sub_resource type="Resource" id="Resource_fpw1"]
+script = ExtResource("3_7p76q")
+operationType = 1
+valuePerLevel = 10.0
+targetClassId = &"FormulaCar"
+metadata/_custom_type_script = "uid://dklxjpljnalrd"
+
+[sub_resource type="Resource" id="Resource_fpw2"]
+script = ExtResource("3_7p76q")
+attributeType = 0
+operationType = 1
+valuePerLevel = 10.0
+targetClassId = &"FormulaCar"
+metadata/_custom_type_script = "uid://dklxjpljnalrd"
+
+[sub_resource type="Resource" id="Resource_fpw3"]
+script = ExtResource("2_32kba")
+saveID = &"FormulaPower"
+displayName = "Formula Power Kit"
+effects = Array[ExtResource("3_7p76q")]([SubResource("Resource_fpw1"), SubResource("Resource_fpw2")])
+baseCost = 675
+maxLevel = 1
+prerequisites = Array[ExtResource("2_32kba")]([SubResource("Resource_buyf2")])
+editorPosition = Vector2(240, 880)
+description = "This will improve your Formula Car's speed and acceleration"
+icon = ExtResource("3_gd61q")
+metadata/_custom_type_script = "uid://csf5u7gwwqn03"
+
+[sub_resource type="Resource" id="Resource_fcn1"]
+script = ExtResource("3_7p76q")
+attributeType = 4
+operationType = 1
+valuePerLevel = 10.0
+targetClassId = &"FormulaCar"
+metadata/_custom_type_script = "uid://dklxjpljnalrd"
+
+[sub_resource type="Resource" id="Resource_fcn2"]
+script = ExtResource("3_7p76q")
+attributeType = 5
+operationType = 1
+valuePerLevel = 10.0
+targetClassId = &"FormulaCar"
+metadata/_custom_type_script = "uid://dklxjpljnalrd"
+
+[sub_resource type="Resource" id="Resource_fcn3"]
+script = ExtResource("2_32kba")
+saveID = &"FormulaCorner"
+displayName = "Formula Corner Kit"
+effects = Array[ExtResource("3_7p76q")]([SubResource("Resource_fcn1"), SubResource("Resource_fcn2")])
+baseCost = 675
+maxLevel = 1
+prerequisites = Array[ExtResource("2_32kba")]([SubResource("Resource_buyf2")])
+editorPosition = Vector2(960, 880)
+description = "This will improve your Formula Car's braking and grip"
+icon = ExtResource("3_32kba")
+metadata/_custom_type_script = "uid://csf5u7gwwqn03"
+
+[sub_resource type="Resource" id="Resource_buym1"]
+script = ExtResource("3_7p76q")
+attributeType = 1
+valuePerLevel = 1.0
+targetClassId = &"MP4_4"
+metadata/_custom_type_script = "uid://dklxjpljnalrd"
+
+[sub_resource type="Resource" id="Resource_buym2"]
+script = ExtResource("2_32kba")
+saveID = &"BuyNextMP4"
+displayName = "Buy MP4/4"
+effects = Array[ExtResource("3_7p76q")]([SubResource("Resource_buym1")])
+baseCost = 900
+maxLevel = 1
+prerequisites = Array[ExtResource("2_32kba")]([SubResource("Resource_buyf2")])
+editorPosition = Vector2(600, 980)
+description = "Adds an MP4/4 to the race"
+icon = ExtResource("3_75htk")
+metadata/_custom_type_script = "uid://csf5u7gwwqn03"
+
+[sub_resource type="Resource" id="Resource_mpw1"]
+script = ExtResource("3_7p76q")
+operationType = 1
+valuePerLevel = 10.0
+targetClassId = &"MP4_4"
+metadata/_custom_type_script = "uid://dklxjpljnalrd"
+
+[sub_resource type="Resource" id="Resource_mpw2"]
+script = ExtResource("3_7p76q")
+attributeType = 0
+operationType = 1
+valuePerLevel = 10.0
+targetClassId = &"MP4_4"
+metadata/_custom_type_script = "uid://dklxjpljnalrd"
+
+[sub_resource type="Resource" id="Resource_mpw3"]
+script = ExtResource("2_32kba")
+saveID = &"MP4Power"
+displayName = "MP4/4 Power Kit"
+effects = Array[ExtResource("3_7p76q")]([SubResource("Resource_mpw1"), SubResource("Resource_mpw2")])
+baseCost = 1350
+maxLevel = 1
+prerequisites = Array[ExtResource("2_32kba")]([SubResource("Resource_buym2")])
+editorPosition = Vector2(240, 980)
+description = "This will improve your MP4/4's speed and acceleration"
+icon = ExtResource("3_gd61q")
+metadata/_custom_type_script = "uid://csf5u7gwwqn03"
+
+[sub_resource type="Resource" id="Resource_mcn1"]
+script = ExtResource("3_7p76q")
+attributeType = 4
+operationType = 1
+valuePerLevel = 10.0
+targetClassId = &"MP4_4"
+metadata/_custom_type_script = "uid://dklxjpljnalrd"
+
+[sub_resource type="Resource" id="Resource_mcn2"]
+script = ExtResource("3_7p76q")
+attributeType = 5
+operationType = 1
+valuePerLevel = 10.0
+targetClassId = &"MP4_4"
+metadata/_custom_type_script = "uid://dklxjpljnalrd"
+
+[sub_resource type="Resource" id="Resource_mcn3"]
+script = ExtResource("2_32kba")
+saveID = &"MP4Corner"
+displayName = "MP4/4 Corner Kit"
+effects = Array[ExtResource("3_7p76q")]([SubResource("Resource_mcn1"), SubResource("Resource_mcn2")])
+baseCost = 1350
+maxLevel = 1
+prerequisites = Array[ExtResource("2_32kba")]([SubResource("Resource_buym2")])
+editorPosition = Vector2(960, 980)
+description = "This will improve your MP4/4's braking and grip"
+icon = ExtResource("3_32kba")
+metadata/_custom_type_script = "uid://csf5u7gwwqn03"
+
+[sub_resource type="Resource" id="Resource_jpw1"]
+script = ExtResource("3_7p76q")
+operationType = 1
+valuePerLevel = 10.0
+targetClassId = &"JunkKart"
+metadata/_custom_type_script = "uid://dklxjpljnalrd"
+
+[sub_resource type="Resource" id="Resource_jpw2"]
+script = ExtResource("3_7p76q")
+attributeType = 0
+operationType = 1
+valuePerLevel = 10.0
+targetClassId = &"JunkKart"
+metadata/_custom_type_script = "uid://dklxjpljnalrd"
+
+[sub_resource type="Resource" id="Resource_jpw3"]
+script = ExtResource("2_32kba")
+saveID = &"JunkPower"
+displayName = "Junk Power Kit"
+effects = Array[ExtResource("3_7p76q")]([SubResource("Resource_jpw1"), SubResource("Resource_jpw2")])
+baseCost = 10
+maxLevel = 1
+prerequisites = Array[ExtResource("2_32kba")]([SubResource("Resource_buyj2")])
+editorPosition = Vector2(240, 80)
+description = "This will improve your Junk Kart's speed and acceleration"
+icon = ExtResource("3_gd61q")
+metadata/_custom_type_script = "uid://csf5u7gwwqn03"
+
+[sub_resource type="Resource" id="Resource_jcn1"]
+script = ExtResource("3_7p76q")
+attributeType = 4
+operationType = 1
+valuePerLevel = 10.0
+targetClassId = &"JunkKart"
+metadata/_custom_type_script = "uid://dklxjpljnalrd"
+
+[sub_resource type="Resource" id="Resource_jcn2"]
+script = ExtResource("3_7p76q")
+attributeType = 5
+operationType = 1
+valuePerLevel = 10.0
+targetClassId = &"JunkKart"
+metadata/_custom_type_script = "uid://dklxjpljnalrd"
+
+[sub_resource type="Resource" id="Resource_jcn3"]
+script = ExtResource("2_32kba")
+saveID = &"JunkCorner"
+displayName = "Junk Corner Kit"
+effects = Array[ExtResource("3_7p76q")]([SubResource("Resource_jcn1"), SubResource("Resource_jcn2")])
+baseCost = 10
+maxLevel = 1
+prerequisites = Array[ExtResource("2_32kba")]([SubResource("Resource_buyj2")])
+editorPosition = Vector2(960, 80)
+description = "This will improve your Junk Kart's braking and grip"
+icon = ExtResource("3_32kba")
+metadata/_custom_type_script = "uid://csf5u7gwwqn03"
+
+[sub_resource type="Resource" id="Resource_suw1"]
+script = ExtResource("3_7p76q")
+operationType = 1
+valuePerLevel = 10.0
+targetClassId = &"SuperKart"
+metadata/_custom_type_script = "uid://dklxjpljnalrd"
+
+[sub_resource type="Resource" id="Resource_suw2"]
+script = ExtResource("3_7p76q")
+attributeType = 0
+operationType = 1
+valuePerLevel = 10.0
+targetClassId = &"SuperKart"
+metadata/_custom_type_script = "uid://dklxjpljnalrd"
+
+[sub_resource type="Resource" id="Resource_suw3"]
+script = ExtResource("2_32kba")
+saveID = &"SuperPower"
+displayName = "Super Power Kit"
+effects = Array[ExtResource("3_7p76q")]([SubResource("Resource_suw1"), SubResource("Resource_suw2")])
+baseCost = 150
+maxLevel = 1
+prerequisites = Array[ExtResource("2_32kba")]([SubResource("Resource_buysu2")])
+editorPosition = Vector2(240, 580)
+description = "This will improve your Super Kart's speed and acceleration"
+icon = ExtResource("3_gd61q")
+metadata/_custom_type_script = "uid://csf5u7gwwqn03"
+
+[sub_resource type="Resource" id="Resource_scn1b"]
+script = ExtResource("3_7p76q")
+attributeType = 4
+operationType = 1
+valuePerLevel = 10.0
+targetClassId = &"SuperKart"
+metadata/_custom_type_script = "uid://dklxjpljnalrd"
+
+[sub_resource type="Resource" id="Resource_scn2b"]
+script = ExtResource("3_7p76q")
+attributeType = 5
+operationType = 1
+valuePerLevel = 10.0
+targetClassId = &"SuperKart"
+metadata/_custom_type_script = "uid://dklxjpljnalrd"
+
+[sub_resource type="Resource" id="Resource_scn3b"]
+script = ExtResource("2_32kba")
+saveID = &"SuperCorner"
+displayName = "Super Corner Kit"
+effects = Array[ExtResource("3_7p76q")]([SubResource("Resource_scn1b"), SubResource("Resource_scn2b")])
+baseCost = 150
+maxLevel = 1
+prerequisites = Array[ExtResource("2_32kba")]([SubResource("Resource_buysu2")])
+editorPosition = Vector2(960, 580)
+description = "This will improve your Super Kart's braking and grip"
+icon = ExtResource("3_32kba")
+metadata/_custom_type_script = "uid://csf5u7gwwqn03"
+
 [resource]
 script = ExtResource("1_ei8lx")
-upgrades = Array[ExtResource("2_32kba")]([SubResource("Resource_ei8lx"), SubResource("Resource_32kba"), SubResource("Resource_mspd2"), SubResource("Resource_trbo2"), SubResource("Resource_over2"), SubResource("Resource_boost2"), SubResource("Resource_extr2"), SubResource("Resource_incm2"), SubResource("Resource_prz2"), SubResource("Resource_spon2")])
+upgrades = Array[ExtResource("2_32kba")]([SubResource("Resource_buyj2"), SubResource("Resource_buyr2"), SubResource("Resource_buys2"), SubResource("Resource_buysu2"), SubResource("Resource_buyg2"), SubResource("Resource_buyf2"), SubResource("Resource_buym2"), SubResource("Resource_rpw3"), SubResource("Resource_rcn3"), SubResource("Resource_spw3"), SubResource("Resource_scn3"), SubResource("Resource_suw3"), SubResource("Resource_scn3b"), SubResource("Resource_gpw3"), SubResource("Resource_gcn3"), SubResource("Resource_fpw3"), SubResource("Resource_fcn3"), SubResource("Resource_mpw3"), SubResource("Resource_mcn3"), SubResource("Resource_jpw3"), SubResource("Resource_jcn3"), SubResource("Resource_bpay2")])
 metadata/_custom_type_script = "uid://d1y0lsc7p8q0c"

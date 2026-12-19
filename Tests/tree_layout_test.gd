@@ -1,0 +1,247 @@
+extends Node
+## Layout measurement harness for UpgradeTreeLayout (Session 1.2).
+## Run: & "C:\Godot\Godot_v4.8-rc1_win64.exe" --headless --path . res://Tests/tree_layout_test.tscn
+## Loads UpgradeDatabase.tres, computes positions, prints a measurement
+## table, worst_min_zoom and label_readability_px. Watchdog quits after 120s.
+
+const NODE_BLOCK_RADIUS: float = 96.0
+
+
+func _ready() -> void:
+	get_tree().create_timer(120.0).timeout.connect(func() -> void:
+		print("TREE LAYOUT WATCHDOG TIMEOUT")
+		get_tree().quit()
+	)
+	call_deferred("_run")
+
+
+func _run() -> void:
+	var db: UpgradeDatabase = load("res://Resources/UpgradeDatabase.tres") as UpgradeDatabase
+	if db == null or db.upgrades == null:
+		print("TREE LAYOUT ERROR: could not load UpgradeDatabase.tres")
+		get_tree().quit()
+		return
+
+	var upgrades: Array = db.upgrades
+	var positions: Dictionary = UpgradeTreeLayout.compute(upgrades)
+	var rings_map: Dictionary = UpgradeTreeLayout.rings(upgrades)
+
+	# Per-node output, sorted by saveID for determinism.
+	var node_list: Array = []
+	for entry in upgrades:
+		var upgrade := entry as UpgradeData
+		if upgrade == null:
+			continue
+		if not positions.has(upgrade):
+			continue
+		node_list.append(upgrade)
+	node_list.sort_custom(func(a, b):
+		return String((a as UpgradeData).saveID) < String((b as UpgradeData).saveID)
+	)
+	for node in node_list:
+		var u := node as UpgradeData
+		var pos: Vector2 = positions[u] as Vector2
+		var ring: int = int(rings_map.get(u, 0))
+		var grp: StringName = UpgradeTreeLayout.group_key(u)
+		print("TREE LAYOUT node=%s group=%s ring=%d x=%.1f y=%.1f" % [String(u.saveID), String(grp), ring, pos.x, pos.y])
+
+	# Min pairwise distance.
+	var pos_keys: Array = positions.keys()
+	var min_pairwise: float = INF
+	for i in range(pos_keys.size()):
+		for j in range(i + 1, pos_keys.size()):
+			var a: Vector2 = positions[pos_keys[i]] as Vector2
+			var b: Vector2 = positions[pos_keys[j]] as Vector2
+			var d: float = a.distance_to(b)
+			if d < min_pairwise:
+				min_pairwise = d
+	print("TREE LAYOUT min_pairwise_distance=%.3f" % min_pairwise)
+
+	# Ring counts.
+	var counts: Dictionary = {}
+	for node in pos_keys:
+		var r: int = int(rings_map.get(node, 0))
+		counts[r] = int(counts.get(r, 0)) + 1
+	var ring_keys: Array = counts.keys()
+	ring_keys.sort()
+	var rc_str: String = ""
+	for idx in range(ring_keys.size()):
+		if idx > 0:
+			rc_str += " "
+		rc_str += "ring%d=%d" % [int(ring_keys[idx]), int(counts[ring_keys[idx]])]
+	print("TREE LAYOUT ring_counts=%s" % rc_str)
+
+	# Crossing count: edges from prerequisites, plus virtual root->other-roots.
+	var edges: Array = []
+	var edge_set: Dictionary = {}
+	for node in pos_keys:
+		var u := node as UpgradeData
+		for prereq in u.prerequisites:
+			var p := prereq as UpgradeData
+			if p == null:
+				continue
+			if not positions.has(p):
+				continue
+			var key: String = String(p.saveID) + "->" + String(u.saveID)
+			if not edge_set.has(key):
+				edge_set[key] = true
+				edges.append([p, u])
+	# Virtual root edges if BasePayStep present.
+	var base_pay: UpgradeData = null
+	for entry in upgrades:
+		var u := entry as UpgradeData
+		if u != null and String(u.saveID) == "BasePayStep":
+			base_pay = u
+			break
+	if base_pay != null and positions.has(base_pay):
+		for entry in upgrades:
+			var u := entry as UpgradeData
+			if u == null:
+				continue
+			if u == base_pay:
+				continue
+			if not u.prerequisites.is_empty():
+				continue
+			if not positions.has(u):
+				continue
+			var key: String = String(base_pay.saveID) + "->" + String(u.saveID)
+			if not edge_set.has(key):
+				edge_set[key] = true
+				edges.append([base_pay, u])
+
+	var crossing_count: int = 0
+	for i in range(edges.size()):
+		for j in range(i + 1, edges.size()):
+			var e1: Array = edges[i] as Array
+			var e2: Array = edges[j] as Array
+			var a1: UpgradeData = e1[0] as UpgradeData
+			var b1: UpgradeData = e1[1] as UpgradeData
+			var a2: UpgradeData = e2[0] as UpgradeData
+			var b2: UpgradeData = e2[1] as UpgradeData
+			# Skip if share an endpoint.
+			if a1 == a2 or a1 == b2 or b1 == a2 or b1 == b2:
+				continue
+			var p1: Vector2 = positions[a1] as Vector2
+			var q1: Vector2 = positions[b1] as Vector2
+			var p2: Vector2 = positions[a2] as Vector2
+			var q2: Vector2 = positions[b2] as Vector2
+			if _segments_intersect(p1, q1, p2, q2):
+				crossing_count += 1
+	print("TREE LAYOUT crossing_count=%d" % crossing_count)
+
+	# Bounds.
+	var min_x: float = INF
+	var max_x: float = -INF
+	var min_y: float = INF
+	var max_y: float = -INF
+	for node in pos_keys:
+		var pos: Vector2 = positions[node] as Vector2
+		min_x = minf(min_x, pos.x)
+		max_x = maxf(max_x, pos.x)
+		min_y = minf(min_y, pos.y)
+		max_y = maxf(max_y, pos.y)
+	var total_width: float = (max_x - min_x) + 2.0 * NODE_BLOCK_RADIUS
+	var total_height: float = (max_y - min_y) + 2.0 * NODE_BLOCK_RADIUS
+
+	# Global overlap count: pairs with Euclidean distance < 192.0.
+	var global_overlap: int = 0
+	for i in range(pos_keys.size()):
+		for j in range(i + 1, pos_keys.size()):
+			var a: Vector2 = positions[pos_keys[i]] as Vector2
+			var b: Vector2 = positions[pos_keys[j]] as Vector2
+			if a.distance_to(b) < 192.0:
+				global_overlap += 1
+	print("TREE LAYOUT total_nodes=%d total_width=%.1f total_height=%.1f global_overlap_count=%d" % [positions.size(), total_width, total_height, global_overlap])
+
+	var worst_min_zoom: float = minf(896.0 / total_width, 720.0 / total_height)
+	var label_readability_px: float = UpgradeTreeLayout.BLOCK_PITCH * worst_min_zoom
+	print("TREE LAYOUT worst_min_zoom=%.6f label_readability_px=%.3f" % [worst_min_zoom, label_readability_px])
+
+	# Determinism check.
+	var positions2: Dictionary = UpgradeTreeLayout.compute(upgrades)
+	var det: int = 1
+	if positions.size() != positions2.size():
+		det = 0
+	else:
+		for k in positions.keys():
+			if not positions2.has(k):
+				det = 0
+				break
+			if positions[k] != positions2[k]:
+				det = 0
+				break
+	print("TREE LAYOUT deterministic=%d" % det)
+
+	# Synthetic 20-node test.
+	var synth: Array = []
+	for entry in upgrades:
+		var u := entry as UpgradeData
+		if u == null:
+			continue
+		if synth.size() >= 13:
+			break
+		synth.append(u)
+	for i in range(7):
+		var src := synth[i % synth.size()] as UpgradeData
+		var dup := src.duplicate() as UpgradeData
+		dup.saveID = StringName(String(src.saveID) + "_dup" + str(i + 1))
+		synth.append(dup)
+	var synth_positions: Dictionary = UpgradeTreeLayout.compute(synth)
+	var _synth_rings: Dictionary = UpgradeTreeLayout.rings(synth)
+	var synth_keys: Array = synth_positions.keys()
+	var synth_min_pairwise: float = INF
+	for i in range(synth_keys.size()):
+		for j in range(i + 1, synth_keys.size()):
+			var a: Vector2 = synth_positions[synth_keys[i]] as Vector2
+			var b: Vector2 = synth_positions[synth_keys[j]] as Vector2
+			var d: float = a.distance_to(b)
+			if d < synth_min_pairwise:
+				synth_min_pairwise = d
+	var synth_min_x: float = INF
+	var synth_max_x: float = -INF
+	var synth_min_y: float = INF
+	var synth_max_y: float = -INF
+	for node in synth_keys:
+		var pos: Vector2 = synth_positions[node] as Vector2
+		synth_min_x = minf(synth_min_x, pos.x)
+		synth_max_x = maxf(synth_max_x, pos.x)
+		synth_min_y = minf(synth_min_y, pos.y)
+		synth_max_y = maxf(synth_max_y, pos.y)
+	var synth_width: float = (synth_max_x - synth_min_x) + 2.0 * NODE_BLOCK_RADIUS
+	var synth_height: float = (synth_max_y - synth_min_y) + 2.0 * NODE_BLOCK_RADIUS
+	var synth_zoom: float = minf(896.0 / synth_width, 720.0 / synth_height)
+	print("TREE LAYOUT synthetic_20_min_pairwise=%.3f synthetic_20_worst_min_zoom=%.6f" % [synth_min_pairwise, synth_zoom])
+
+	print("TREE LAYOUT ALL DONE")
+	get_tree().quit()
+
+
+func _segments_intersect(a1: Vector2, b1: Vector2, a2: Vector2, b2: Vector2) -> bool:
+	var d1: float = _cross(b1 - a1, a2 - a1)
+	var d2: float = _cross(b1 - a1, b2 - a1)
+	var d3: float = _cross(b2 - a2, a1 - a2)
+	var d4: float = _cross(b2 - a2, b1 - a2)
+	if d1 * d2 < 0.0 and d3 * d4 < 0.0:
+		return true
+	if d1 == 0.0 and _on_segment(a1, b1, a2):
+		return true
+	if d2 == 0.0 and _on_segment(a1, b1, b2):
+		return true
+	if d3 == 0.0 and _on_segment(a2, b2, a1):
+		return true
+	if d4 == 0.0 and _on_segment(a2, b2, b1):
+		return true
+	return false
+
+
+func _cross(a: Vector2, b: Vector2) -> float:
+	return a.x * b.y - a.y * b.x
+
+
+func _on_segment(a: Vector2, b: Vector2, c: Vector2) -> bool:
+	# Check if c lies on segment ab, assuming collinear.
+	if c.x < minf(a.x, b.x) - 0.0001 or c.x > maxf(a.x, b.x) + 0.0001:
+		return false
+	if c.y < minf(a.y, b.y) - 0.0001 or c.y > maxf(a.y, b.y) + 0.0001:
+		return false
+	return true
