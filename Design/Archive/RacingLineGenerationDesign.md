@@ -1,3 +1,5 @@
+Superseded by the three-path cruise design (see `../ThreePathCruiseDesign.md`, decisions 2026-12-07): the continuous minimum-curvature line was replaced by 3 fixed cruise paths. Kept as the decision record for the road not taken; not live guidance.
+
 # Racing Line Generation — Minimum-Curvature Design (TUM / CommonRoad)
 
 Status: **Design only.** No code has been changed by this document. It is the

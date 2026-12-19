@@ -55,9 +55,12 @@ func _run() -> void:
 	get_tree().quit()
 
 func _build_panel(title: String, slices: Array, spacing: float) -> Dictionary:
-	var typed: Array[TrackSlice] = []
+	var typed = []
 	for slice_value in slices:
 		typed.append(slice_value as TrackSlice)
+	# Archive scaffolding: `typed` is untyped so the legacy
+	# `typed[i].racing_line_v` read below stays a dynamic access now
+	# that the live TrackSlice field is gone (Session 3.5).
 	var legacy_alpha: Array[float] = []
 	legacy_alpha.resize(typed.size())
 	for i in range(typed.size()):

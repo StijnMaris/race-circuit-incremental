@@ -1,3 +1,5 @@
+Superseded by the three-path cruise design (see `../ThreePathCruiseDesign.md`, decisions 2026-12-07): its continuous rubber-band racing line was replaced by 3 fixed cruise paths. Kept as the decision record for the road not taken; not live guidance.
+
 # Final Track & Kart Design — Hybrid "Rubber-Leash" Architecture
 
 Status: **Unified final design.** Combines the 1D track preparation and tactical overtaking brain from `CleanSlateTrackAndCarDesign.md`, the asymmetrical corridor and edge model from `TrackSteeringDesign.md`, and the 2D momentum, drift, and wheel-bumping body from `HybridRubberLeashDesign.md`.

@@ -1,12 +1,35 @@
 # Three-Path Cruise Line — Design
 
+> **Partly superseded (2026-12-19).** The per-slice lane *choice*
+> (Section 4, `_cruise_lane_index` and helpers) is archived in
+> `Archive/Scripts/Track/ThreePathCruiseLanesArchived.gd`. Karts now drive
+> a continuous minimum-curvature line built inside paths 0..2
+> (`RaceSimulator._build_racing_line`, `TrackSlice.racing_line_n`), each
+> kart its own version of it (`cruise_line_v`: class `line_commitment` /
+> `line_apex_shift` / `line_variation` in `VehicleClassData`, plus
+> per-driver rolls in `Kart`). The body steers at a pursuit point ahead of
+> itself (`_body_steer_target`). The 3 paths (Section 3) stay as the
+> line's corridor. Check with `Tests/diag_follow` and `Tests/diag_line_plot`.
+
 Status: **Design only.** No code has been changed by this document. It
 replaces the minimum-curvature plan in
 `Design/RacingLineGenerationDesign.md` and
 `Design/RacingLineGenerationExecutionPlan.md` (15 sessions, custom QP
-solver). Those two documents are **superseded, not deleted** — they stay as
-the decision record for the road not taken; the build session that lands
-this design adds a "Superseded" banner to their headers.
+solver).
+
+**Archive, don't delete.** Nothing this design supersedes is deleted — not
+the current design documents and not the current implementation. The build
+session that lands this design archives them first (Section 6.0), following
+the existing precedent (`Design/Archive/` for superseded designs,
+`Archive/Scripts/...` for superseded code — e.g. the old car script,
+`Archive/Scripts/Steering/Car.gd`, moved there when `Kart.gd` replaced it):
+the two minimum-curvature documents move to `Design/Archive/` with a
+"Superseded" banner pointing here, and the continuous-line implementation
+moves to `Archive/` before it is removed from the live code. **Git history
+is not the archive** — the archived files stay in the tree where a reader
+can open them. Section 6.1 lists what leaves the live code; Section 6.0
+says where it goes instead. (This document itself moves and deletes
+nothing; the moves are build-session work, Sections 6.0 and 10.)
 
 Decisions taken (2026-12-07):
 
@@ -99,14 +122,16 @@ path target instead. Same mechanics, same clamping to usable bounds.
 
 ### 3.1 Fields (`TrackSlice.gd`)
 
-Replace `racing_line_v` (line 13) with:
+Replace `racing_line_v` (line 13) with (the field leaves live
+`TrackSlice` only after its definition is preserved in the archive copy,
+Section 6.0):
 
 ```gdscript
 # Cruise paths: index 0 = -normal side, 1 = centre, 2 = +normal side.
 var path_v: Array[float] = [0.0, 0.0, 0.0]
 
 func get_path_v(path_index: int) -> float:
-    return path_v[clampi(path_index, 0, 2)]
+	return path_v[clampi(path_index, 0, 2)]
 ```
 
 `usable_min_v` / `usable_max_v` stay exactly as they are — they are still
@@ -158,36 +183,71 @@ func _cruise_lane_index(kart: Kart) -> int   # 0, 1, or 2
 func _cruise_target_v(kart: Kart) -> float   # path offset on the lookahead slice
 ```
 
-### 4.1 `_cruise_lane_index(kart)` — phase-1 behaviour: always inside
+### 4.1 `_cruise_lane_index(kart)` — outside-inside-outside by zone phase
 
-1. Scan ahead from the kart's current slice, stepping by `slice_spacing`
-   up to `CRUISE_CORNER_LOOKAHEAD_DISTANCE = 150.0` px, for the **first
-   slice whose `corner_zone != STRAIGHT`** (the zones already exist —
-   ENTRY/APEX/EXIT boundaries are computed in
-   `CircuitBuilder._classify_corner_zones`).
-2. If found: return the inside path for that slice's bend —
-   `curvature > 0` → path 2 (+normal side), `curvature < 0` → path 0.
-   (Non-straight slices have `corner_severity >= 0.0012`
-   `STRAIGHT_SEVERITY_THRESHOLD`, so the sign is meaningful; a zero
-   curvature falls through to step 3.)
+Revised after the phase-1 "always inside" behaviour read as karts
+hugging the inside lane well before the corner. The lane now
+depends on where the kart is in the corner (zones come from
+`CircuitBuilder._classify_corner_zones`):
+
+1. **In the corner now** (current slice zone != STRAIGHT; the sign
+   is meaningful since non-straight slices have
+   `corner_severity >= 0.0012`): ENTRY → the outside path (wide
+   turn-in, continuous with the approach — the crossing to the
+   inside happens at the apex, not at turn-in); APEX → the inside
+   path (`curvature > 0` → path 2, `< 0` → path 0); EXIT → holds
+   the inside path while the slice's severity is still at least
+   `CRUISE_EXIT_SWITCH_SEVERITY_FRACTION` (0.5) of the local
+   (±10 slice) peak, then the outside path. The EXIT zone starts
+   as soon as severity dips below 90% of peak — still halfway
+   round a constant-radius bend — so switching wide at zone
+   start threw karts out mid-corner; the severity-fraction gate
+   delays the unwind until the corner has genuinely opened.
+2. **On the approach** (current slice STRAIGHT): scan ahead,
+   stepping by `slice_spacing` up to
+   `CRUISE_CORNER_LOOKAHEAD_DISTANCE = 150.0` px, for the first
+   non-straight slice; if found, return that corner's *outside*
+   path, so the kart is already wide before the turn-in —
+   **except** in a corner complex (see the esses bullet below),
+   where the previous corner's outside side is held instead.
+   The same hold applies in the next bend's ENTRY zone.
 3. If no corner within reach: return `kart.preferred_lane` (phase 1:
    always 1, the centre path — see Section 5).
 
-Why 150 px: crossing from centre to inside path is ~17 px; at
-`LATERAL_SPEED = 140` px/s that takes ~0.12 s, i.e. ~36 px of travel at
-300 px/s top speed. A full-width crossing (path 0 → path 2) needs ~72 px.
-150 px of warning gives roughly 2× margin and matches the existing
-`CORNER_SCORE_SLICE_OFFSET_DISTANCE = 150.0` precedent in the pass-scoring
-code. It is a tune constant (Section 8), to be confirmed visually.
+The guide's `move_toward` lateral slide turns each lane switch
+into a diagonal, so switching at zone boundaries produces the
+entry/exit diagonals of a real line without a continuous target:
+centre → outside on the approach, outside → inside across the
+apex, inside → outside across the exit, outside → centre on the
+following straight.
+
+Why 150 px: crossing centre → outside is ~17 px (generated
+widths); at `LATERAL_SPEED = 140` px/s that takes ~0.12 s, i.e.
+~36 px of travel at 300 px/s top speed. A full-width crossing
+(outside → inside) across the APEX needs ~72 px of zone travel
+at top speed (~35 px at hairpin speeds), which the APEX zone
+provides at corner speeds. 150 px of
+approach warning gives roughly 2× margin and matches the
+existing `CORNER_SCORE_SLICE_OFFSET_DISTANCE = 150.0` precedent.
+It is a tune constant (Section 8), to be confirmed visually.
 
 Consequences that fall out naturally, no extra rules:
 
-- **EXIT**: once the apex is behind, the next corner is (usually) far
-  away, so the target returns to the centre path and the kart drifts out
-  during the exit — the unwind of a real line.
-- **Esses (linked opposite bends)**: the first bend in reach wins; after
-  its apex the next bend's inside takes over and the kart crosses
-  gradually. This is what a real line does through an esse.
+- **EXIT**: the inside lane is held while severity is still at
+  least half the local peak; the switch to the outside lane
+  late in EXIT unwinds the kart wide — the out half of
+  outside-inside-outside, without leaving mid-corner.
+- **Esses / corner complexes (short straight, opposite bends)**:
+  when the gap between bends (previous corner end to next corner
+  start) is at most `CRUISE_COMPLEX_GAP_DISTANCE` (150 px), the
+  approach and ENTRY hold the previous corner's outside side
+  instead of flipping to the next corner's outside. That side
+  is the next bend's inside, so the kart flows through the
+  complex on one side and only crosses on the exits — no
+  outside→outside dart on the straight and back at the apex.
+  The gap test is constant along the straight, so the decision
+  cannot flip mid-straight. Longer straights keep the normal
+  wide approach (via the centre path in between).
 - **Straights**: all karts target the centre path — identical to today,
   where `racing_line_v ≈ 0` on straights, so interaction/FOLLOW detection
   behaviour is unchanged.
@@ -251,17 +311,54 @@ Deliberately left for later, each a one-function change when wanted:
 
 ## 6. Builder changes
 
-### 6.1 Delete
+### 6.0 Archive, don't delete
+
+No file, function, constant, or field named in Section 6.1 is deleted.
+Each one is archived first, then removed from the live code, in the same
+build session. Destinations mirror the existing archive layout
+(`Design/Archive/` for designs; `Archive/Scripts/Steering/Car.gd` is the
+precedent for code):
+
+| Superseded thing | Archived to | Notes |
+|---|---|---|
+| `Design/RacingLineGenerationDesign.md`, `Design/RacingLineGenerationExecutionPlan.md` | `Design/Archive/` (same filenames) | Add a "Superseded by ThreePathCruiseDesign.md" banner to each header; fix relative links that pointed out of `Design/` (e.g. `../GameVision.md`); update live references to the old paths (e.g. `Baselines/RacingLineBaselines.md`). Content otherwise unchanged — they stay the decision record for the road not taken. |
+| `Scripts/Track/RacingLineOptimizer.gd` (+ `.uid`) | `Archive/Scripts/Track/RacingLineOptimizer.gd` (+ `.uid`) | Whole-file move, contents unchanged (it keeps its `class_name`, as the archived `Car.gd` does). |
+| Removed `CircuitBuilder` block: `_compute_racing_line_rubber_band` + window-bump refinement + helpers (`_turn_angle_at`, `_bend_energy_range`, `_window_max_delta`), their constants (`RUBBER_BAND_*`, `MINCURV_*`, `RACING_LINE_FINAL_SMOOTHING_RADIUS`, `RACING_LINE_EDGE_MARGIN`), the optimiser branch of the `_compute_racing_line` dispatcher, and the removed `racing_line_v` field definition | `Archive/Scripts/Track/CircuitBuilderRacingLineArchived.gd` | Copy **verbatim, before removal**, under a header comment: source file and lines, archive date, "superseded by ThreePathCruiseDesign.md, not called by live code", and the quoted `racing_line_v` field line. No `class_name CircuitBuilder` in the copy (that name stays live) — a distinct archived name or none, so it cannot collide. The shape-derivation code that stays live (Section 6.2) is **not** part of the archived copy. |
+| `Tests/diag_racing_line.*`, `Tests/diag_minicurv.*`, `Tests/diag_qp_visual.*` (`.gd` + `.uid` + `.tscn` each) | `Archive/Tests/` (same filenames) | Whole-file moves, contents unchanged. `diag_qp_visual` is included because its only subject is the archived optimiser. Run-from paths in archived headers may stay as history. |
+
+Guardrails for the build session:
+
+- Order is archive first, remove second — never a bare deletion, and
+  never "it's in git history" as a substitute.
+- After the moves, search the live (non-`Archive/`) tree: no code or doc
+  references the old locations except deliberate pointers to the archive.
+  `.uid` files move with their `.gd` and are not hand-edited (Section 7).
+- If the archived `CircuitBuilder` copy does not parse as extracted (a
+  missing class header is the likely cause), fix only the archive copy's
+  scaffolding — never drop archived code to make it parse. Verify with
+  the headless editor scan (Section 7).
+
+### 6.1 Remove from live code (after archiving per Section 6.0)
 
 - `_compute_racing_line_rubber_band` and the window-bump refinement
   (`CircuitBuilder.gd:386-546` approx.) — 200-sweep relaxation, bump
   pattern search, apex term, and their constants (`RUBBER_BAND_*`,
-  `MINCURV_*`, `RACING_LINE_FINAL_SMOOTHING_RADIUS`).
-- The `_compute_racing_line` dispatcher (`:367-383`).
-- `racing_line_v` field and every read of it (Section 2 table).
-- `Tests/diag_racing_line.gd` and `Tests/diag_minicurv.gd` — both measure
-  the continuous line this design deletes. (`smoke_test.gd` is updated,
-  not deleted: see Section 7.)
+  `MINCURV_*`, `RACING_LINE_FINAL_SMOOTHING_RADIUS`) — archived per
+  Section 6.0, then removed from `CircuitBuilder`.
+- The `_compute_racing_line` dispatcher's optimiser branch (`:367-383`
+  approx., i.e. the `RacingLineOptimizer` call path) — archived per
+  Section 6.0. The dispatcher's Mugello shape-derivation part stays,
+  renamed per Section 6.2.
+- `Scripts/Track/RacingLineOptimizer.gd` — archived (whole-file move,
+  Section 6.0), then no longer under `Scripts/`.
+- `racing_line_v` field and every read of it (Section 2 table) — the
+  field definition is preserved in the archived copy (Section 6.0);
+  live reads are swapped per Section 4.3.
+- `Tests/diag_racing_line.gd`, `Tests/diag_minicurv.gd`, and
+  `Tests/diag_qp_visual.gd` — archived (whole-file moves, Section 6.0)
+  because they measure the continuous line / optimiser this design
+  removes from live code. (`smoke_test.gd` is updated, not archived:
+  see Section 7.)
 
 ### 6.2 Keep: Mugello centre derivation (demoted, not deleted)
 
@@ -283,8 +380,8 @@ authored desired line used only to derive centre/edges.
 
 (The shape code is ~60 lines of arithmetic with no iteration — it is not
 the complexity this design exists to remove. If Mugello ever moves to the
-procedural ribbon renderer, this derivation can be deleted then and the
-authored curve treated as a plain centre line.)
+procedural ribbon renderer, this derivation can be archived then
+(Section 6.0 rule) and the authored curve treated as a plain centre line.)
 
 ### 6.3 Unchanged
 
@@ -299,8 +396,10 @@ renderer.
   path check — for every built slice, all 3 paths within
   `[usable_min_v, usable_max_v]` and within the edge-margin bounds; print
   `worst_path_v` instead. Keep the harness's watchdog/quit behaviour.
-- Diag harnesses deleted per Section 6.1 (their `.uid` sidecars are
-  editor-generated; do not hand-edit — Godot reconciles on next scan).
+- Diag harnesses archived per Sections 6.0 and 6.1: move each `.gd` with
+  its `.uid` and `.tscn` to `Archive/Tests/`; do not hand-edit `.uid`
+  files — Godot reconciles them on next scan. (`smoke_test.gd`/`.tscn`
+  stay live in `Tests/`.)
 - Verification per session (from `AGENTS.md`): headless editor scan
   `--headless --editor --quit`, then runtime smoke scene — scan alone is
   not sufficient — then the visual checks in Section 8. Tabs-only
@@ -310,9 +409,11 @@ renderer.
 
 Done looks like (user, in the editor, F1 overlay on):
 
-1. **Mugello lap**: every kart dives to the inside path before each bend,
-   apexes clip inside without driving on the painted grass, and karts
-   drift back toward centre on exits and straights.
+1. **Mugello lap**: every kart runs outside-inside-outside through
+   each bend — wide on the approach and through the entry, crossing
+   to the inside path at the apex without driving on the
+   painted grass, and karts unwind wide on exits before drifting
+   back toward centre on straights.
 2. **Procedural circuit (F3)**: same behaviour on an unseen layout;
    ~18 px path offsets are visible (normal generated widths 30/30).
 3. **Racing still happens**: overtakes, FOLLOW tuck-ins, mistakes and
@@ -325,9 +426,19 @@ Done looks like (user, in the editor, F1 overlay on):
 
 Tune constants if a check fails (starting values in brackets):
 `PATH_FRACTION` [0.7] — how far out the outer paths sit;
-`CRUISE_CORNER_LOOKAHEAD_DISTANCE` [150.0] px — when the dive starts
-(too early = kart parks on the inside path down the straight; too late =
-late dive, wide apex); `LATERAL_SPEED` [140.0, unchanged initially].
+`CRUISE_CORNER_LOOKAHEAD_DISTANCE` [150.0] px — when the wide
+approach positioning starts (too early = kart parks on the outside
+path down the straight; too late = late positioning, rushed
+entry crossing);
+`CRUISE_EXIT_SWITCH_SEVERITY_FRACTION` [0.5] — how much of the
+bend must have opened before the exit lane switch (too high =
+kart stays on the inside lane to the corner end; too low = wide
+again mid-corner);
+`CRUISE_COMPLEX_GAP_DISTANCE` [150.0] px — longest straight that
+counts as a corner complex for the approach/entry hold (too
+high = wide entries skipped on medium straights; too low =
+outside→outside darts return on short straights);
+`LATERAL_SPEED` [140.0, unchanged initially].
 
 ## 9. Risks and accepted trade-offs
 
@@ -343,9 +454,11 @@ late dive, wide apex); `LATERAL_SPEED` [140.0, unchanged initially].
 ## 10. Suggested build outline (for the execution plan, not binding)
 
 1. **Paths in data + builder**: `path_v`/`get_path_v()` on `TrackSlice`;
-   `_compute_paths` in `CircuitBuilder`; delete rubber-band/bump
-   refinement; Mugello shape derivation kept and renamed; smoke harness
-   path checks; delete the two diag harnesses. (Simulator still reads
+   `_compute_paths` in `CircuitBuilder`; archive per Section 6.0, then
+   remove the rubber-band/bump refinement, the dispatcher's optimiser
+   branch, and `RacingLineOptimizer.gd` from live code; Mugello shape
+   derivation kept and renamed; smoke harness path checks; archive the
+   diag harnesses per Section 6.0. (Simulator still reads
    `racing_line_v` during this step only if the field is kept one step
    longer — land it together with step 2 before any visual check.)
 2. **Simulator consumes paths**: `_cruise_lane_index` /
@@ -355,8 +468,9 @@ late dive, wide apex); `LATERAL_SPEED` [140.0, unchanged initially].
 3. **Debug overlay + visual gate**: draw the 3 paths in
    `TrackDebugDrawer` (fixed colours; keep the dashed centre convention
    for path 1, aim ring via `_cruise_target_v`); user runs Section 8
-   checks; tune the two constants if needed; add "Superseded" banners to
-   the two minimum-curvature docs.
+   checks; tune the two constants if needed; move the two
+   minimum-curvature docs to `Design/Archive/` with "Superseded"
+   banners (Section 6.0).
 
 Out of scope for all steps: QP/optimiser work of any kind, per-lane
 speeds, per-kart lane variety, pass-lane/pit/body/mistake changes,

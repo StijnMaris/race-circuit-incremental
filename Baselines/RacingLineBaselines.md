@@ -1,7 +1,7 @@
 # Racing Line Baselines (legacy, before minimum-curvature)
 
 Recorded 2026-12-06 for execution-plan Session 1.1
-(`Design/RacingLineGenerationExecutionPlan.md`). These numbers describe the
+(`Design/Archive/RacingLineGenerationExecutionPlan.md`). These numbers describe the
 legacy racing line (rubber band + window-bump minimum-bend search in
 `CircuitBuilder`) and the centre line, on the tree as it stood before any
 production racing-line code changed. No production code was changed in this
@@ -12,8 +12,8 @@ file.
 How to reproduce (PowerShell, Godot is not on PATH):
 
 ```powershell
-& "C:\Godot\Godot_v4.8-rc1_win64.exe" --headless --path . res://Tests/diag_racing_line.tscn
-& "C:\Godot\Godot_v4.8-rc1_win64.exe" --headless --path . res://Tests/diag_minicurv.tscn
+& "C:\Godot\Godot_v4.8-rc1_win64.exe" --headless --path . res://Archive/Tests/diag_racing_line.tscn
+& "C:\Godot\Godot_v4.8-rc1_win64.exe" --headless --path . res://Archive/Tests/diag_minicurv.tscn
 & "C:\Godot\Godot_v4.8-rc1_win64.exe" --headless --path . res://Tests/slip_baseline.tscn
 ```
 
@@ -681,3 +681,261 @@ at factor 0.18 (generated + Mugello, events on and/or off); no visual
 result claimed. Mugello edge-line/texture misalignment is a separate
 known issue queued after follower confirmation (not part of this
 record's measurements).
+
+## Three-path cruise (current, pre-fix)
+
+Recorded 2026-12-17 for execution-plan Session 1.1
+(`Design/ExecutionPlans/ThreePathCruiseLookAndPassingExecutionPlan.md`).
+No gameplay code was changed in this session: only the two harnesses and
+this file. Both harnesses disable events by calling the game's own F5
+toggle (`Track._unhandled_input` with `KEY_F5` -> `RaceSimulator.set_events_enabled(false)`);
+no new flag was added.
+
+How to reproduce (PowerShell, Godot is not on PATH; one process at a time):
+
+```powershell
+& "C:\Godot\Godot_v4.8-rc1_win64.exe" --headless --path . res://Tests/diag_follow.tscn
+& "C:\Godot\Godot_v4.8-rc1_win64.exe" --headless --path . res://Tests/pass_pay_playtest.tscn
+& "C:\Godot\Godot_v4.8-rc1_win64.exe" --headless --path . res://Tests/smoke_test.tscn
+```
+
+Both harness runs printed `Events:  off` (from Track.gd's F5 handler) and
+their own `events_enabled=false` line. `diag_follow` printed
+`FOLLOW ALL DONE` (run twice), `pass_pay_playtest` printed `PASSPAY ALL DONE`,
+`smoke_test` printed `SMOKE ALL DONE`. No watchdog fired and no SCRIPT ERROR
+lines appeared; the usual quit warnings ("3 ObjectDB instances were leaked at
+exit", "2 resources still in use at exit") came after the ALL DONE lines, as
+in earlier sessions.
+
+### Harness-only changes in this session
+
+- `Tests/diag_follow.gd`:
+  - Dismisses the main menu the way the Play button does
+    (`MainMenu.StartGame()`) before sampling. `MainMenu` (added 2026-12-16)
+    boots with the scene tree paused, so before this fix the harness measured
+    a paused tree (`guide_speed=0`, all gains 0.0 for the whole run) - this
+    was seen on the first run of this session and fixed in the harness only.
+  - Turns events off through F5 right after boot (`FOLLOW events_enabled=false`).
+  - Adds the per-kart lap trace: one `FOLLOWLAP` line per kart at each window
+    start (tagged `start`) and one each time that kart's `laps_completed`
+    increases (tagged `lap`). Each line prints `guide_distance`
+    (`distance_along_track`), `guide_v` (`lateral_offset`), the resolved
+    `cruise_lane`, `_cruise_target_v` at the lateral-target slice, `target_v`,
+    `ahead_gap` to the nearest kart ahead (`_nearest_leader_ahead` +
+    `_distance_gap_ahead`; `-1` and `leader=-1` when there is none), `state`
+    and `guide_speed`.
+- `Tests/pass_pay_playtest.gd`: turns events off through F5 right after boot
+  and prints `PASSPAY events_enabled=false`. Nothing else changed.
+
+### What F5 (events off) covers - read from `Scripts/Track/RaceSimulator.gd`
+
+F5 calls `RaceSimulator.set_events_enabled(false)`, which clears mistake,
+spin, defense and pass bookkeeping and drops every kart back to CRUISE
+except PIT_EXIT karts. While off:
+
+| Item | Covered by F5? | Evidence in `Scripts/Track/RaceSimulator.gd` |
+|---|---|---|
+| late-braking | Yes for the mistake rolls that produce it; brake physics itself is untouched | The corner-ENTRY mistake roll (which picks `DEEP_ENTRY` / `LOCKED_BRAKES`) is gated on `events_enabled` (line 427). The `LOCKED_BRAKES` 0.4 turn/grip cut (lines 1035-1037) only applies while such a mistake is active, and none can start. There is no separate late-braking mechanic; `_step_body` braking (line 1104) is not gated. |
+| off-track slowdown | No | `RUNOFF_SPEED_FACTOR` (lines 1466-1467) and `RUNOFF_GRIP_FACTOR` (lines 1112-1114) are not gated on `events_enabled`. With events off a kart is unlikely to end up in runoff (no running-wide/spin mistakes can roll), but if it does, the slowdown still applies. |
+| corner overspeed risk | Yes | Both overspeed rolls gate on `events_enabled`: the corner-ENTRY roll (line 427) and the hold-to-boost roll (line 441). |
+| forced REJOIN | Yes | `_update_overtaking` returns immediately when events are off (lines 543-544). `REJOIN_LINE` is only entered from the overtaking brain (`PASS_COMMIT` leader lost / completed at lines 692 and 714, and `_reset_pass_to_line` at lines 765-766), so it never happens with events off. |
+
+Also disabled by the same flag: the whole overtaking brain (no FOLLOW,
+PASS_SETUP or PASS_COMMIT; `OvertakeCompleted` is only emitted from the brain
+at line 711, so no pass completes and pass pay never fires), and bump
+impulses, bump grip loss and chain spins (line 1186). Still active with
+events off: the positional bump separation itself (lines 1183-1185), the
+runoff factors above, and all cruise-lane / road-following logic.
+
+### F5 coverage - consequence for pass counts
+
+`pass_pay_playtest` printed `passes=0` in both windows. That is expected with
+events off: `OvertakeCompleted` (and therefore pass pay) is only emitted by
+the overtaking brain, which F5 turns off. So the events-off windows measure
+base per-lap income only and cannot give a pass-count baseline. Recorded
+plainly as a gap: the plan asks for "pass counts window A/C"; the harness
+prints its two windows as `phase=OFF` and `phase=ON` and both are recorded
+below (no other A/C definition exists in the repo), but any pass-count
+comparison (Session 3.1) needs events ON. The earlier events-on numbers in
+`Baselines/PassPayBaselines.md` (0-3 passes per 4-sim-minute window) remain
+the only pass-count figures for now.
+
+### diag_follow - events off, two runs
+
+Two consecutive headless runs on the same unchanged code, to show run-to-run
+variability (driver traits are rolled per run). Each window is 18 s of game
+time, 360 samples at 0.05 s. `events_enabled=false` in both runs; the same
+two circuits as before (Mugello, then generated seed 2 = 4242 + 2*104729).
+State 1 is CRUISE (`GameEnums.GuideState`).
+
+| Run | Circuit | n | mean_abs_alpha | gain_lat_vs_alpha | gain_lat_vs_look | gain_body_vs_bodyalpha | mean_abs_lat | mean_abs_body | mean_abs_target | mean_abs_look | mean_lat_err | mean_body_err_vs_bodyalpha | mean_target_err | states |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | Mugello | 360 | 8.0 | 0.86 | 0.86 | 0.59 | 7.5 | 7.6 | 8.0 | 8.0 | 1.1 | 5.5 | 0.4 | {1: 360} |
+| 2 | Mugello | 360 | 8.0 | 0.85 | 0.85 | 0.59 | 7.5 | 7.7 | 8.0 | 8.0 | 1.2 | 5.4 | 0.4 | {1: 360} |
+| 1 | generated seed 2 | 360 | 18.2 | 0.72 | 0.72 | 0.41 | 15.7 | 14.9 | 18.2 | 18.2 | 5.1 | 11.6 | 0.4 | {1: 360} |
+| 2 | generated seed 2 | 360 | 18.2 | 0.69 | 0.69 | 0.41 | 15.7 | 15.2 | 18.2 | 18.2 | 5.6 | 12.4 | 1.2 | {1: 360} |
+
+Verbatim aggregate lines:
+
+```
+FOLLOW mugello n=360 mean_abs_alpha=8.0 gain_lat_vs_alpha=0.86 gain_lat_vs_look=0.86 gain_body_vs_bodyalpha=0.59 mean_abs_lat=7.5 mean_abs_body=7.6 mean_abs_target=8.0 mean_abs_look=8.0 mean_lat_err=1.1 mean_body_err_vs_bodyalpha=5.5 mean_target_err=0.4 states={ 1: 360 }
+FOLLOW generated-seed2 n=360 mean_abs_alpha=18.2 gain_lat_vs_alpha=0.72 gain_lat_vs_look=0.72 gain_body_vs_bodyalpha=0.41 mean_abs_lat=15.7 mean_abs_body=14.9 mean_abs_target=18.2 mean_abs_look=18.2 mean_lat_err=5.1 mean_body_err_vs_bodyalpha=11.6 mean_target_err=0.4 states={ 1: 360 }
+FOLLOW mugello n=360 mean_abs_alpha=8.0 gain_lat_vs_alpha=0.85 gain_lat_vs_look=0.85 gain_body_vs_bodyalpha=0.59 mean_abs_lat=7.5 mean_abs_body=7.7 mean_abs_target=8.0 mean_abs_look=8.0 mean_lat_err=1.2 mean_body_err_vs_bodyalpha=5.4 mean_target_err=0.4 states={ 1: 360 }
+FOLLOW generated-seed2 n=360 mean_abs_alpha=18.2 gain_lat_vs_alpha=0.69 gain_lat_vs_look=0.69 gain_body_vs_bodyalpha=0.41 mean_abs_lat=15.7 mean_abs_body=15.2 mean_abs_target=18.2 mean_abs_look=18.2 mean_lat_err=5.6 mean_body_err_vs_bodyalpha=12.4 mean_target_err=1.2 states={ 1: 360 }
+```
+
+Run-to-run note: means are stable to ~0.1 px; gains move by 0.01-0.03
+(Mugello) and rise to a 0.03 gain / 0.5 px `mean_lat_err` spread on
+generated seed 2. Treat the two-run range as the baseline, not a single run.
+
+Mugello window headers (both runs): `spacing=9.9996 lap=3449.9 slices=345
+karts=1`; generated seed 2: `spacing=10.0147 lap=2043.0 slices=204 karts=1`.
+No lap completed inside the Mugello window in either run (the kart covered
+~2050 px of the 3449.9 px lap), so only the `start` FOLLOWLAP line exists
+for Mugello; generated seed 2 completed one lap in run 1 only.
+
+FOLLOWLAP lines (run 1):
+
+```
+FOLLOWLAP mugello start kart=0 lap=0 state=1 guide_distance=14 guide_v=8.0 lane=2 cruise_target_v=8.0 target_v=8.0 ahead_gap=-1.0 leader=-1 guide_speed=55
+FOLLOWLAP generated-seed2 start kart=0 lap=0 state=1 guide_distance=63 guide_v=18.2 lane=2 cruise_target_v=18.2 target_v=18.2 ahead_gap=-1.0 leader=-1 guide_speed=149
+FOLLOWLAP generated-seed2 lap kart=0 lap=1 state=1 guide_distance=3 guide_v=18.2 lane=2 cruise_target_v=18.2 target_v=18.2 ahead_gap=-1.0 leader=-1 guide_speed=125
+```
+
+FOLLOWLAP lines (run 2):
+
+```
+FOLLOWLAP mugello start kart=0 lap=0 state=1 guide_distance=14 guide_v=8.0 lane=2 cruise_target_v=8.0 target_v=8.0 ahead_gap=-1.0 leader=-1 guide_speed=55
+FOLLOWLAP generated-seed2 start kart=0 lap=0 state=1 guide_distance=61 guide_v=18.2 lane=2 cruise_target_v=18.2 target_v=18.2 ahead_gap=-1.0 leader=-1 guide_speed=147
+```
+
+Honest note on the trace: the diag_follow field is 1 kart on both circuits,
+so every `ahead_gap=-1.0 leader=-1` means "no kart ahead" and no follower
+or passing-chain line exists yet. Real gap numbers need more than one kart
+on track (not changed in this session). What the trace does show here: the
+resolved lane at the window starts is 2, `guide_v` and `target_v` sit on
+that lane's path value (8.0 px on Mugello, 18.2 px on generated seed 2), and
+`cruise_target_v` matches it.
+
+### pass_pay_playtest - events off, one run
+
+```
+PASSPAY configData_present=true
+PASSPAY events_enabled=false
+PASSPAY start time_scale=4.0
+PASSPAY phase=OFF sim_seconds=240.0 passes=0 paid=0 money_delta=30 income_per_min=7.5
+PASSPAY phase=ON sim_seconds=240.0 passes=0 paid=0 money_delta=31 income_per_min=7.75 paid_per_min=0.0 popup_rate_per_sec=0.0 popup_rate_per_sec_at_1x=0.0 base=31 bonus=0
+PASSPAY antifarm max_paid_per_kart_per_lap_observed=0
+PASSPAY ALL DONE
+```
+
+| Window | sim_seconds | passes | paid | money_delta | income_per_min |
+|---|---|---|---|---|---|
+| OFF (pass pay off) | 240.0 | 0 | 0 | 30 | 7.5 |
+| ON (pass pay on) | 240.0 | 0 | 0 | 31 | 7.75 |
+
+Both windows are base per-lap income only (`base=31 bonus=0` in the ON
+window) because no pass completes with events off (see the coverage table
+above). The money_delta difference 30 vs 31 is run-to-run noise, not pass
+pay: paid=0 in both and bonus=0.
+
+### smoke_test - generator path_violations
+
+```
+SMOKE generator valid=5/5 worst_curv=0.024 worst_path_v=18.2 path_violations=0
+```
+
+- **path_violations=0**, valid=5/5, worst_curv=0.024, worst_path_v=18.2.
+- Mugello boot: `SMOKE boot slices=345 lap=3449 karts=1 mugello_max_path_v=8.0`;
+  `SMOKE mugello_paths_beyond_paint=0 visual_half=18.0`.
+- `SMOKE ALL DONE`, no SCRIPT ERROR lines, no watchdog.
+
+### Q3 gate note and open items from this session
+
+- Q3 stays as resolved: keep the strict `ahead_gap > 3 x kart width` gate as
+  the default. This session's gap trace has one kart only (`ahead_gap=-1`
+  in every FOLLOWLAP line), so it contains no stalled-pass data; the gate
+  decision is left for Session 3.1, which must measure with events ON to see
+  passes at all.
+- Open item: pass counts under events off are 0/0 by construction; an
+  events-on pass-count measurement is still needed for Session 3.1's
+  before/after comparison.
+- Open item: the follower/passing FOLLOWLAP trace carries no real gap data
+  until diag_follow runs with more than one kart on track.
+- The diag_follow guide gain here (Mugello 0.86-0.85, seed 2 0.72-0.69)
+  and body gain (0.59, 0.41) are lower than the Session 3.6 addendum-1
+  central re-run numbers (guide 0.93 / 0.83, body 1.11 / 1.19, events on).
+  No cause is claimed - recorded as measured, with events off, for
+  Session 4.1 to compare against.
+
+## Final (post-pass) — Session 5.1 (2026-12-18)
+
+Recorded 2026-12-18 for execution-plan Session 5.1 (visual gate + baselines + TODO).
+No gameplay code was changed in this session. The four harnesses were re-run
+headless (one Godot process at a time) and all printed their `ALL DONE` lines;
+the headless editor scan was clean (only the usual 3 leaked ObjectDB / 2
+resources-at-exit warnings after the scan). Watchdog timers did not fire.
+
+How to reproduce (PowerShell, Godot is not on PATH; one process at a time):
+
+```powershell
+& "C:\Godot\Godot_v4.8-rc1_win64.exe" --headless --editor --quit
+& "C:\Godot\Godot_v4.8-rc1_win64.exe" --headless --path . res://Tests/diag_follow.tscn
+& "C:\Godot\Godot_v4.8-rc1_win64.exe" --headless --path . res://Tests/diag_spin.tscn
+& "C:\Godot\Godot_v4.8-rc1_win64.exe" --headless --path . res://Tests/pass_pay_playtest.tscn
+& "C:\Godot\Godot_v4.8-rc1_win64.exe" --headless --path . res://Tests/smoke_test.tscn
+```
+
+### Harness results
+
+- `diag_follow`: `FOLLOW ALL DONE` (Mugello then generated seed 2, 18 s each,
+  events off via F5). Mugello: `gain_lat_vs_alpha=0.84`,
+  `mean_lat_err=1.3`, `gain_body_vs_bodyalpha=0.3`. Generated seed 2:
+  `gain_lat_vs_alpha=0.72`, `mean_lat_err=5.1`,
+  `gain_body_vs_bodyalpha=0.28`. States `{1: 360}` on both circuits.
+- `diag_spin`: `SPIN ALL DONE` (Mugello then generated seed 2, 22 s each,
+  events off). Both circuits: `cum_abs_heading_rot_deg=0`,
+  `max_abs_slip_deg=0.0`, `high_slip_samples=0`, states `{1: 440}`.
+  Note: this harness does not dismiss the main menu, so the tree stays paused
+  and the sampled kart does not move; the zero-rotation result reflects that
+  paused state rather than a moving-car measurement. Reported as measured.
+- `pass_pay_playtest`: `PASSPAY ALL DONE` (events off via F5, 240 s per
+  window). `phase=OFF`: passes=0 paid=0 money_delta=30 income_per_min=7.5.
+  `phase=ON`: passes=0 paid=0 money_delta=30 income_per_min=7.5
+  paid_per_min=0.0 popup_rate_per_sec=0.0 base=30 bonus=0.
+  Pass counts are 0/0 by construction with events off (`OvertakeCompleted` is
+  only emitted by the overtaking brain, which F5 disables); see the
+  "Three-path cruise (current, pre-fix)" section for the coverage table.
+- `smoke_test`: `SMOKE ALL DONE`. Generator `valid=5/5 worst_curv=0.024
+  worst_path_v=18.2 path_violations=0`. Mugello boot
+  `slices=345 lap=3449 karts=1 mugello_max_path_v=8.3`;
+  `mugello_paths_beyond_paint=0`. No SCRIPT ERROR lines.
+
+### Recorded constants (from `Scripts/Track/RaceSimulator.gd`)
+
+| Constant | Value |
+|---|---|
+| `LATERAL_SPEED` | 200.0 |
+| `LANE_WIDTH_FACTOR` | 1.0 |
+| `LANE_MIN_SEPARATION_FACTOR` | 0.6 |
+| `FOLLOW_CAP_MIN_GAP` | 4.0 |
+| `FOLLOW_CAP_RATE` | 0.6 |
+| `PASS_COMMIT_PACE_MULTIPLIER` | 1.12 |
+
+### Summary numbers requested by Session 5.1
+
+| Item | Value |
+|---|---|
+| Guide gain (Mugello / generated seed 2) | 0.84 / 0.72 |
+| `mean_lat_err` (Mugello / generated seed 2) | 1.3 px / 5.1 px |
+| Body gain (Mugello / generated seed 2) | 0.3 / 0.28 |
+| Pass counts (OFF window / ON window) | 0 / 0 |
+| Smoke `path_violations` | 0 |
+| `LATERAL_SPEED` | 200.0 |
+
+### Visual gate
+
+The interactive visual checklist (Mugello + one F3 procedural circuit, F1 on,
+events off) is a user step and is not claimed here; Session 5.1 remains `[~]`
+until the user confirms it. No gameplay code changed in this session.
+

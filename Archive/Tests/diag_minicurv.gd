@@ -67,7 +67,7 @@ func _compare(label: String, slices: Array, spacing: float) -> void:
 	current_values.resize(slices.size())
 	for i in range(slices.size()):
 		centre_values[i] = 0.0
-		current_values[i] = (slices[i] as TrackSlice).racing_line_v
+		current_values[i] = slices[i].racing_line_v
 	var candidate: Array[float] = _minicurv_candidate(slices)
 	print("DIAG2 curve=", label, " slices=", slices.size())
 	_profile(label + ":centre", slices, centre_values)

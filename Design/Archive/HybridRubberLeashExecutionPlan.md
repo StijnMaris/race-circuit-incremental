@@ -1,6 +1,8 @@
+Superseded by the three-path cruise design (see `../ThreePathCruiseDesign.md`, decisions 2026-12-07): its continuous rubber-band racing line was replaced by 3 fixed cruise paths. Kept as the decision record for the road not taken; not live guidance.
+
 # Hybrid Rubber-Leash Build & Execution Plan
 
-This document breaks down the implementation of **[HybridRubberLeashDesign.md](../HybridRubberLeashDesign.md)** and **[GameVision.md](../GameVision.md)** into **15 bite-sized sessions** (each ~1–2 files, 15–30 minutes of work).
+This document breaks down the implementation of **[HybridRubberLeashDesign.md](HybridRubberLeashDesign.md)** and **[GameVision.md](../GameVision.md)** into **15 bite-sized sessions** (each ~1–2 files, 15–30 minutes of work).
 
 Any future agent session can pick up the next unchecked item, complete it, verify it with a headless Godot run, and check it off.
 

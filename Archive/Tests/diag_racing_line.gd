@@ -186,7 +186,7 @@ func _alpha_from_slices(slices: Array) -> Array[float]:
 	var alpha: Array[float] = []
 	alpha.resize(slices.size())
 	for i in range(slices.size()):
-		var slice: TrackSlice = slices[i]
+		var slice = slices[i]
 		alpha[i] = slice.racing_line_v
 	return alpha
 
@@ -249,9 +249,9 @@ func _measure(slices: Array, spacing: float, totals: Dictionary) -> void:
 	var worst_turn_centre_deg: float = 0.0
 	var worst_turn_u: float = 0.0
 	for i in range(count):
-		var s: TrackSlice = slices[i]
-		var next_s: TrackSlice = slices[(i + 1) % count]
-		var prev_s: TrackSlice = slices[(i - 1 + count) % count]
+		var s = slices[i]
+		var next_s = slices[(i + 1) % count]
+		var prev_s = slices[(i - 1 + count) % count]
 		var v: float = s.racing_line_v
 		var bound: float = s.usable_max_v if v >= 0.0 else -s.usable_min_v
 		var pinned: bool = bound > 0.0 and absf(v) >= 0.9 * bound
@@ -300,17 +300,17 @@ func _measure(slices: Array, spacing: float, totals: Dictionary) -> void:
 		totals["bend_line"] = float(totals.get("bend_line", 0.0)) + deg_to_rad(turn_line_deg) * deg_to_rad(turn_line_deg) / denom
 		totals["bend_centre"] = float(totals.get("bend_centre", 0.0)) + deg_to_rad(turn_centre_deg) * deg_to_rad(turn_centre_deg) / denom
 	# Runs (pinned / inside / outside / centre-on-curved).
-	_totals_add(totals, "max_pinned_run", _max_run(slices, func(s: TrackSlice) -> bool:
+	_totals_add(totals, "max_pinned_run", _max_run(slices, func(s) -> bool:
 		var b: float = s.usable_max_v if s.racing_line_v >= 0.0 else -s.usable_min_v
 		return b > 0.0 and absf(s.racing_line_v) >= 0.9 * b
 	))
-	_totals_add(totals, "max_inside_run", _max_run(slices, func(s: TrackSlice) -> bool:
+	_totals_add(totals, "max_inside_run", _max_run(slices, func(s) -> bool:
 		return absf(s.curvature) >= STRAIGHT_THRESHOLD and s.racing_line_v * signf(s.curvature) > 6.0
 	))
-	_totals_add(totals, "max_outside_run", _max_run(slices, func(s: TrackSlice) -> bool:
+	_totals_add(totals, "max_outside_run", _max_run(slices, func(s) -> bool:
 		return absf(s.curvature) >= STRAIGHT_THRESHOLD and s.racing_line_v * signf(s.curvature) < -6.0
 	))
-	_totals_add(totals, "max_centre_run", _max_run(slices, func(s: TrackSlice) -> bool:
+	_totals_add(totals, "max_centre_run", _max_run(slices, func(s) -> bool:
 		return absf(s.curvature) >= STRAIGHT_THRESHOLD and absf(s.racing_line_v) < 3.0
 	))
 	# Apex-relative sampling: local peaks of |curvature| in a +/-10 window.
@@ -331,7 +331,7 @@ func _measure(slices: Array, spacing: float, totals: Dictionary) -> void:
 		_totals_add(totals, "apex_peaks", 1)
 		var peak_sign: float = signf(peak.curvature)
 		for rel in APEX_REL_OFFSETS:
-			var rel_slice: TrackSlice = slices[(i + rel + count) % count]
+			var rel_slice = slices[(i + rel + count) % count]
 			var key: String = "apexrel_%d" % rel
 			totals[key] = float(totals.get(key, 0.0)) + rel_slice.racing_line_v * peak_sign
 			_totals_add(totals, "apexrel_n", 1)

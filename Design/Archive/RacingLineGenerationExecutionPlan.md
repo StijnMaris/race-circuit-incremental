@@ -1,7 +1,9 @@
+Superseded by the three-path cruise design (see `../ThreePathCruiseDesign.md`, decisions 2026-12-07): the continuous minimum-curvature line was replaced by 3 fixed cruise paths. Kept as the decision record for the road not taken; not live guidance.
+
 # Racing Line Generation (Minimum Curvature) Build & Execution Plan
 
 Breaks down [RacingLineGenerationDesign.md](RacingLineGenerationDesign.md) and
-[GameVision.md](GameVision.md) into **15 sessions** (each ~1–2 files), following
+[GameVision.md](../GameVision.md) into **15 sessions** (each ~1–2 files), following
 the S1–S4 outline in design Section 9. Any future session can pick up the next
 unchecked item whose dependencies are `[x]`, verify it, and check it off —
 only the orchestrator changes checkboxes.
