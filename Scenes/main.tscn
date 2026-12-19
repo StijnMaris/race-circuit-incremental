@@ -5,6 +5,9 @@
 [ext_resource type="PackedScene" uid="uid://ch07olbx5j8lu" path="res://Scenes/Economy.tscn" id="2_1bvp3"]
 [ext_resource type="PackedScene" uid="uid://btj0ajr42i0fd" path="res://Scenes/main_view_ui.tscn" id="3_h2yge"]
 [ext_resource type="PackedScene" uid="uid://kv7kkr7cn1gm" path="res://Scenes/UpgradesMenu.tscn" id="5_lquwl"]
+[ext_resource type="PackedScene" path="res://Scenes/SettingsMenu.tscn" id="7_settings"]
+[ext_resource type="Theme" path="res://Resources/UI/RaceTheme.tres" id="6_theme"]
+[ext_resource type="PackedScene" path="res://Scenes/MainMenu.tscn" id="8_mainmenu"]
 
 [sub_resource type="Animation" id="Animation_272bh"]
 resource_name = "Mine"
@@ -20,15 +23,17 @@ _data = {
 &"RESET": SubResource("Animation_5vw27")
 }
 
-[node name="Main" type="Control" unique_id=1479841335 node_paths=PackedStringArray("upgrades")]
+[node name="Main" type="Control" unique_id=1479841335 node_paths=PackedStringArray("upgrades", "settingsMenu")]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
+theme = ExtResource("6_theme")
 script = ExtResource("1_lquwl")
 upgrades = NodePath("UpgradesMenu")
+settingsMenu = NodePath("SettingsMenu")
 
 [node name="Economy" parent="." unique_id=35274439 instance=ExtResource("2_1bvp3")]
 
@@ -43,6 +48,13 @@ libraries/ = SubResource("AnimationLibrary_kek77")
 
 [node name="UpgradesMenu" parent="." unique_id=18762419 instance=ExtResource("5_lquwl")]
 visible = false
+layout_mode = 1
+
+[node name="SettingsMenu" parent="." instance=ExtResource("7_settings")]
+visible = false
+layout_mode = 1
+
+[node name="MainMenu" parent="." instance=ExtResource("8_mainmenu")]
 layout_mode = 1
 
 [connection signal="LapComplete" from="Track" to="." method="_on_path_2d_lap_complete"]

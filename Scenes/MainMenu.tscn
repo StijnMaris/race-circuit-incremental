@@ -1,0 +1,126 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://Scripts/MainMenu.gd" id="1_menu"]
+
+[node name="MainMenu" type="Control" node_paths=PackedStringArray("dimmer", "topKerb", "bottomKerb", "playButton", "settingsButton", "quitButton", "hintLabel")]
+process_mode = 3
+z_index = 20
+z_as_relative = false
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_menu")
+dimmer = NodePath("Dimmer")
+topKerb = NodePath("TopKerb")
+bottomKerb = NodePath("BottomKerb")
+playButton = NodePath("CenterVBox/MenuCard/CardVBox/PlayButton")
+settingsButton = NodePath("CenterVBox/MenuCard/CardVBox/SettingsButton")
+quitButton = NodePath("CenterVBox/MenuCard/CardVBox/QuitButton")
+hintLabel = NodePath("CenterVBox/HintLabel")
+
+[node name="Dimmer" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 0
+color = Color(0.101960786, 0.11372549, 0.13333334, 0.88)
+
+[node name="TopKerb" type="TextureRect" parent="."]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_bottom = 8.0
+grow_horizontal = 2
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 1
+
+[node name="BottomKerb" type="TextureRect" parent="."]
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -8.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 1
+
+[node name="CenterVBox" type="VBoxContainer" parent="."]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -180.0
+offset_top = -200.0
+offset_right = 180.0
+offset_bottom = 200.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/separation = 14
+alignment = 1
+
+[node name="TitleLabel" type="Label" parent="CenterVBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"HeadingLabel"
+theme_override_colors/font_outline_color = Color(0.07, 0.07, 0.08, 1)
+theme_override_colors/font_shadow_color = Color(0.84, 0.16, 0.16, 1)
+theme_override_constants/outline_size = 10
+theme_override_constants/shadow_offset_x = 4
+theme_override_constants/shadow_offset_y = 4
+theme_override_font_sizes/font_size = 56
+text = "RACE CIRCUIT"
+horizontal_alignment = 1
+
+[node name="SubtitleLabel" type="Label" parent="CenterVBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"HeadingLabel"
+theme_override_colors/font_color = Color(0.95, 0.79000002, 0.30000001, 1)
+theme_override_colors/font_outline_color = Color(0.07, 0.07, 0.08, 1)
+theme_override_constants/outline_size = 3
+theme_override_font_sizes/font_size = 20
+text = "INCREMENTAL"
+horizontal_alignment = 1
+
+[node name="MenuCard" type="PanelContainer" parent="CenterVBox"]
+layout_mode = 2
+
+[node name="CardVBox" type="VBoxContainer" parent="CenterVBox/MenuCard"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="PlayButton" type="Button" parent="CenterVBox/MenuCard/CardVBox"]
+custom_minimum_size = Vector2(0, 50)
+layout_mode = 2
+theme_type_variation = &"PrimaryButton"
+text = "Play"
+
+[node name="SettingsButton" type="Button" parent="CenterVBox/MenuCard/CardVBox"]
+custom_minimum_size = Vector2(0, 50)
+layout_mode = 2
+text = "Settings"
+
+[node name="QuitButton" type="Button" parent="CenterVBox/MenuCard/CardVBox"]
+custom_minimum_size = Vector2(0, 50)
+layout_mode = 2
+text = "Quit"
+
+[node name="HintLabel" type="Label" parent="CenterVBox"]
+visible = false
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"SecondaryLabel"
+text = "Esc to return"
+horizontal_alignment = 1

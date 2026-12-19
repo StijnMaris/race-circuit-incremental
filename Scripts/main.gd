@@ -1,6 +1,7 @@
 extends Control
 
 @export var upgrades: Control
+@export var settingsMenu: Control
 
 var laps: int = 0
 
@@ -9,6 +10,7 @@ const CheatMoneyKey: Key = KEY_F4
 
 func _ready() -> void:
 	GameEvents.UpgradesMenuButtonPressed.connect(OnMainViewUIUpgradesButtonPressed)
+	GameEvents.SettingsMenuButtonPressed.connect(OnMainViewUISettingsButtonPressed)
 	#update_text()
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -30,3 +32,7 @@ func _on_path_2d_lap_complete(laps_just_completed: int) -> void:
 
 func OnMainViewUIUpgradesButtonPressed() -> void:
 	upgrades.visible = true;
+
+func OnMainViewUISettingsButtonPressed() -> void:
+	if settingsMenu != null:
+		settingsMenu.visible = true

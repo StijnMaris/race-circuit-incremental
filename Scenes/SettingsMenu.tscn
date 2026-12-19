@@ -1,0 +1,209 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://Scripts/SettingsMenu.gd" id="1_settings"]
+
+[node name="SettingsMenu" type="Control" node_paths=PackedStringArray("display_mode_option", "window_size_option", "vsync_check", "master_slider", "master_value_label", "music_slider", "music_value_label", "sfx_slider", "sfx_value_label", "reset_button", "close_button")]
+z_index = 10
+z_as_relative = false
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_settings")
+display_mode_option = NodePath("Panel/Content/Form/DisplayModeOption")
+window_size_option = NodePath("Panel/Content/Form/WindowSizeOption")
+vsync_check = NodePath("Panel/Content/Form/VsyncCheck")
+master_slider = NodePath("Panel/Content/Form/MasterSlider")
+master_value_label = NodePath("Panel/Content/Form/MasterValueLabel")
+music_slider = NodePath("Panel/Content/Form/MusicSlider")
+music_value_label = NodePath("Panel/Content/Form/MusicValueLabel")
+sfx_slider = NodePath("Panel/Content/Form/SfxSlider")
+sfx_value_label = NodePath("Panel/Content/Form/SfxValueLabel")
+reset_button = NodePath("Panel/Content/ButtonRow/ResetButton")
+close_button = NodePath("Panel/Content/ButtonRow/CloseButton")
+
+[node name="Backdrop" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 0
+color = Color(0.101960786, 0.11372549, 0.13333334, 0.88)
+
+[node name="Panel" type="PanelContainer" parent="."]
+custom_minimum_size = Vector2(520, 480)
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -260.0
+offset_top = -240.0
+offset_right = 260.0
+offset_bottom = 240.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Content" type="VBoxContainer" parent="Panel"]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="TitlePlate" type="Panel" parent="Panel/Content"]
+custom_minimum_size = Vector2(0, 56)
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"TitlePlate"
+
+[node name="TitleLabel" type="Label" parent="Panel/Content/TitlePlate"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 16.0
+offset_right = -16.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_type_variation = &"HeadingLabel"
+text = "Settings"
+vertical_alignment = 1
+
+[node name="Form" type="GridContainer" parent="Panel/Content"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/h_separation = 14
+theme_override_constants/v_separation = 12
+columns = 3
+
+[node name="DisplayModeLabel" type="Label" parent="Panel/Content/Form"]
+layout_mode = 2
+mouse_filter = 2
+text = "Display mode"
+
+[node name="DisplayModeOption" type="OptionButton" parent="Panel/Content/Form"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="DisplayModeSpacer" type="Control" parent="Panel/Content/Form"]
+custom_minimum_size = Vector2(64, 0)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="WindowSizeLabel" type="Label" parent="Panel/Content/Form"]
+layout_mode = 2
+mouse_filter = 2
+text = "Window size"
+
+[node name="WindowSizeOption" type="OptionButton" parent="Panel/Content/Form"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="WindowSizeSpacer" type="Control" parent="Panel/Content/Form"]
+custom_minimum_size = Vector2(64, 0)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="VsyncLabel" type="Label" parent="Panel/Content/Form"]
+layout_mode = 2
+mouse_filter = 2
+text = "VSync"
+
+[node name="VsyncCheck" type="CheckBox" parent="Panel/Content/Form"]
+layout_mode = 2
+size_flags_horizontal = 0
+button_pressed = true
+
+[node name="VsyncSpacer" type="Control" parent="Panel/Content/Form"]
+custom_minimum_size = Vector2(64, 0)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="MasterVolumeLabel" type="Label" parent="Panel/Content/Form"]
+layout_mode = 2
+mouse_filter = 2
+text = "Master volume"
+
+[node name="MasterSlider" type="HSlider" parent="Panel/Content/Form"]
+custom_minimum_size = Vector2(0, 24)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+max_value = 100.0
+step = 1.0
+value = 100.0
+
+[node name="MasterValueLabel" type="Label" parent="Panel/Content/Form"]
+custom_minimum_size = Vector2(64, 0)
+layout_mode = 2
+mouse_filter = 2
+text = "100%"
+horizontal_alignment = 2
+
+[node name="MusicVolumeLabel" type="Label" parent="Panel/Content/Form"]
+layout_mode = 2
+mouse_filter = 2
+text = "Music volume"
+
+[node name="MusicSlider" type="HSlider" parent="Panel/Content/Form"]
+custom_minimum_size = Vector2(0, 24)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+max_value = 100.0
+step = 1.0
+value = 100.0
+
+[node name="MusicValueLabel" type="Label" parent="Panel/Content/Form"]
+custom_minimum_size = Vector2(64, 0)
+layout_mode = 2
+mouse_filter = 2
+text = "100%"
+horizontal_alignment = 2
+
+[node name="SfxVolumeLabel" type="Label" parent="Panel/Content/Form"]
+layout_mode = 2
+mouse_filter = 2
+text = "SFX volume"
+
+[node name="SfxSlider" type="HSlider" parent="Panel/Content/Form"]
+custom_minimum_size = Vector2(0, 24)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+max_value = 100.0
+step = 1.0
+value = 100.0
+
+[node name="SfxValueLabel" type="Label" parent="Panel/Content/Form"]
+custom_minimum_size = Vector2(64, 0)
+layout_mode = 2
+mouse_filter = 2
+text = "100%"
+horizontal_alignment = 2
+
+[node name="Spacer" type="Control" parent="Panel/Content"]
+layout_mode = 2
+size_flags_vertical = 3
+mouse_filter = 2
+
+[node name="ButtonRow" type="HBoxContainer" parent="Panel/Content"]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="ResetButton" type="Button" parent="Panel/Content/ButtonRow"]
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Reset defaults"
+
+[node name="CloseButton" type="Button" parent="Panel/Content/ButtonRow"]
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"PrimaryButton"
+text = "Close"

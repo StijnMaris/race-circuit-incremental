@@ -1,11 +1,13 @@
 [gd_scene format=3 uid="uid://btj0ajr42i0fd"]
 
 [ext_resource type="Script" uid="uid://cdpkpwlygvmmh" path="res://Scripts/MainViewUi.gd" id="1_h2o1d"]
-[ext_resource type="Texture2D" uid="uid://bum272ypofepd" path="res://Content/Temp/mugello pixel.png" id="2_junxb"]
 [ext_resource type="Texture2D" uid="uid://dd8xkbohcmn7k" path="res://Content/Temp/mugello pit pixel.png" id="3_qvblb"]
 [ext_resource type="Texture2D" uid="uid://dochexxrhvsgb" path="res://Content/Temp/mugello pit upgrades pixel.png" id="4_qm1vg"]
+[ext_resource type="FontFile" uid="uid://cmv3yxhhac4mx" path="res://Resources/UI/fonts/Silkscreen-Bold.ttf" id="5_bold"]
 
-[node name="MainViewUI" type="Control" unique_id=404038304 node_paths=PackedStringArray("moneyLabel")]
+[node name="MainViewUI" type="Control" unique_id=404038304 node_paths=PackedStringArray("moneyLabel", "lapsLabel", "incomeLabel", "carsLabel", "boostBar", "boostValueLabel")]
+z_index = 10
+z_as_relative = false
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -14,22 +16,116 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 script = ExtResource("1_h2o1d")
-moneyLabel = NodePath("MoneyLabel")
+moneyLabel = NodePath("TopLeftPanel/StatsVBox/MoneyLabel")
+lapsLabel = NodePath("TopLeftPanel/StatsVBox/StatsRow1/LapsLabel")
+incomeLabel = NodePath("TopLeftPanel/StatsVBox/StatsRow1/IncomeLabel")
+carsLabel = NodePath("TopLeftPanel/StatsVBox/StatsRow2/CarsLabel")
+boostBar = NodePath("TopLeftPanel/StatsVBox/BoostBar")
+boostValueLabel = NodePath("TopLeftPanel/StatsVBox/StatsRow2/BoostValueLabel")
 
-[node name="TextureRect" type="TextureRect" parent="." unique_id=2129594847]
+[node name="TopLeftPanel" type="PanelContainer" parent="."]
+layout_mode = 0
+offset_left = 16.0
+offset_top = 16.0
+offset_right = 376.0
+offset_bottom = 176.0
+mouse_filter = 2
+
+[node name="StatsVBox" type="VBoxContainer" parent="TopLeftPanel"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 8
+
+[node name="MoneyLabel" type="Label" parent="TopLeftPanel/StatsVBox" unique_id=1200040608]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.95, 0.79000002, 0.30000001, 1)
+theme_override_colors/font_outline_color = Color(0.07, 0.07, 0.08, 1)
+theme_override_constants/outline_size = 4
+theme_override_fonts/font = ExtResource("5_bold")
+theme_override_font_sizes/font_size = 22
+text = "Earnings: $0"
+
+[node name="StatsRow1" type="HBoxContainer" parent="TopLeftPanel/StatsVBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 24
+
+[node name="LapsLabel" type="Label" parent="TopLeftPanel/StatsVBox/StatsRow1"]
+layout_mode = 2
+mouse_filter = 2
+text = "Laps: 0"
+
+[node name="IncomeLabel" type="Label" parent="TopLeftPanel/StatsVBox/StatsRow1"]
+layout_mode = 2
+mouse_filter = 2
+text = "Per lap: $1"
+
+[node name="StatsRow2" type="HBoxContainer" parent="TopLeftPanel/StatsVBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 24
+
+[node name="CarsLabel" type="Label" parent="TopLeftPanel/StatsVBox/StatsRow2"]
+layout_mode = 2
+mouse_filter = 2
+text = "Karts: 1"
+
+[node name="BoostValueLabel" type="Label" parent="TopLeftPanel/StatsVBox/StatsRow2"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+theme_type_variation = &"SecondaryLabel"
+text = "Field boost x1.00"
+horizontal_alignment = 2
+
+[node name="BoostBar" type="ProgressBar" parent="TopLeftPanel/StatsVBox"]
+custom_minimum_size = Vector2(0, 8)
+layout_mode = 2
+mouse_filter = 2
+max_value = 100.0
+show_percentage = false
+
+[node name="HintPanel" type="PanelContainer" parent="."]
+layout_mode = 1
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 16.0
+offset_top = -88.0
+offset_right = 560.0
+offset_bottom = -16.0
+grow_vertical = 0
+mouse_filter = 2
+
+[node name="HintLabel" type="Label" parent="HintPanel"]
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"SecondaryLabel"
+text = "Hold to boost the field
+Click the garage to buy karts and parts"
+vertical_alignment = 1
+
+[node name="DevPanel" type="PanelContainer" parent="."]
 visible = false
-layout_mode = 0
-offset_right = 1920.0
-offset_bottom = 1080.0
-texture = ExtResource("2_junxb")
-expand_mode = 1
+layout_mode = 1
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 16.0
+offset_top = -162.0
+offset_right = 560.0
+offset_bottom = -96.0
+grow_vertical = 0
+mouse_filter = 2
 
-[node name="MoneyLabel" type="Label" parent="." unique_id=1200040608]
-layout_mode = 0
-offset_right = 66.6667
-offset_bottom = 38.3333
-theme_override_font_sizes/font_size = 27
-text = "Money: "
+[node name="DevLabel" type="Label" parent="DevPanel"]
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"SecondaryLabel"
+text = "F1 debug - F2 speed - F3 new track
+F4 +$1000 cheat - F5 mistakes - F6 overtaking"
+vertical_alignment = 1
 
 [node name="UpgradesButton" type="TextureButton" parent="." unique_id=1900483598]
 layout_mode = 0
@@ -43,4 +139,17 @@ texture_hover = ExtResource("4_qm1vg")
 ignore_texture_size = true
 stretch_mode = 0
 
+[node name="SettingsButton" type="Button" parent="."]
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -144.0
+offset_top = 16.0
+offset_right = -16.0
+offset_bottom = 60.0
+grow_horizontal = 0
+text = "Settings"
+
 [connection signal="pressed" from="UpgradesButton" to="." method="OnUpgradesButtonPressed"]
+[connection signal="pressed" from="SettingsButton" to="." method="OnSettingsButtonPressed"]
