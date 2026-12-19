@@ -21,6 +21,18 @@ func _key(code: Key) -> InputEventKey:
 	key_event.pressed = true
 	return key_event
 
+# Esc goes through the real input pipeline so MainMenu/UpgradesMenu _input
+# handlers run, then two frames pass for queued synthetic input to propagate
+# through all _input handlers and their visibility/pause side effects settle
+# before assertions print.
+func _dispatch_cancel() -> void:
+	var cancel_event := InputEventAction.new()
+	cancel_event.action = &"ui_cancel"
+	cancel_event.pressed = true
+	Input.parse_input_event(cancel_event)
+	await get_tree().process_frame
+	await get_tree().process_frame
+
 func _ready() -> void:
 	get_tree().create_timer(120.0).timeout.connect(func() -> void:
 		print("SMOKE WATCHDOG TIMEOUT")
@@ -32,21 +44,72 @@ func _run() -> void:
 	# Generator: 5 seeds must all validate, no curvature spikes.
 	var valid_count: int = 0
 	var worst_curv: float = 0.0
-	var worst_racing_v: float = 0.0
+	var worst_path_v: float = 0.0
+	var path_violations: int = 0
 	for seed_index in range(5):
 		var generated_circuit: Dictionary = CircuitGenerator.generate_circuit(4242 + seed_index * 104729)
 		var built: Dictionary = CircuitBuilder.build_from_curve(generated_circuit["curve"], 10.0, generated_circuit["width_left"], generated_circuit["width_right"], Transform2D.IDENTITY)
 		for slice in built["slices"]:
-			worst_curv = maxf(worst_curv, absf((slice as TrackSlice).curvature))
-			worst_racing_v = maxf(worst_racing_v, absf((slice as TrackSlice).racing_line_v))
+			var track_slice: TrackSlice = slice as TrackSlice
+			worst_curv = maxf(worst_curv, absf(track_slice.curvature))
+			var bound_min: float = maxf(track_slice.usable_min_v, -(track_slice.width_left - 6.0))
+			var bound_max: float = minf(track_slice.usable_max_v, track_slice.width_right - 6.0)
+			# Same non-degenerate test as the CircuitBuilder._compute_paths fallback.
+			var has_edge_margin_bounds: bool = bound_min < 0.0 and bound_max > 0.0
+			for path_index in range(3):
+				var path_v: float = track_slice.get_path_v(path_index)
+				worst_path_v = maxf(worst_path_v, absf(path_v))
+				if path_v < track_slice.usable_min_v or path_v > track_slice.usable_max_v or (has_edge_margin_bounds and (path_v < bound_min or path_v > bound_max)):
+					path_violations += 1
 		if bool(generated_circuit.get("valid", false)):
 			valid_count += 1
-	print("SMOKE generator valid=", valid_count, "/5 worst_curv=", snappedf(worst_curv, 0.004), " worst_racing_v=", snappedf(worst_racing_v, 0.1))
+	print("SMOKE generator valid=", valid_count, "/5 worst_curv=", snappedf(worst_curv, 0.004), " worst_path_v=", snappedf(worst_path_v, 0.1), " path_violations=", path_violations)
 
 	# Boot the real game.
 	var main_scene: PackedScene = load("res://Scenes/main.tscn") as PackedScene
 	var main: Node = main_scene.instantiate()
 	add_child(main)
+	# Main menu boots on top and pauses the tree; dismiss it before the waits.
+	var main_menu: Node = main.get_node_or_null("MainMenu")
+	print("SMOKE main_menu boot visible=", main_menu.visible if main_menu != null else "null", " paused=", get_tree().paused)
+	if main_menu != null:
+		main_menu.call("StartGame")
+	print("SMOKE main_menu closed visible=", main_menu.visible if main_menu != null else "null", " paused=", get_tree().paused)
+	# Esc layering: the garage opens the way the game opens it (the HUD button
+	# emits UpgradesMenuButtonPressed, main.gd shows the garage). Opening the
+	# garage does not pause the tree; Esc closes only the garage (MainMenu
+	# ignores it while an overlay is visible), the next Esc opens the pause
+	# menu, the third resumes - leaving the rest of the run unpaused.
+	var garage: Node = main.get_node_or_null("UpgradesMenu")
+	GameEvents.UpgradesMenuButtonPressed.emit()
+	print("SMOKE esc_garage_opened garage_visible=", garage.visible if garage != null else "null", " paused=", get_tree().paused)
+	await _dispatch_cancel()
+	print("SMOKE esc_garage menu_visible=", main_menu.visible if main_menu != null else "null", " garage_visible=", garage.visible if garage != null else "null", " paused=", get_tree().paused)
+	await _dispatch_cancel()
+	print("SMOKE esc_open menu_visible=", main_menu.visible if main_menu != null else "null", " paused=", get_tree().paused)
+	await _dispatch_cancel()
+	print("SMOKE esc_resume menu_visible=", main_menu.visible if main_menu != null else "null", " paused=", get_tree().paused)
+	# Settings opened from the paused menu: MainMenu pauses the tree, so it must
+	# force SettingsMenu to PROCESS_MODE_ALWAYS (3) while the panel is open and
+	# restore the saved mode (INHERIT = 0 for this scene) on close. Signals skip
+	# process_mode input gating, so this proves wiring/visibility/enum, not real
+	# mouse clicks while paused.
+	await _dispatch_cancel()
+	var settings_menu: Control = main.get_node_or_null("SettingsMenu") as Control
+	# Read the button off MainMenu's own exported reference instead of a fixed
+	# node path, so re-laying out the menu scene cannot silently break this step.
+	var settings_button: Node = main_menu.get("settingsButton") as Node if main_menu != null else null
+	if settings_button != null:
+		settings_button.emit_signal("pressed")
+	await get_tree().process_frame
+	print("SMOKE settings_open main_visible=", main_menu.visible if main_menu != null else "null", " settings_visible=", settings_menu.visible if settings_menu != null else "null", " paused=", get_tree().paused, " settings_process_mode=", int(settings_menu.process_mode) if settings_menu != null else "null")
+	# The panel's own close button just calls hide(); same effect from here.
+	if settings_menu != null:
+		settings_menu.hide()
+	await get_tree().process_frame
+	print("SMOKE settings_closed main_visible=", main_menu.visible if main_menu != null else "null", " settings_visible=", settings_menu.visible if settings_menu != null else "null", " paused=", get_tree().paused, " settings_process_mode=", int(settings_menu.process_mode) if settings_menu != null else "null")
+	await _dispatch_cancel()
+	print("SMOKE settings_resume main_visible=", main_menu.visible if main_menu != null else "null", " paused=", get_tree().paused)
 	await get_tree().create_timer(0.5).timeout
 	var track: Node = _find_by_script(main, "Track.gd")
 	var main_node: Node = _find_by_script(main, "main.gd")
@@ -54,10 +117,21 @@ func _run() -> void:
 	var simulator: Node = track.get("simulator")
 	var slices: Array = simulator.get("slices")
 	var karts: Array = simulator.get("karts")
-	var mugello_max_v: float = 0.0
+	var mugello_max_path_v: float = 0.0
 	for slice in slices:
-		mugello_max_v = maxf(mugello_max_v, absf((slice as TrackSlice).racing_line_v))
-	print("SMOKE boot slices=", slices.size(), " lap=", int(simulator.get("lap_length")), " karts=", karts.size(), " mugello_max_v=", snappedf(mugello_max_v, 0.1))
+		for path_index in range(3):
+			mugello_max_path_v = maxf(mugello_max_path_v, absf((slice as TrackSlice).get_path_v(path_index)))
+	print("SMOKE boot slices=", slices.size(), " lap=", int(simulator.get("lap_length")), " karts=", karts.size(), " mugello_max_path_v=", snappedf(mugello_max_path_v, 0.1))
+	# Authored lanes must stay inside the painted edge (the debug
+	# drawer's visual_half_width), inset by half the biggest car:
+	# Mugello boots first, so visual_half_width is Mugello's here.
+	var mugello_visual_half: float = float((track.get("debug_drawer") as Node).get("visual_half_width"))
+	var mugello_paths_beyond_paint: int = 0
+	for slice in slices:
+		var track_slice: TrackSlice = slice as TrackSlice
+		if absf(track_slice.get_path_v(0)) > mugello_visual_half or absf(track_slice.get_path_v(2)) > mugello_visual_half:
+			mugello_paths_beyond_paint += 1
+	print("SMOKE mugello_paths_beyond_paint=", mugello_paths_beyond_paint, " visual_half=", snappedf(mugello_visual_half, 0.1))
 
 	# Kart actually drives.
 	var kart0: Node2D = karts[0]
@@ -95,6 +169,37 @@ func _run() -> void:
 		menu.set("visible", false)
 	await get_tree().create_timer(1.6).timeout
 	print("SMOKE pit_spawn_after_menu_close karts=", (simulator.get("karts") as Array).size())
+
+	# Catalogue: a class-targeted purchase adds exactly one kart of that
+	# class, and class pace upgrades land only on karts of that class.
+	var sport_count_before: int = 0
+	for kart_entry in (simulator.get("karts") as Array):
+		var entry_class: VehicleClassData = (kart_entry as Node2D).get("vehicle_class") as VehicleClassData
+		if entry_class != null and entry_class.class_id == &"SportKart":
+			sport_count_before += 1
+	GameEvents.IncreaseCarAmountForClass.emit(1, &"SportKart")
+	await get_tree().create_timer(1.6).timeout
+	var sport_count_after: int = 0
+	var pace_sport_kart: Node2D = null
+	var pace_rental_kart: Node2D = null
+	for kart_entry in (simulator.get("karts") as Array):
+		var pace_class: VehicleClassData = (kart_entry as Node2D).get("vehicle_class") as VehicleClassData
+		if pace_class == null:
+			continue
+		if pace_class.class_id == &"SportKart":
+			sport_count_after += 1
+			if pace_sport_kart == null:
+				pace_sport_kart = kart_entry as Node2D
+		elif pace_class.class_id == &"RentalKart" and pace_rental_kart == null:
+			pace_rental_kart = kart_entry as Node2D
+	print("SMOKE catalogue sport_spawn_delta=", sport_count_after - sport_count_before)
+	# Signals are synchronous, so the kart multipliers are set by the time
+	# the print runs; no extra wait needed.
+	GameEvents.IncreaseClassSpeedMultiplier.emit(0.10, &"SportKart")
+	GameEvents.IncreaseClassAccelerationMultiplier.emit(0.10, &"SportKart")
+	GameEvents.IncreaseClassBrakingMultiplier.emit(0.10, &"SportKart")
+	GameEvents.IncreaseClassGripMultiplier.emit(0.10, &"SportKart")
+	print("SMOKE catalogue pace sport_speed_mult=", snappedf(float(pace_sport_kart.get("speed_multiplier")), 0.01) if pace_sport_kart != null else "null", " sport_accel_mult=", snappedf(float(pace_sport_kart.get("acceleration_multiplier")), 0.01) if pace_sport_kart != null else "null", " rental_speed_mult=", snappedf(float(pace_rental_kart.get("speed_multiplier")), 0.01) if pace_rental_kart != null else "null")
 
 	# F3 procedural switch; karts keep moving on the new layout.
 	var lap_before: float = float(simulator.get("lap_length"))

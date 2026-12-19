@@ -1,0 +1,19 @@
+[remap]
+
+importer="csv_translation"
+type="Translation"
+uid="uid://dmjrqbr0c0bko"
+
+[deps]
+
+files=["res://Tests/mugello_curve.id.translation", "res://Tests/mugello_curve.id.translation", "res://Tests/mugello_curve.x.translation", "res://Tests/mugello_curve.y.translation", "res://Tests/mugello_curve.out.translation", "res://Tests/mugello_curve.out.translation"]
+
+source_file="res://Tests/mugello_curve.csv"
+dest_files=["res://Tests/mugello_curve.id.translation", "res://Tests/mugello_curve.id.translation", "res://Tests/mugello_curve.x.translation", "res://Tests/mugello_curve.y.translation", "res://Tests/mugello_curve.out.translation", "res://Tests/mugello_curve.out.translation"]
+
+[params]
+
+compress=1
+delimiter=0
+unescape_keys=false
+unescape_translations=true

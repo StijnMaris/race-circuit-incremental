@@ -4,4 +4,6 @@
 
 [resource]
 script = ExtResource("1_n8co0")
+pass_bonus_amount = 2
+max_paid_passes_per_kart_per_lap = 1
 metadata/_custom_type_script = "uid://ca0md3st2wf28"

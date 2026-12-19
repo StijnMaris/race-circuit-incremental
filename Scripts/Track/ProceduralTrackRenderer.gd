@@ -8,9 +8,22 @@ class_name ProceduralTrackRenderer extends Node2D
 # z_index 0 with z_as_relative false keeps this under the karts
 # (z_index 2) and under the debug drawer (z_index 100).
 
+const MAX_SKID_SEGMENTS: int = 256
+const SKID_SCAR_MAX_AGE: float = 30.0
+const SKID_REDRAW_INTERVAL: float = 0.25
+const SKID_SCAR_COLOR: Color = Color(0.12, 0.12, 0.14, 0.7)
+const SKID_SCAR_WIDTH: float = 2.0
+
 var slices: Array[TrackSlice] = []
 var pit_lane_offset: float = 54.0
 var pit_merge_distance: float = 180.0
+# Skid scars (Art Style Session 2.4): ring buffer of
+# {from: Vector2, to: Vector2, age: float}, oldest first. Karts push
+# segments through add_skid_segment(); scars fade out and are removed
+# after SKID_SCAR_MAX_AGE seconds, and the buffer never holds more than
+# MAX_SKID_SEGMENTS entries (when full, the oldest one is dropped).
+var skid_segments: Array = []
+var _skid_redraw_elapsed: float = 0.0
 
 
 func _ready() -> void:
@@ -25,12 +38,45 @@ func set_circuit_data(new_slices: Array[TrackSlice], new_pit_lane_offset: float,
 			slices.append(slice)
 	pit_lane_offset = new_pit_lane_offset
 	pit_merge_distance = new_pit_merge_distance
+	# Scars belong to the old circuit's world coordinates, so start fresh.
+	skid_segments.clear()
 	queue_redraw()
 
 
 func clear_circuit() -> void:
 	slices.clear()
+	skid_segments.clear()
 	queue_redraw()
+
+
+## Adds one skid scar segment to the ring buffer. Called by karts while
+## they are sliding, off-track or recovering from a mistake. When the
+## buffer is full the oldest segment is dropped, and a redraw is queued
+## right away so the new scar shows up on the next frame.
+func add_skid_segment(from: Vector2, to: Vector2) -> void:
+	skid_segments.append({"from": from, "to": to, "age": 0.0})
+	while skid_segments.size() > MAX_SKID_SEGMENTS:
+		skid_segments.pop_front()
+	queue_redraw()
+
+
+func _process(delta: float) -> void:
+	# The track itself is static, so this is the only thing that asks for
+	# redraws while scars age. Age every frame, but redraw at most every
+	# SKID_REDRAW_INTERVAL seconds to keep the cost low.
+	if skid_segments.is_empty():
+		_skid_redraw_elapsed = 0.0
+		return
+	for segment in skid_segments:
+		segment["age"] = float(segment["age"]) + delta
+	# Segments are appended with the same starting age and age at the same
+	# rate, so the oldest one is always at the front.
+	while not skid_segments.is_empty() and float(skid_segments[0]["age"]) > SKID_SCAR_MAX_AGE:
+		skid_segments.pop_front()
+	_skid_redraw_elapsed += delta
+	if skid_segments.is_empty() or _skid_redraw_elapsed >= SKID_REDRAW_INTERVAL:
+		_skid_redraw_elapsed = 0.0
+		queue_redraw()
 
 
 func _draw() -> void:
@@ -55,8 +101,11 @@ func _draw() -> void:
 		var runoff_from_pos: Vector2 = runoff_from.center_pos + runoff_from.normal * ((runoff_from.width_right - runoff_from.width_left) * 0.5)
 		var runoff_to_pos: Vector2 = runoff_to.center_pos + runoff_to.normal * ((runoff_to.width_right - runoff_to.width_left) * 0.5)
 		var runoff_color: Color = Color(0.35, 0.32, 0.22)
-		draw_line(runoff_from_pos, runoff_to_pos, runoff_color, runoff_from.width_left + runoff_from.width_right + 40.0)
-		draw_circle(runoff_from_pos, (runoff_from.width_left + runoff_from.width_right + 40.0) * 0.5, runoff_color)
+		# Snap the ribbon width to the 2 px unit so the stroke edges land on
+		# pixel pairs; the circle radius is derived from the snapped width.
+		var runoff_width: float = snappedf(runoff_from.width_left + runoff_from.width_right, 2.0) + 40.0
+		draw_line(runoff_from_pos, runoff_to_pos, runoff_color, runoff_width)
+		draw_circle(runoff_from_pos, runoff_width * 0.5, runoff_color)
 
 	# 2. Asphalt ribbon, same thick-line technique.
 	for slice_index in range(slices.size()):
@@ -66,15 +115,25 @@ func _draw() -> void:
 			continue
 		var asphalt_from_pos: Vector2 = asphalt_from.center_pos + asphalt_from.normal * ((asphalt_from.width_right - asphalt_from.width_left) * 0.5)
 		var asphalt_to_pos: Vector2 = asphalt_to.center_pos + asphalt_to.normal * ((asphalt_to.width_right - asphalt_to.width_left) * 0.5)
-		var asphalt_color: Color = Color(0.23, 0.23, 0.25)
-		draw_line(asphalt_from_pos, asphalt_to_pos, asphalt_color, asphalt_from.width_left + asphalt_from.width_right)
-		draw_circle(asphalt_from_pos, (asphalt_from.width_left + asphalt_from.width_right) * 0.5, asphalt_color)
+		var asphalt_color: Color = Color(0.22, 0.22, 0.24)
+		# Snap the ribbon width to the 2 px unit; the circle radius is derived
+		# from the snapped width.
+		var asphalt_width: float = snappedf(asphalt_from.width_left + asphalt_from.width_right, 2.0)
+		draw_line(asphalt_from_pos, asphalt_to_pos, asphalt_color, asphalt_width)
+		draw_circle(asphalt_from_pos, asphalt_width * 0.5, asphalt_color)
+
+	# 2b. Skid scars on top of the asphalt (under kerbs, pit strip and
+	# start/finish checker). Each scar is one short dark line, oldest first.
+	for skid_segment in skid_segments:
+		var skid_from: Vector2 = skid_segment["from"]
+		var skid_to: Vector2 = skid_segment["to"]
+		draw_line(skid_from, skid_to, SKID_SCAR_COLOR, SKID_SCAR_WIDTH)
 
 	# 3. Kerbs on both edges, alternating colour every 3 slices.
 	# In GDScript 4, int / int is int division, so (slice_index / 3) is the
 	# 3-slice block index and % 2 picks the colour for that block.
-	var kerb_red := Color(0.85, 0.2, 0.2)
-	var kerb_white := Color(0.9, 0.9, 0.9)
+	var kerb_red := Color(0.55, 0.15, 0.15)
+	var kerb_white := Color(0.6, 0.6, 0.6)
 	for slice_index in range(slices.size()):
 		var next_i: int = (slice_index + 1) % slices.size()
 		var from_slice: TrackSlice = slices[slice_index]
@@ -82,8 +141,8 @@ func _draw() -> void:
 		if from_slice == null or to_slice == null:
 			continue
 		var kerb_color: Color = kerb_red if (slice_index / 3) % 2 == 0 else kerb_white
-		draw_line(from_slice.edge_left_pos, to_slice.edge_left_pos, kerb_color, 5.0)
-		draw_line(from_slice.edge_right_pos, to_slice.edge_right_pos, kerb_color, 5.0)
+		draw_line(from_slice.edge_left_pos, to_slice.edge_left_pos, kerb_color, 4.0)
+		draw_line(from_slice.edge_right_pos, to_slice.edge_right_pos, kerb_color, 4.0)
 
 	# 4. Pit lane strip from distance_along_track=0 to pit_merge_distance, on the right side.
 	# The segment starting at slice slice_index is drawn only while that slice

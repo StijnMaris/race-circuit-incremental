@@ -21,8 +21,9 @@ func _run() -> void:
 	await get_tree().create_timer(0.5).timeout
 	var track: Node = _find_by_script(main, "Track.gd")
 	var simulator: Node = track.get("simulator")
-	simulator.call("set_events_enabled", false)
-	print("SPIN events_enabled=", simulator.get("events_enabled"))
+	simulator.call("set_mistakes_enabled", false)
+	simulator.call("set_overtaking_enabled", false)
+	print("SPIN mistakes_enabled=", simulator.get("mistakes_enabled"), " overtaking_enabled=", simulator.get("overtaking_enabled"))
 	await _sample(simulator, "mugello", 22.0)
 	track.call("_apply_new_procedural_circuit", 4242 + 2 * 104729)
 	await get_tree().create_timer(0.5).timeout
@@ -61,7 +62,7 @@ func _sample(simulator: Node, label: String, seconds: float) -> void:
 		var state_val: int = int(kart.get("state"))
 		state_counts[state_val] = int(state_counts.get(state_val, 0)) + 1
 		samples += 1
-	print("SPIN ", label, " n=", samples, " cum_abs_heading_rot_deg=", int(cum_abs_rot_deg), " max_abs_slip_deg=", snappedf(max_abs_slip, 0.1), " high_slip_samples=", high_slip_samples, " min_speed_at_high_slip=", snappedf(min_speed_at_high_slip, 0.0) if high_slip_samples > 0 else -1, " states=", state_counts, " events_enabled=", simulator.get("events_enabled"))
+	print("SPIN ", label, " n=", samples, " cum_abs_heading_rot_deg=", int(cum_abs_rot_deg), " max_abs_slip_deg=", snappedf(max_abs_slip, 0.1), " high_slip_samples=", high_slip_samples, " min_speed_at_high_slip=", snappedf(min_speed_at_high_slip, 0.0) if high_slip_samples > 0 else -1, " states=", state_counts, " mistakes_enabled=", simulator.get("mistakes_enabled"), " overtaking_enabled=", simulator.get("overtaking_enabled"))
 
 func _find_by_script(node: Node, suffix: String) -> Node:
 	if node.get_script() != null and (node.get_script() as Script).resource_path.ends_with(suffix):

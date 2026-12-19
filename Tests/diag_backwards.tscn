@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://Tests/diag_backwards.gd" id="1_bck"]
+
+[node name="DiagBackwards" type="Node"]
+script = ExtResource("1_bck")

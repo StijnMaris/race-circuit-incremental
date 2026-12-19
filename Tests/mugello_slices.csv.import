@@ -1,0 +1,19 @@
+[remap]
+
+importer="csv_translation"
+type="Translation"
+uid="uid://bi56kam0266v3"
+
+[deps]
+
+files=["res://Tests/mugello_slices.dist.translation", "res://Tests/mugello_slices.cx.translation", "res://Tests/mugello_slices.cy.translation", "res://Tests/mugello_slices.nx.translation", "res://Tests/mugello_slices.ny.translation", "res://Tests/mugello_slices.authored.translation", "res://Tests/mugello_slices.width.translation", "res://Tests/mugello_slices.width.translation", "res://Tests/mugello_slices.curv.translation", "res://Tests/mugello_slices.path0.translation", "res://Tests/mugello_slices.path1.translation", "res://Tests/mugello_slices.path2.translation"]
+
+source_file="res://Tests/mugello_slices.csv"
+dest_files=["res://Tests/mugello_slices.dist.translation", "res://Tests/mugello_slices.cx.translation", "res://Tests/mugello_slices.cy.translation", "res://Tests/mugello_slices.nx.translation", "res://Tests/mugello_slices.ny.translation", "res://Tests/mugello_slices.authored.translation", "res://Tests/mugello_slices.width.translation", "res://Tests/mugello_slices.width.translation", "res://Tests/mugello_slices.curv.translation", "res://Tests/mugello_slices.path0.translation", "res://Tests/mugello_slices.path1.translation", "res://Tests/mugello_slices.path2.translation"]
+
+[params]
+
+compress=1
+delimiter=0
+unescape_keys=false
+unescape_translations=true

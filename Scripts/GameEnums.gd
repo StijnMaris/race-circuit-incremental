@@ -4,7 +4,9 @@ enum AttributeType {
 	CAR_ACCELERATION,
 	CAR_AMOUNT,
 	CAR_SPEED,
-	INCOME_PER_LAP
+	INCOME_PER_LAP,
+	CAR_BRAKING,
+	CAR_GRIP
 }
 
 enum CurrencyType
@@ -29,6 +31,8 @@ enum CornerZone {
 
 enum GuideState {
 	PIT_EXIT,
+	PIT_ENTRY,
+	PIT_STOP,
 	CRUISE,
 	FOLLOW,
 	PASS_SETUP,
