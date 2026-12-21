@@ -50,7 +50,7 @@ moving it — note suspected bugs in the report instead.
 
 ## Tasks
 
-### [ ] Session 1.1 — Baseline and name inventory
+### [x] Session 1.1 — Baseline and name inventory
 - **Depends on:** None
 - **Files to create/modify:**
   - `Baselines/RaceSimulatorSplitBaselines.md`
@@ -60,7 +60,7 @@ moving it — note suspected bugs in the report instead.
   3. Run `Tests/smoke_test.tscn` and record that it is clean.
 - **Done criteria:** baselines file has the name list and two runs per diag; no code changed.
 
-### [ ] Session 2.1 — Extract SimGeometry
+### [x] Session 2.1 — Extract SimGeometry
 - **Depends on:** Session 1.1
 - **Files to create/modify:**
   - `Scripts/Track/Sim/SimGeometry.gd` (new)
@@ -71,7 +71,7 @@ moving it — note suspected bugs in the report instead.
   3. Leave a forwarding function in RaceSimulator for every moved name.
 - **Done criteria:** verification steps 1–3 pass; every name on the Session 1.1 list still exists on RaceSimulator.
 
-### [ ] Session 2.2 — Extract SimPitstop
+### [x] Session 2.2 — Extract SimPitstop
 - **Depends on:** Session 2.1
 - **Files to create/modify:**
   - `Scripts/Track/Sim/SimPitstop.gd` (new)
@@ -82,7 +82,7 @@ moving it — note suspected bugs in the report instead.
   3. Forwarders for every moved name.
 - **Done criteria:** verification passes; `Tests/shot_pitlane.tscn` runs without script errors. Note: the open TODO bug "karts stop at end of pit entry instead of in the pit box" must behave exactly as before — do not fix it here.
 
-### [ ] Session 2.3 — Extract SimMistakes
+### [x] Session 2.3 — Extract SimMistakes
 - **Depends on:** Session 2.2
 - **Files to create/modify:**
   - `Scripts/Track/Sim/SimMistakes.gd` (new)
@@ -92,7 +92,7 @@ moving it — note suspected bugs in the report instead.
   2. Forwarders for every moved name.
 - **Done criteria:** verification passes; `Tests/diag_spin.tscn` runs without script errors.
 
-### [ ] Session 2.4 — Extract SimOvertaking
+### [x] Session 2.4 — Extract SimOvertaking
 - **Depends on:** Session 2.3
 - **Files to create/modify:**
   - `Scripts/Track/Sim/SimOvertaking.gd` (new)
@@ -102,7 +102,7 @@ moving it — note suspected bugs in the report instead.
   2. Forwarders for every moved name.
 - **Done criteria:** verification passes; `diag_pass_stuck` numbers within the Session 1.1 spread.
 
-### [ ] Session 3.1 — Final check and docs
+### [x] Session 3.1 — Final check and docs
 - **Depends on:** Session 2.4
 - **Files to create/modify:**
   - `Baselines/RaceSimulatorSplitBaselines.md`

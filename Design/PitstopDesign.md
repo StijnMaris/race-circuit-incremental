@@ -127,7 +127,9 @@ are final.
 - No service-speed or extra-box upgrades (count first, speed later).
 - No per-kart upgrade pages or per-kart gauges on track.
 - No cash cost or repair bill in first tests (time only).
-- No player-called pitstops or pit-wall babysitting.
+- No player-called pitstops or pit-wall babysitting. The player never decides which
+  kart pits or when; acting on a stop already in progress is allowed (see
+  [PitTapDesign.md](PitTapDesign.md), draft).
 - No station positions baked into today's ellipse (use lap fractions when
   stations are added).
 
