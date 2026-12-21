@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="VehicleClassData" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Kart/VehicleClassData.gd" id="1_vehicle"]
+
+[resource]
+script = ExtResource("1_vehicle")
+class_id = &"MX5"
+display_name = "MX-5"
+top_speed = 229.0
+acceleration = 80.0
+braking = 90.0
+grip = 4.2
+turn_rate = 6.5
+corner_speed_factor = 0.9
+body_radius = 12.0
+body_length = 52.0
+body_width = 28.0
+tint_color = Color(0.85, 0.12, 0.1, 1)
+line_commitment = 0.85
+line_apex_shift = 0.0
+line_variation = 0.5
+visual_scale = 1.4

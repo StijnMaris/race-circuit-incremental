@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="VehicleClassData" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Kart/VehicleClassData.gd" id="1_vehicle"]
+
+[resource]
+script = ExtResource("1_vehicle")
+class_id = &"GT3"
+display_name = "GT3"
+top_speed = 316.0
+acceleration = 152.0
+braking = 165.0
+grip = 7.5
+turn_rate = 6.3
+corner_speed_factor = 1
+body_radius = 12.0
+body_length = 56
+body_width = 30
+tint_color = Color(0.9, 0.15, 0.15, 1)
+line_commitment = 0.92
+line_apex_shift = 0.0
+line_variation = 0.45
+visual_scale = 1.5

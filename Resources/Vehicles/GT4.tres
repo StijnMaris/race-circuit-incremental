@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="VehicleClassData" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Kart/VehicleClassData.gd" id="1_vehicle"]
+
+[resource]
+script = ExtResource("1_vehicle")
+class_id = &"GT4"
+display_name = "GT4"
+top_speed = 284.0
+acceleration = 125.0
+braking = 125.0
+grip = 5.4
+turn_rate = 6
+corner_speed_factor = 0.95
+body_radius = 12.0
+body_length = 56
+body_width = 30
+tint_color = Color(0.95, 0.35, 0.1, 1)
+line_commitment = 0.9
+line_apex_shift = 0.0
+line_variation = 0.5
+visual_scale = 1.5
