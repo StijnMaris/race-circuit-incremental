@@ -1,42 +1,24 @@
 extends Control
 
-# Upgrade tree screen.
-# Reveal tiers (by steps away from the buyable frontier):
-#   AVAILABLE      prerequisites owned - buyable now (teal tint when affordable)
-#   VISIBLE_LOCKED one step ahead - shown in full (name/icon/cost), greyed out
-#   MARKED         two steps ahead - only a "?" placeholder, identity hidden
-#   HIDDEN         three or more steps ahead - not drawn at all
-
 const PANEL_WIDTH: float = 384.0
 const TOP_BAR_HEIGHT: float = 84.0
 const NODE_BLOCK_RADIUS: float = 96.0
 var pan_limit: Vector2 = Vector2(700.0, 500.0)
 var _min_zoom: float = 0.4
 
-# Livery palette from the UI style spec (same values as RaceTheme.tres):
-# chequer strip colours and the detail panel status/cost text colours.
 const RACING_RED: Color = Color(0.84, 0.16, 0.16)
 const LIVERY_WHITE: Color = Color(0.95, 0.94, 0.90)
 const STRIPE_YELLOW: Color = Color(0.95, 0.79, 0.30)
 const AFFORD_GREEN: Color = Color(0.40, 0.85, 0.45)
 const CANNOT_AFFORD_RED: Color = Color(1.0, 0.45, 0.4)
 
-# Chequered-flag strip along the top bar's top edge (same 8px square motif as
-# the HUD strip): squares alternate livery white / racing red.
 const CHEQUER_SQUARE: float = 8.0
 
-# Chrome-art nodes added in the scene (UI pass Task 9). Textures/styles
-# themselves come from MenuArt; only the node paths live here.
 const EMBLEM_PATH: String = "TopBar/PitEmblem"
 const HAZARD_STRIP_PATH: String = "DetailPanel/DetailVBox/HazardStrip"
 const KERB_STRIP_PATHS := ["TopBar/KerbStrip", "DetailKerbStrip", "ScreenKerbBottom"]
 
-# Kart sprite shown on kart-purchase tiles (Task 10). Like the pit sprite this
-# lives in the local Content/Temp folder, so a missing file just leaves the
-# tiles on their SVG icons.
 const KART_SPRITE_PATH: String = "res://Content/Art/f1_pixel.png"
-
-# Colours come from the shared palette in UpgradeButton.gd (UpgradeNode).
 
 @export var connectionsNode: Node2D
 @export var buttonsNode: Node2D
@@ -58,8 +40,6 @@ const KART_SPRITE_PATH: String = "res://Content/Art/f1_pixel.png"
 
 var buttonMap: Dictionary = {}
 var tierMap: Dictionary = {}
-# Cached computed positions (UpgradeTreeLayout.compute), keyed by UpgradeData.
-# Recomputed when the upgrade database changes.
 var _layout_positions: Dictionary = {}
 var _layout_database: UpgradeDatabase = null
 var current_money: int = 0
@@ -115,8 +95,6 @@ func _ready() -> void:
 	resized.connect(_on_menu_resized)
 	process_mode = PROCESS_MODE_INHERIT if visible else PROCESS_MODE_DISABLED
 
-# Chequered strip pinned to the top bar's top edge: one row of 8x8 squares,
-# y 0..8 (the title starts at y 12, so nothing is covered).
 func _build_chequer_strip() -> void:
 	var top_bar := get_node_or_null("TopBar") as Control
 	if top_bar == null or _chequer_strip != null:
@@ -153,10 +131,6 @@ func _layout_chequer_squares() -> void:
 		square.color = LIVERY_WHITE if i % 2 == 0 else RACING_RED
 		_chequer_strip.add_child(square)
 
-# Applies the generated menu art (Task 9): pit emblem, kerb strips and the
-# hazard strip above the buy button. Presentation only - input, pan and buy
-# logic are untouched. Panel/plate/button styling comes from RaceTheme.tres
-# (TitlePlate, PrimaryButton, Panel).
 func _apply_menu_art() -> void:
 	var emblem := get_node_or_null(EMBLEM_PATH) as TextureRect
 	if emblem != null:
@@ -176,9 +150,6 @@ func _apply_menu_art() -> void:
 	if title_label != null:
 		_fit_title_label(title_label)
 
-# Shrinks the title label's rect to the measured width of "Garage" in the
-# themed HeadingLabel font, so the red TitlePlate behind it hugs the text
-# (the 12px padding comes from the plate's own offsets in the scene).
 func _fit_title_label(title_label: Label) -> void:
 	var title_font: Font = title_label.get_theme_font("font")
 	if title_font == null:
@@ -199,7 +170,6 @@ func _ensure_layout_positions() -> Dictionary:
 	if _layout_positions.is_empty() or _layout_positions.size() != upgrades.size() or _layout_database != manager.upgradeDatabase:
 		_layout_positions = UpgradeTreeLayout.compute(upgrades)
 		_layout_database = manager.upgradeDatabase
-		# Derive min zoom from the bounds of the computed layout.
 		var min_x: float = INF
 		var max_x: float = -INF
 		var min_y: float = INF
@@ -212,7 +182,7 @@ func _ensure_layout_positions() -> Dictionary:
 			max_y = maxf(max_y, p.y)
 		var total_w: float = (max_x - min_x) + 192.0
 		var total_h: float = (max_y - min_y) + 192.0
-		_min_zoom = clampf(minf(896.0 / total_w, 720.0 / total_h), 0.3, 1.0)
+		_min_zoom = clampf(minf(896.0 / total_w, 720.0 / total_h) * 0.5, 0.1, 1.0)
 	return _layout_positions
 
 func _input(event: InputEvent) -> void:
@@ -322,15 +292,12 @@ func ComputeTier(upgradeData: UpgradeData) -> int:
 	var owned_set: Dictionary = _build_owned_set()
 	return UpgradeNode.TierForOwnedSet(upgradeData, owned_set)
 
-# Builds the owned set used for reveal tiers: UpgradeData -> level, sourced
-# from the manager's current levels.
 func _build_owned_set() -> Dictionary:
 	var manager := _manager()
 	if manager == null:
 		return {}
 	return manager.levels
 
-# Whether any node in the given group (cluster) is owned (level > 0).
 func _group_has_owned(group_key: StringName, owned_set: Dictionary, manager: UpgradeManager) -> bool:
 	if manager == null:
 		return false
@@ -357,8 +324,6 @@ func RefreshAll() -> void:
 	for upgradeData in manager.GetUpgrades():
 		var tier: int = UpgradeNode.TierForOwnedSet(upgradeData, owned_set)
 		tierMap[upgradeData] = tier
-	# Wire cluster ownership so the silhouette vs visible-locked decision
-	# reflects whether the group has any owned node.
 	for upgradeData in manager.GetUpgrades():
 		var upgradeNode := buttonMap.get(upgradeData) as UpgradeNode
 		if upgradeNode != null:
@@ -381,10 +346,6 @@ func GenerateConnections() -> void:
 	for child in connectionsNode.get_children():
 		connectionsNode.remove_child(child)
 		child.free()
-	# Track lines: red/white kerbs when the child node cannot be afforded,
-	# green/white kerbs when it can. Texture tiled along every connection line.
-	# Every line is fully opaque; state is encoded by width: buyable 18px,
-	# visible-locked 16px, marked 12px. Lit frontier overlay lines are 22px.
 	if _track_line_texture_red == null:
 		_track_line_texture_red = MenuArt.track_line_texture(Color(1.0, 0.15, 0.15))
 	if _track_line_texture_green == null:
@@ -444,8 +405,6 @@ func GenerateConnections() -> void:
 				line.default_color = line_marked
 			connectionsNode.add_child(line)
 
-	# Lit path: thicker lines from the owned chain out to the buyable frontier
-	# (nodes that are available or already owned).
 	var lit_color: Color = Color(1.0, 1.0, 1.0, 1.0)
 	for upgradeData in manager.GetUpgrades():
 		var child_tier: int = int(tierMap.get(upgradeData, UpgradeNode.RevealTier.HIDDEN))
@@ -459,7 +418,6 @@ func GenerateConnections() -> void:
 		var child_owned: bool = int(manager.levels.get(upgradeData, 0)) > 0
 		var child_affordable: bool = child_owned or (current_money >= upgradeData.baseCost)
 		var lit_texture: Texture2D = _track_line_texture_green if child_affordable else _track_line_texture_red
-		# Purple override when the child and its prereq are both maxed.
 		var child_maxed: bool = child_level >= upgradeData.maxLevel and upgradeData.maxLevel > 0
 		for prerequisiteData in upgradeData.prerequisites:
 			var prereq_level: int = int(manager.levels.get(prerequisiteData, 0))
@@ -535,7 +493,6 @@ func ZoomToNext() -> void:
 	if manager == null:
 		return
 	_ensure_layout_positions()
-	# Prefer affordable, buyable (non-maxed) nodes; fall back to any visible node.
 	var affordable: Array = []
 	var buyable: Array = []
 	for upgradeData in manager.GetUpgrades():
@@ -563,7 +520,6 @@ func ZoomToNext() -> void:
 	if viewport_size.x <= 0.0 or viewport_size.y <= 0.0:
 		viewport_size = Vector2(1920.0, 1080.0)
 	var target: Vector2 = Vector2((viewport_size.x - PANEL_WIDTH) * 0.5, (TOP_BAR_HEIGHT + viewport_size.y) * 0.5)
-	# Current view centre in board (layout) coordinates.
 	var safe_zoom: float = zoom if zoom != 0.0 else 1.0
 	var center_board: Vector2 = (target - pan_offset) / safe_zoom
 	var best_data: UpgradeData = null
@@ -601,11 +557,10 @@ func _compute_reset_pan() -> void:
 		max_pos.x = maxf(max_pos.x, pos.x)
 		max_pos.y = maxf(max_pos.y, pos.y)
 	var bounds_center: Vector2 = UpgradeTreeLayout.TREE_CENTER
-	pan_limit = Vector2(maxf(700.0, (max_pos.x - min_pos.x + 192.0) * 0.5), maxf(500.0, (max_pos.y - min_pos.y + 192.0) * 0.5))
+	pan_limit = Vector2(maxf(1200.0, (max_pos.x - min_pos.x + 192.0) * 0.9), maxf(900.0, (max_pos.y - min_pos.y + 192.0) * 0.9))
 	var viewport_size: Vector2 = get_viewport_rect().size
 	if viewport_size.x <= 0.0 or viewport_size.y <= 0.0:
 		viewport_size = Vector2(1920.0, 1080.0)
-	# Centre the tree in the free area left of the detail panel, below the top bar.
 	var target: Vector2 = Vector2((viewport_size.x - PANEL_WIDTH) * 0.5, (TOP_BAR_HEIGHT + viewport_size.y) * 0.5)
 	reset_pan_offset = target - bounds_center * zoom
 
@@ -628,8 +583,6 @@ func _clamp_pan() -> void:
 	pan_offset.x = clampf(pan_offset.x, reset_pan_offset.x - pan_limit.x, reset_pan_offset.x + pan_limit.x)
 	pan_offset.y = clampf(pan_offset.y, reset_pan_offset.y - pan_limit.y, reset_pan_offset.y + pan_limit.y)
 
-# Kart purchases are identifiable from the data alone: a CAR_AMOUNT effect
-# adds a kart to the field, everything else is a part fitted to the fleet.
 func _is_kart_purchase(upgradeData: UpgradeData) -> bool:
 	for effect in upgradeData.effects:
 		if effect.attributeType == GameEnums.AttributeType.CAR_AMOUNT:
@@ -639,7 +592,6 @@ func _is_kart_purchase(upgradeData: UpgradeData) -> bool:
 func _buy_verb(upgradeData: UpgradeData) -> String:
 	return "Hire kart" if _is_kart_purchase(upgradeData) else "Fit part"
 
-# Loads the kart sprite once for all tiles; null when the local file is absent.
 func _kart_icon_resource() -> Texture2D:
 	if not _kart_icon_loaded:
 		_kart_icon_loaded = true
@@ -647,9 +599,6 @@ func _kart_icon_resource() -> Texture2D:
 			_kart_icon = load(KART_SPRITE_PATH) as Texture2D
 	return _kart_icon
 
-# Per-class kart sprite for kart-purchase tiles: prefers the class PNG in
-# Resources/Karts/{class_id}.png so each kart buy tile shows its own kart;
-# falls back to the shared f1_pixel.png sprite when the file is missing.
 func _kart_icon_resource_for(upgradeData: UpgradeData) -> Texture2D:
 	if upgradeData == null or not _is_kart_purchase(upgradeData):
 		return null
@@ -701,7 +650,6 @@ func RefreshDetailPanel() -> void:
 			buyButton.set_text("Not revealed")
 		return
 
-	# Visible tiers from here on: name, level, description and cost are known.
 	detailNameLabel.set_text(selected_data.displayName)
 	detailLevelLabel.set_text("Level %d / %d" % [lvl, selected_data.maxLevel])
 	detailDescLabel.set_text(selected_data.description)
@@ -770,8 +718,6 @@ func _prereq_text(upgradeData: UpgradeData) -> String:
 			parts.append("%s (Lv %d/%d)" % [prerequisite.displayName, pLvl, prerequisite.maxLevel])
 	return "Requires: " + ", ".join(parts)
 
-# Cluster summary: lists every part in the selected node's group (cluster) with
-# its level/status, so the detail panel reads as a type summary.
 func _cluster_summary_text(upgradeData: UpgradeData) -> String:
 	var manager := _manager()
 	if upgradeData == null or manager == null:
@@ -834,7 +780,6 @@ func _format_effects(upgradeData: UpgradeData) -> String:
 			GameEnums.OperationType.PERCENT_ADD:
 				text = "+%s%% %s per level" % [_format_number(effect.valuePerLevel), attrName]
 			GameEnums.OperationType.MULTIPLIER:
-				# Track applies this as x(1 + value), so 0.2 reads as +20%.
 				text = "+%s%% %s per level" % [_format_number(effect.valuePerLevel * 100.0), attrName]
 		parts.append(text)
 	return ", ".join(parts)

@@ -4,6 +4,7 @@
 [ext_resource type="Texture2D" uid="uid://dd8xkbohcmn7k" path="res://Content/Art/mugello pit pixel.png" id="3_qvblb"]
 [ext_resource type="Texture2D" uid="uid://dochexxrhvsgb" path="res://Content/Art/mugello pit upgrades pixel.png" id="4_qm1vg"]
 [ext_resource type="FontFile" uid="uid://cmv3yxhhac4mx" path="res://Resources/UI/fonts/Silkscreen-Bold.ttf" id="5_bold"]
+[ext_resource type="PackedScene" path="res://Scenes/FollowInfoPanel.tscn" id="6_info"]
 
 [node name="MainViewUI" type="Control" unique_id=404038304 node_paths=PackedStringArray("moneyLabel", "lapsLabel", "incomeLabel", "carsLabel", "boostBar", "boostValueLabel")]
 z_index = 10
@@ -126,6 +127,9 @@ theme_type_variation = &"SecondaryLabel"
 text = "F1 debug - F2 speed - F3 new track
 F4 +$1000 cheat - F5 mistakes - F6 overtaking"
 vertical_alignment = 1
+
+[node name="FollowInfoPanel" parent="." instance=ExtResource("6_info")]
+layout_mode = 1
 
 [node name="UpgradesButton" type="TextureButton" parent="." unique_id=1900483598]
 layout_mode = 0

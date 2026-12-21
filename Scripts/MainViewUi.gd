@@ -2,16 +2,11 @@ extends Control
 
 const STATS_POLL_INTERVAL: float = 0.25
 
-# RaceTheme palette (UI style spec).
 const INK: Color = Color(0.07, 0.07, 0.08)
 const LIVERY_WHITE: Color = Color(0.95, 0.94, 0.90)
 const RACING_RED: Color = Color(0.84, 0.16, 0.16)
 const STRIPE_YELLOW: Color = Color(0.95, 0.79, 0.30)
 
-# Chequer strip overlay on TopLeftPanel (presentation only, no interaction).
-# Sits inside the panel's 2px border: flush under the top border (2px inset)
-# and 2px clear of the side borders (4px inset), 2px above the content rect.
-# 44 blocks x 8px = 352px inside the 360px panel.
 const CHEQUER_BLOCK_SIZE: float = 8.0
 const CHEQUER_LEFT_INSET: float = 4.0
 const CHEQUER_TOP_INSET: float = 2.0
@@ -24,6 +19,7 @@ const CHEQUER_TOP_INSET: float = 2.0
 @export var boostValueLabel: Label
 
 @onready var dev_panel: PanelContainer = $DevPanel
+@onready var follow_info_panel: FollowInfoPanel = $FollowInfoPanel
 @onready var stats_panel: Control = get_node_or_null("TopLeftPanel") as Control
 @onready var hint_panel: Control = get_node_or_null("HintPanel") as Control
 @onready var settings_button: Control = get_node_or_null("SettingsButton") as Control
@@ -62,10 +58,10 @@ func _ready() -> void:
 	_build_chequer_strip()
 	GameEvents.UpgradesMenuVisibilityChanged.connect(OnUpgradesMenuVisibilityChanged)
 
-# The garage covers the whole screen, so the HUD panels must not show through
-# underneath it. Hidden while the garage is open, restored when it closes.
 func OnUpgradesMenuVisibilityChanged(is_open: bool) -> void:
 	var hud_visible: bool = not is_open
+	if follow_info_panel != null:
+		follow_info_panel.set_suppressed(is_open)
 	if stats_panel != null:
 		stats_panel.visible = hud_visible
 	if _chequer_strip != null:
@@ -75,9 +71,6 @@ func OnUpgradesMenuVisibilityChanged(is_open: bool) -> void:
 	if settings_button != null:
 		settings_button.visible = hud_visible
 
-# Adds a racing-red / white chequered strip across the top edge of TopLeftPanel.
-# Built as a sibling overlay (not a PanelContainer child, which would be
-# stretched into the content rect) and offset from the panel's position.
 func _build_chequer_strip() -> void:
 	var panel: Control = stats_panel
 	if panel == null:
@@ -101,8 +94,6 @@ func _build_chequer_strip() -> void:
 	add_child(strip)
 	_chequer_strip = strip
 
-# Debug-only dev key list (F1..F5), hidden by default. Toggles independently
-# of Track.gd's F1 debug drawer without consuming the key event.
 func _unhandled_input(event: InputEvent) -> void:
 	var key_event := event as InputEventKey
 	if key_event == null or not key_event.pressed or key_event.echo:
@@ -147,8 +138,6 @@ func _update_car_count() -> void:
 		last_car_count = count
 		carsLabel.set_text("Karts: %d" % count)
 
-# Reads Track's boost spool value (1.0 up to ConfigData.boost_max_multiplier)
-# without touching Track.gd itself.
 func _update_boost_meter() -> void:
 	if boostBar == null or track_node == null:
 		return
@@ -177,6 +166,8 @@ func _on_cinematic_mode_changed(active: bool, focus: Variant) -> void:
 		elif _upgrades_button_hidden_by_follow:
 			upgrades_button.visible = _upgrades_button_was_visible
 			_upgrades_button_hidden_by_follow = false
+	if follow_info_panel != null:
+		follow_info_panel.set_target(focus as Kart if active else null)
 	if active:
 		var class_id: String = ""
 		if focus != null and focus is Object:

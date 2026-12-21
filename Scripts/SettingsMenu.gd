@@ -1,10 +1,5 @@
 extends Control
 
-# Settings screen: display mode, window size, vsync and the Master / Music /
-# SFX volumes. Every change is applied to DisplayServer / AudioServer straight
-# away and saved to user://settings.cfg; _ready() re-applies the saved file.
-# The race keeps running behind this panel (no pause).
-
 const SETTINGS_PATH: String = "user://settings.cfg"
 const SECTION: String = "settings"
 
@@ -15,7 +10,6 @@ const KEY_MASTER_VOLUME: String = "master_volume"
 const KEY_MUSIC_VOLUME: String = "music_volume"
 const KEY_SFX_VOLUME: String = "sfx_volume"
 
-# OptionButton index order for the display mode dropdown.
 const MODE_WINDOWED: int = 0
 const MODE_FULLSCREEN: int = 1
 const MODE_BORDERLESS: int = 2
@@ -36,8 +30,6 @@ const DEFAULT_MASTER_VOLUME: float = 100.0
 const DEFAULT_MUSIC_VOLUME: float = 100.0
 const DEFAULT_SFX_VOLUME: float = 100.0
 
-# Buses the game expects to exist. The project has no audio yet, so they are
-# created at runtime (sending to Master) for future music/SFX to plug into.
 const MASTER_BUS: String = "Master"
 const MUSIC_BUS: String = "Music"
 const SFX_BUS: String = "SFX"
@@ -107,8 +99,6 @@ func _populate_options() -> void:
 			window_size_option.add_item("%dx%d" % [window_size.x, window_size.y])
 		window_size_option.select(_default_window_size_index())
 
-# --- Persistence -----------------------------------------------------------
-
 func _read_settings() -> Dictionary:
 	var defaults: Dictionary = {
 		"display_mode": DEFAULT_DISPLAY_MODE,
@@ -159,7 +149,6 @@ func _load_and_apply() -> void:
 	var music_volume: float = float(loaded["music_volume"])
 	var sfx_volume: float = float(loaded["sfx_volume"])
 
-	# Set the UI without saving the loaded values straight back to disk.
 	_is_loading = true
 	if display_mode_option != null:
 		display_mode_option.select(mode_index)
@@ -183,8 +172,6 @@ func _load_and_apply() -> void:
 	_apply_bus_volume(MUSIC_BUS, music_volume)
 	_apply_bus_volume(SFX_BUS, sfx_volume)
 
-# --- Applying values -------------------------------------------------------
-
 func _apply_display_mode(mode_index: int) -> void:
 	var safe_index: int = clampi(mode_index, 0, DISPLAY_MODE_COUNT - 1)
 	var windowed: bool = safe_index == MODE_WINDOWED
@@ -206,8 +193,6 @@ func _apply_vsync(enabled: bool) -> void:
 		return
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if enabled else DisplayServer.VSYNC_DISABLED)
 
-# Adds the Music and SFX buses when the project does not already define them,
-# so AudioServer volume changes here actually drive real buses.
 func _ensure_audio_buses() -> void:
 	var required_buses: Array[String] = [MUSIC_BUS, SFX_BUS]
 	for bus_name in required_buses:
@@ -237,12 +222,9 @@ func _update_volume_labels() -> void:
 	if sfx_value_label != null and sfx_slider != null:
 		sfx_value_label.set_text("%d%%" % int(round(sfx_slider.value)))
 
-# --- Control handlers ------------------------------------------------------
-
 func _on_display_mode_selected(index: int) -> void:
 	_apply_display_mode(index)
 	if index == MODE_WINDOWED and window_size_option != null:
-		# Leaving fullscreen: re-apply the chosen windowed resolution.
 		var size_index: int = clampi(window_size_option.selected, 0, WINDOW_SIZES.size() - 1)
 		_apply_window_size(WINDOW_SIZES[size_index])
 	if not _is_loading:

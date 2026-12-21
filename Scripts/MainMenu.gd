@@ -1,11 +1,5 @@
 extends Control
 
-# Main menu and in-game Esc pause menu.
-# Boots visible with the scene tree paused; "Play" hides it and unpauses.
-# Esc in-game reopens it ("Resume"), Esc again resumes. Esc is ignored while
-# the garage (UpgradesMenu) or the settings panel is open so their own
-# handlers close them first.
-
 const OVERLAY_NAMES: Array[String] = ["UpgradesMenu", "SettingsMenu"]
 
 @export var dimmer: ColorRect
@@ -18,10 +12,9 @@ const OVERLAY_NAMES: Array[String] = ["UpgradesMenu", "SettingsMenu"]
 
 var _game_started: bool = false
 var _settings_opened_from_menu: bool = false
-# process_mode to put SettingsMenu back to once the panel closes. The panel is
-# forced to PROCESS_MODE_ALWAYS while open because this menu pauses the tree
-# (boot and Esc): an inherited/pausable panel would get no _input and no
-# button/gui input while paused, leaving the player stuck on a dead screen.
+# The settings panel is forced to PROCESS_MODE_ALWAYS while open because this
+# menu pauses the tree: an inherited/pausable panel would get no input and
+# leave the player stuck on a dead screen.
 var _settings_prev_process_mode: Node.ProcessMode = Node.PROCESS_MODE_INHERIT
 
 func _ready() -> void:
@@ -112,9 +105,6 @@ func _on_settings_pressed() -> void:
 	if not settings_menu.visibility_changed.is_connected(_on_settings_menu_visibility_changed):
 		settings_menu.visibility_changed.connect(_on_settings_menu_visibility_changed)
 	_settings_opened_from_menu = true
-	# Children use INHERIT, so switching the panel root is enough to make the
-	# whole settings UI (sliders, dropdowns, close button, Esc) work while the
-	# tree is paused behind it.
 	if not settings_menu.visible:
 		_settings_prev_process_mode = settings_menu.process_mode
 	settings_menu.process_mode = PROCESS_MODE_ALWAYS

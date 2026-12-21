@@ -1,16 +1,14 @@
 class_name UpgradeManager extends Node
 
-#const upgradeDatabase = preload("res://Resources/UpgradeDatabase.tres")
-
 @export var upgradeDatabase: UpgradeDatabase
 
 var dependents: Dictionary
 var levels: Dictionary
 var currentIncomePerLap: int = 1
 
-# Called when the node enters the scene tree for the first time.
 func _ready() -> void:
 	GameEvents.UpgradeRequested.connect(OnUpgradeRequested)
+	GameEvents.CheatBuyAllCars.connect(OnCheatBuyAllCars)
 	for upgradeData in  upgradeDatabase.upgrades:
 		levels[upgradeData] = 0
 		
@@ -19,7 +17,6 @@ func _ready() -> void:
 				dependents[prerequisite] = []
 			dependents[prerequisite].append(upgradeData)
 
-# Called every frame. 'delta' is the elapsed time since the previous frame.
 func _process(delta: float) -> void:
 	pass
 
@@ -34,6 +31,17 @@ func OnUpgradeRequested(upgradeData: UpgradeData) -> void:
 	if isUnlocked(upgradeData):
 		var callback: Callable = OnCurrencySpent.bind(upgradeData)
 		GameEvents.TrySpendCurrency.emit(GameEnums.CurrencyType.MONEY, upgradeData.baseCost, callback )
+
+func OnCheatBuyAllCars() -> void:
+	for upgradeData in upgradeDatabase.upgrades:
+		if String(upgradeData.saveID).begins_with("BuyNext"):
+			_cheat_buy_with_prerequisites(upgradeData)
+
+func _cheat_buy_with_prerequisites(upgradeData: UpgradeData) -> void:
+	for prerequisite in upgradeData.prerequisites:
+		_cheat_buy_with_prerequisites(prerequisite)
+	if int(levels[upgradeData]) == 0:
+		OnUpgradeRequested(upgradeData)
 
 func OnCurrencySpent(wasSuccesfull: bool, upgradeData: UpgradeData) -> void:
 	if wasSuccesfull:
@@ -66,7 +74,6 @@ func ApplyEffect(upgradeEffect: UpgradeEffect, effectValue: float) -> void:
 		elif isTargeted:
 			GameEvents.IncreaseClassSpeedMultiplier.emit(_effect_fraction(upgradeEffect), upgradeEffect.targetClassId)
 		else:
-			# PERCENT_ADD / MULTIPLIER scale the car speed by the per level value
 			GameEvents.IncreaseCarSpeedMultipier.emit(_effect_fraction(upgradeEffect))
 	elif upgradeEffect.attributeType == GameEnums.AttributeType.CAR_ACCELERATION:
 		if isTargeted and isPercentStyle:
@@ -93,7 +100,6 @@ func ApplyEffect(upgradeEffect: UpgradeEffect, effectValue: float) -> void:
 		currentIncomePerLap += int(effectValue)
 		GameEvents.IncomePerLapChanged.emit(currentIncomePerLap)
 
-# Fraction form of a percent-style effect (Track applies it as multiplier *= (1.0 + amount)).
 func _effect_fraction(upgradeEffect: UpgradeEffect) -> float:
 	match upgradeEffect.operationType:
 		GameEnums.OperationType.PERCENT_ADD:

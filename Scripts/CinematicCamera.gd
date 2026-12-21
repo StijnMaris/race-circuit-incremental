@@ -19,7 +19,6 @@ var _exit_t: float = 1.0
 var _exit_from_pos: Vector2 = Vector2.ZERO
 var _exit_from_zoom: float = 1.0
 
-# --- Config access with null guards ---
 func _cfg_zoom() -> float:
 	if config == null:
 		return 2.0
@@ -180,19 +179,16 @@ func _process(delta: float) -> void:
 
 	var centre: Vector2 = _screen_centre()
 
-	# Validate target while active.
 	if _active:
 		if _target == null or not is_instance_valid(_target) or sim == null or not sim.karts.has(_target):
 			exit()
 
 	if _active:
 		if not _suspended:
-			# Zoom toward target using enter/exit time.
 			_zoom_target = _cfg_zoom()
 			var ramp_time: float = _cfg_enter_time() if _zoom_target > _zoom else _cfg_exit_time()
 			_zoom = move_toward(_zoom, _zoom_target, (1.0 / ramp_time) * delta)
 
-			# Exponential smoothing of _pos, time constant scaled by time_scale.
 			var tau: float = _cfg_smoothing_time() / time_scale
 			var desired: Vector2 = _target.position
 			var vel_len: float = 0.0
@@ -204,7 +200,6 @@ func _process(delta: float) -> void:
 			var alpha: float = 1.0 - exp(-delta / tau)
 			_pos = _pos.lerp(desired, alpha)
 	else:
-		# Inactive: ease _pos to screen centre and zoom to 1 over exit time.
 		if not _suspended:
 			_zoom_target = 1.0
 			if _exit_t < 1.0:
@@ -217,7 +212,6 @@ func _process(delta: float) -> void:
 				_pos = _exit_from_pos.lerp(centre, eased)
 				_zoom = lerpf(_exit_from_zoom, 1.0, eased)
 
-	# Apply transform to world_root.
 	var fully_inactive: bool = (not _active) and absf(_zoom - 1.0) < 0.001 and _pos.distance_to(centre) < 0.5
 	if fully_inactive:
 		world_root.scale = Vector2.ONE
@@ -226,7 +220,6 @@ func _process(delta: float) -> void:
 		world_root.scale = Vector2.ONE * _zoom
 		world_root.position = (centre - _pos * _zoom).round()
 
-	# Ring update.
 	if _ring != null and is_instance_valid(_ring):
 		if _active and _target != null and is_instance_valid(_target):
 			_ring.visible = true

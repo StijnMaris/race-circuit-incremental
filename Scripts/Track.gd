@@ -3,13 +3,7 @@ extends Control
 signal LapComplete(laps_just_completed: int)
 
 const PIT_SPAWN_INTERVAL: float = 0.7
-# A queued pit spawn waits until no kart is this close (px) to the spawn point.
 const PIT_SPAWN_CLEAR_DISTANCE: float = 40.0
-# Internal viewport is 1920x1080; authored track curves/images were
-# made for 1152x648, so the track world scales by 5/3 (via the
-# Path2D transform and these widths). Each artwork's road is a
-# different pixel width, so kart sprite size is per-track
-# (trackCarScales) to keep car-vs-road proportions similar.
 const TRACK_WORLD_SCALE: float = 5.0 / 3.0
 const KART_SCENE: PackedScene = preload("res://Scenes/Kart.tscn")
 const VEHICLE_CLASS_PATHS: Array = [
@@ -17,14 +11,15 @@ const VEHICLE_CLASS_PATHS: Array = [
 	"res://Resources/Vehicles/RentalKart.tres",
 	"res://Resources/Vehicles/SportKart.tres",
 	"res://Resources/Vehicles/SuperKart.tres",
-	"res://Resources/Vehicles/GTCar.tres",
-	"res://Resources/Vehicles/FormulaCar.tres",
+	"res://Resources/Vehicles/MX5.tres",
+	"res://Resources/Vehicles/GT4.tres",
+	"res://Resources/Vehicles/GT3.tres",
+	"res://Resources/Vehicles/Formula4.tres",
 	"res://Resources/Vehicles/MP4_4.tres",
 ]
 
 const DEFAULT_SPAWN_CLASS: StringName = &"JunkKart"
 
-# Legacy wiring used solely to find the Path2D; the node itself is freed in _ready.
 @export var trackPathFollow2D: PathFollow2D
 @export var configData: ConfigData
 @export var use_procedural_circuit: bool = false
@@ -35,17 +30,6 @@ const DEFAULT_SPAWN_CLASS: StringName = &"JunkKart"
 @export var trackCurveIsRacingLine: Array[bool]
 @export var trackCarScales: Array[float]
 @export var trackVisualHalfWidths: Array[float]
-# Per-track pit lane geometry (index = track index; Mugello = 0). Missing
-# or negative entries fall back to the generic value (lane starts at the
-# start line, CircuitBuilder offset/exit, box at the lane start).
-#  - trackPitEntryDistance: px BEFORE the start line where the lane starts.
-#  - trackPitLaneOffset: lateral offset of the pit lane.
-#  - trackPitExitDistance: px AFTER the start line where the exit ramp ends.
-#  - trackPitBoxDistance: px along the lane from the lane start to the pit box.
-#  - trackPitBoxOffset: lateral offset of the pit box (karts slide off the
-#    lane into it); negative = on the lane.
-#  - trackPitEntryRampLength / trackPitExitRampLength: px length of the
-#    turn-off / merge ramps; negative = automatic slope.
 @export var trackPitEntryDistance: Array[float] = []
 @export var trackPitLaneOffset: Array[float] = []
 @export var trackPitExitDistance: Array[float] = []
@@ -64,9 +48,6 @@ var _background_texture: Texture2D = null
 var _current_track_index: int = 0
 var _procedural_active: bool = false
 var _upgrades_menu: Control = null
-# Generic pit values from CircuitBuilder for the authored circuit, used
-# when a per-track export is negative/missing, and the effective values
-# last pushed to the simulator (for cheap live-tuning change detection).
 var _generic_pit_lane_offset: float = 54.0
 var _generic_pit_exit_distance: float = 180.0
 var _applied_pit: Dictionary = {}
@@ -77,9 +58,6 @@ var vehicle_classes: Array[VehicleClassData] = []
 
 var _base_speed_bonus: float = 0.0
 var _global_speed_multiplier: float = 1.0
-# Per-vehicle-class pace multipliers (StringName classId -> float, 1.0 = stock),
-# set by the class upgrade signals and written onto each kart's own
-# *_multiplier fields so RaceSimulator's _eff_* helpers read them.
 var _class_speed_multipliers: Dictionary = {}
 var _class_acceleration_multipliers: Dictionary = {}
 var _class_braking_multipliers: Dictionary = {}
@@ -106,8 +84,6 @@ func _ready() -> void:
 	world_root = Node2D.new()
 	world_root.name = "WorldRoot"
 	add_child(world_root)
-	# Authored track photo lives inside world_root (first child, below Path2D,
-	# renderer and karts) so it zooms/moves with the follow camera.
 	world_track_image = TextureRect.new()
 	world_track_image.name = "WorldTrackImage"
 	world_track_image.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -120,8 +96,6 @@ func _ready() -> void:
 	world_track_image.stretch_mode = TextureRect.STRETCH_SCALE
 	world_track_image.texture = _background_texture
 	world_track_image.z_index = 0
-	# Smooth (linear) filtering so the upscaled photo looks soft instead of
-	# blocky when the follow camera zooms in (user choice, 2026-12-19).
 	world_track_image.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	world_root.add_child(world_track_image)
 	world_root.move_child(world_track_image, 0)
@@ -143,9 +117,11 @@ func _ready() -> void:
 
 	simulator = RaceSimulator.new()
 	world_root.add_child(simulator)
-	# Pitstop tuning (fuel tank laps, tyre life, service times, ...) comes from
-	# ConfigData; RaceSimulator falls back to its DEFAULT_* constants when null.
 	simulator.config_data = configData
+
+	var pit_tap_ring := PitTapRing.new()
+	add_child(pit_tap_ring)
+	pit_tap_ring.setup(simulator, Callable(self, "_menu_visible"))
 
 	if use_procedural_circuit:
 		var procedural_ok: bool = _apply_new_procedural_circuit(randi())
@@ -177,12 +153,8 @@ func _ready() -> void:
 	GameEvents.IncreaseClassGripMultiplier.connect(OnIncreaseClassGripMultiplier)
 	GameEvents.LapCompleted.connect(_on_kart_lap_completed)
 
-	# The starting kart rolls out of the pit lane like every bought kart.
 	_spawn_kart(true)
 
-# Known caveat: if the upgrades menu stays open a long time, a bought kart is
-# silently delayed until it closes. A future "kart waiting in pits" indicator
-# or max-delay spawn is a noted TBD in the plan; do not add UI here.
 func _process(delta: float) -> void:
 	if _pit_spawn_cooldown > 0.0:
 		_pit_spawn_cooldown = maxf(0.0, _pit_spawn_cooldown - delta)
@@ -191,10 +163,6 @@ func _process(delta: float) -> void:
 	_update_boost(delta)
 
 
-## Live tuning (inspector edits with F1 debug on): cheap equality check
-## per frame; re-pushes the pit values to the simulator and redraws the
-## debug overlay only when one of them changed. Procedural circuits
-## always use the generic values, so they are left alone.
 func _sync_pit_geometry() -> void:
 	if simulator == null or _procedural_active or simulator.lap_length <= 0.0:
 		return
@@ -207,14 +175,12 @@ func _sync_pit_geometry() -> void:
 		debug_drawer.queue_redraw()
 
 
-## Per-track value at track_index, or fallback when missing / negative.
 func _per_track(values: Array[float], track_index: int, fallback: float) -> float:
 	if track_index >= 0 and track_index < values.size() and values[track_index] >= 0.0:
 		return values[track_index]
 	return fallback
 
 
-## Effective pit values for a track, keyed like the circuit dictionary.
 func _pit_values_for_track(track_index: int) -> Dictionary:
 	var lane_offset: float = _per_track(trackPitLaneOffset, track_index, _generic_pit_lane_offset)
 	return {
@@ -228,8 +194,6 @@ func _pit_values_for_track(track_index: int) -> Dictionary:
 	}
 
 
-## Writes the effective per-track pit values into an authored circuit
-## dictionary (procedural circuits keep the generic CircuitBuilder values).
 func _apply_per_track_pit_values(circuit: Dictionary) -> void:
 	circuit.merge(_pit_values_for_track(_current_track_index), true)
 
@@ -241,17 +205,7 @@ func _record_applied_pit_values(_circuit: Dictionary) -> void:
 	_applied_pit = _pit_values_for_track(_current_track_index)
 
 
-## Hold-to-boost: while the player holds the track button, the boost
-## multiplier spools up to ConfigData.boost_max_multiplier (boost_spool_time
-## seconds to full); releasing fades it back to 1.0 over boost_release_time.
-## The value is assigned absolutely to every kart each frame, never
-## multiplied/divided, so karts spawned mid-boost join at the current
-## level and releasing can never leave a kart stuck below 1.0. Holding
-## through a corner is risky (see RaceSimulator._boost_risk_chance_per_sec).
 func _update_boost(delta: float) -> void:
-	# _boost_held is driven by the track button's button_down/button_up
-	# signals (OnBoostButtonDown/OnBoostButtonUp, wired in track.tscn).
-	# Boost is unavailable while the cinematic camera is active (design).
 	var cinematic_active: bool = cinematic_camera != null and is_instance_valid(cinematic_camera) and cinematic_camera.is_active()
 	if cinematic_active:
 		_boost_held = false
@@ -302,10 +256,6 @@ func _try_spawn_pending() -> void:
 	_pit_spawn_cooldown = PIT_SPAWN_INTERVAL
 
 
-## True when no kart is within PIT_SPAWN_CLEAR_DISTANCE of the pit-lane
-## spawn point. Spawning on top of a kart that is still pulling away
-## bumped it sideways off the start (measured 2026-12-19,
-## Tests/diag_backwards.tscn), so queued spawns wait for a clear spot.
 func _pit_exit_clear() -> bool:
 	if simulator == null:
 		return true
@@ -381,8 +331,6 @@ func _input(event: InputEvent) -> void:
 	var viewport := get_viewport()
 	if viewport != null:
 		var hovered: Control = viewport.gui_get_hovered_control() as Control
-		# The full-screen boost button always sits under the cursor, but it
-		# must not block camera picking on the track beneath it.
 		if hovered != null and hovered != _track_background:
 			return
 	var mouse_event := event as InputEventMouseButton
@@ -393,13 +341,11 @@ func _input(event: InputEvent) -> void:
 	if world_root == null:
 		return
 	var world_pos: Vector2 = world_root.to_local(mouse_event.position)
-	# Null-guard simulator
 	if simulator == null:
 		return
 	var radius: float = 30.0
 	if configData != null:
 		radius = float(configData.cinematic_pick_radius)
-	# Find nearest kart within radius; tie-break by distance then index.
 	var best_kart: Kart = null
 	var best_dist: float = INF
 	var karts: Array = simulator.karts
@@ -455,12 +401,10 @@ func _spawn_kart(from_pit: bool, class_id: StringName = &"") -> Kart:
 	simulator.add_kart(kart)
 	_apply_car_scale(kart)
 	if preset != null:
-		# Kart._ready() re-applies the raw class stats on entering the tree,
-		# which would wipe the global speed recompute above, so redo it.
+		# Kart._ready() re-applies raw class stats on entering the tree, wiping the global speed set above, so redo it.
 		kart.apply_vehicle_class(preset)
 		_apply_global_speed_to(kart)
-	# New karts start with full gauges (no spawn variance): apply_vehicle_class
-	# rolls a little fuel off, so reset after the final call above.
+	# apply_vehicle_class rolls spawn-variance fuel, so reset gauges after the final call above.
 	kart.reset_gauges()
 	_apply_class_pace_to(kart)
 	kart.boost_multiplier = _current_boost_multiplier
@@ -480,16 +424,12 @@ func _place_kart_at_guide(kart: Kart) -> void:
 	var slice := simulator.get_slice_at_distance(kart.distance_along_track)
 	if slice == null:
 		return
-	# Simulator sits under WorldRoot, which is identity while building/placing,
-	# so local coords match slice world positions.
 	kart.position = slice.get_world_pos(kart.lateral_offset)
 	kart.heading = slice.forward.angle()
 	kart.rotation = kart.heading
 	kart.velocity = Vector2.ZERO
 	kart.guide_world_pos = kart.position
 	kart.current_slice_index = slice.index
-	# Body starts exactly on the guide, so its own track position matches
-	# (the body pursuit point is measured from it on the very first tick).
 	kart.body_distance_along_track = fposmod(kart.distance_along_track, simulator.lap_length) if simulator.lap_length > 0.0 else kart.distance_along_track
 	kart.body_lateral_offset = kart.lateral_offset
 
@@ -497,30 +437,32 @@ func _place_kart_at_guide(kart: Kart) -> void:
 func _build_current_authored_circuit() -> Dictionary:
 	if track_path == null:
 		return {"slices": [], "lap_length": 0.0}
-	# All three authored curves are centre lines traced from their
-	# background images (Mugello's was re-traced from the paint after
-	# the old hand-authored racing line sat off the road centre), so
-	# they keep this flag false. The builder's racing-line centre
-	# derivation stays available for any future authored racing-line
-	# curve, but no current track uses it.
 	var curve_is_racing_line: bool = true
 	if _current_track_index < trackCurveIsRacingLine.size():
 		curve_is_racing_line = trackCurveIsRacingLine[_current_track_index]
-	# The simulator road (widths above) is deliberately wider than
-	# the paint, so the painted half-width is passed separately as
-	# the lane edge: the outer cruise lanes then stay inset from
-	# the painted edge by at least half the biggest car's width
-	# instead of sitting on it (see CircuitBuilder._compute_paths).
 	var painted_half_width: float = -1.0
 	if _current_track_index < trackVisualHalfWidths.size():
 		painted_half_width = trackVisualHalfWidths[_current_track_index]
 	var circuit: Dictionary = CircuitBuilder.build_from_curve(track_path.curve, 10.0, 22.0 * TRACK_WORLD_SCALE, 22.0 * TRACK_WORLD_SCALE, track_path.global_transform, curve_is_racing_line, true, painted_half_width, painted_half_width, _largest_vehicle_half_width())
-	# Remember CircuitBuilder's generic values, then apply the per-track
-	# pit lane exports (negative/missing entries keep the generic value).
 	_generic_pit_lane_offset = float(circuit.get("pit_lane_offset", 54.0))
 	_generic_pit_exit_distance = float(circuit.get("pit_merge_distance", 180.0))
 	_apply_per_track_pit_values(circuit)
+	circuit["reference_line"] = _load_reference_line(_current_track_index)
 	return circuit
+
+
+func _load_reference_line(track_index: int) -> PackedFloat32Array:
+	var samples := PackedFloat32Array()
+	if track_index < 0 or track_index >= trackNames.size():
+		return samples
+	var path: String = "res://Resources/ReferenceLines/%s.json" % trackNames[track_index]
+	if not FileAccess.file_exists(path):
+		return samples
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
+	if parsed is Dictionary:
+		for value in (parsed as Dictionary).get("samples", []):
+			samples.append(float(value))
+	return samples
 
 
 func _apply_circuit(circuit: Dictionary, procedural: bool) -> void:
@@ -540,12 +482,6 @@ func _apply_circuit(circuit: Dictionary, procedural: bool) -> void:
 			procedural_renderer.set_circuit_data(typed_slices, float(circuit.get("pit_lane_offset", 54.0)), float(circuit.get("pit_merge_distance", 180.0)))
 			procedural_renderer.visible = true
 		if _track_background != null:
-			# Invisible-but-present button still receives holds -> the
-			# hold-to-boost works over the procedural renderer.
-			# The renderer is a Node2D under this Control; Control gui input
-			# happens in the viewport gui phase regardless of Node2D drawing,
-			# and procedural_renderer (Node2D, no gui input) does not consume
-			# clicks over the button rect.
 			_track_background.visible = true
 			_track_background.modulate = Color(1, 1, 1, 0)
 			if _track_background is TextureButton:
@@ -557,8 +493,6 @@ func _apply_circuit(circuit: Dictionary, procedural: bool) -> void:
 			procedural_renderer.visible = false
 			procedural_renderer.clear_circuit()
 		if _track_background != null:
-			# Photo is drawn by world_track_image (zooms with the camera); the
-			# button stays visible but transparent so it still takes boost holds.
 			_track_background.visible = true
 			_track_background.modulate = Color(1, 1, 1, 0)
 			if _track_background is TextureButton:
@@ -577,8 +511,6 @@ func _apply_new_procedural_circuit(seed_val: int) -> bool:
 		push_warning("Procedural circuit invalid for seed " + str(seed_val) + " and retry " + str(seed_val + 1) + "; not applying it")
 		return false
 	var procedural_transform := Transform2D.IDENTITY.scaled(Vector2(TRACK_WORLD_SCALE, TRACK_WORLD_SCALE))
-	# No painted edge on generated circuits (negative = slice widths);
-	# the biggest-car inset still applies against the simulator edge.
 	var built: Dictionary = CircuitBuilder.build_from_curve(generated_circuit["curve"], 10.0, float(generated_circuit["width_left"]) * TRACK_WORLD_SCALE, float(generated_circuit["width_right"]) * TRACK_WORLD_SCALE, procedural_transform, false, true, -1.0, -1.0, _largest_vehicle_half_width())
 	_apply_circuit(built, true)
 	_reset_karts_on_current_circuit()
@@ -600,7 +532,6 @@ func _reset_karts_on_current_circuit() -> void:
 		kart.state = GameEnums.GuideState.CRUISE
 		kart.laps_completed = 0
 		kart.velocity = Vector2.ZERO
-		# A fresh circuit restarts the race, so fuel/tyres/pit jobs reset too.
 		kart.reset_gauges()
 		_place_kart_at_guide(kart)
 
@@ -611,13 +542,6 @@ func _current_car_scale() -> float:
 	return 0.05
 
 
-## Half the biggest vehicle's width in world px: the largest class
-## body_width / 2 (the half-width RaceSimulator._kart_width uses)
-## scaled to this track's car size, matching simulator.kart_width_scale.
-## Computed from the track scale directly because circuits are built
-## in _ready before kart_width_scale is assigned. Falls back to a
-## half-width of 8 (RaceSimulator.FALLBACK_KART_WIDTH / 2) before
-## classes load.
 func _largest_vehicle_half_width() -> float:
 	var largest_half_width: float = 8.0
 	for vehicle_class in vehicle_classes:
@@ -628,7 +552,10 @@ func _largest_vehicle_half_width() -> float:
 func _apply_car_scale(kart: Kart) -> void:
 	if kart == null or kart.sprite == null:
 		return
-	kart.sprite.scale = Vector2.ONE * _current_car_scale()
+	var class_scale: float = 1.0
+	if kart.vehicle_class != null:
+		class_scale = kart.vehicle_class.visual_scale
+	kart.sprite.scale = Vector2.ONE * _current_car_scale() * class_scale
 
 
 func _apply_current_car_scale_to_all() -> void:
@@ -654,9 +581,6 @@ func _apply_global_speed_to(kart: Kart) -> void:
 	kart.top_speed = kart.vehicle_class.top_speed * _global_speed_multiplier + _base_speed_bonus
 
 
-## Writes the stored per-class pace multipliers onto one kart. The kart's
-## own *_multiplier fields are what RaceSimulator._eff_* reads, so this is
-## the only place class multipliers need to land.
 func _apply_class_pace_to(kart: Kart) -> void:
 	if kart == null or kart.vehicle_class == null:
 		return
@@ -732,10 +656,7 @@ func OnIncreaseClassGripMultiplier(amount: float, classId: StringName) -> void:
 func _on_kart_lap_completed(vehicle: Node2D) -> void:
 	var kart := vehicle as Kart
 	if kart != null:
-		# One LapCompleted event = one lap just finished by this kart.
-		# Emit that delta (1), not kart.laps_completed (the kart's running
-		# total): forwarding the total made main's laps += Laps counter
-		# grow 1, 3, 6, 10... instead of 1, 2, 3, 4...
+		# Emit the delta (1), not kart.laps_completed: main's laps counter adds the argument, so the total would grow 1, 3, 6, 10...
 		LapComplete.emit(1)
 
 
@@ -775,8 +696,5 @@ func _apply_track(track_index: int) -> void:
 
 
 func _update_switch_track_button_text() -> void:
-	# Player-hidden/dev-only: SwitchTrackButton is visible = false in track.tscn
-	# (track switching is via F3). Keep the node, its pressed handler and this
-	# text update so the smoke test's track_switch text assertions still pass.
 	if switchTrackButton != null and _current_track_index < trackNames.size():
 		switchTrackButton.text = "Track: %s >" % trackNames[_current_track_index]

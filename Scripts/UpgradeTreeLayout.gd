@@ -1,21 +1,18 @@
 class_name UpgradeTreeLayout
 extends RefCounted
 
-# Computed layout + reveal helpers for the upgrade tree (Session 1.1).
-# Pure logic, no stored state: positions are derived from the upgrade list
-# and reveal tiers from an explicit owned set.
-
 const BLOCK_PITCH: float = 192.0
-const RING_PITCH: float = 300.0
+const RING_PITCH: float = 380.0
 const TREE_CENTER: Vector2 = Vector2(672.0, 576.0)
+const LEAF_OFFSET: float = 340.0
+const BRANCH_GAP: float = 1150.0
+const SPLIT_LEAF_BACK: float = 120.0
+const SPLIT_LEAF_SIDE: float = 460.0
 const COLUMN_PITCH: float = 288.0
 const FIRST_COLUMN_X: float = 96.0
 const FIRST_ROW_Y: float = 96.0
 
-# Progression order for columns (starter car first, then the classes you
-# unlock, then shared Global tiles). Unknown groups sort alphabetically
-# after the known ones; "Global" is always last.
-const GROUP_PROGRESSION := ["JunkKart", "RentalKart", "SportKart", "SuperKart", "GTCar", "FormulaCar", "MP4_4"]
+const GROUP_PROGRESSION := ["JunkKart", "RentalKart", "SportKart", "MX5", "GT4", "GT3", "Formula4", "MP4_4", "SuperKart"]
 
 
 static func group_key(upgrade: UpgradeData) -> StringName:
@@ -33,15 +30,12 @@ static func group_key(upgrade: UpgradeData) -> StringName:
 
 
 static func compute(upgrades: Array) -> Dictionary:
-	# Collect valid nodes.
 	var nodes: Array[UpgradeData] = []
 	for entry in upgrades:
 		var upgrade := entry as UpgradeData
 		if upgrade != null:
 			nodes.append(upgrade)
 
-	# Find the trunk: BasePayStep if present, otherwise fall back to the
-	# legacy column layout (today's behaviour) for safety.
 	var base_pay: UpgradeData = null
 	for u in nodes:
 		if String(u.saveID) == "BasePayStep":
@@ -49,7 +43,6 @@ static func compute(upgrades: Array) -> Dictionary:
 			break
 
 	if base_pay == null:
-		# Legacy column fallback (today's behaviour).
 		var groups: Dictionary = {}
 		for entry in upgrades:
 			var upgrade := entry as UpgradeData
@@ -101,8 +94,6 @@ static func compute(upgrades: Array) -> Dictionary:
 			col_index += 1
 		return result
 
-	# Radial tree layout rooted at base_pay.
-	# Build children map from prerequisite graph (reverse edges).
 	var children: Dictionary = {}
 	for u in nodes:
 		children[u] = []
@@ -118,7 +109,6 @@ static func compute(upgrades: Array) -> Dictionary:
 				arr.append(u)
 			children[p] = arr
 
-	# Root candidates: nodes with empty prerequisites.
 	var root_candidates: Array[UpgradeData] = []
 	for u in nodes:
 		if u.prerequisites.is_empty():
@@ -127,7 +117,6 @@ static func compute(upgrades: Array) -> Dictionary:
 		return String(a.saveID) < String(b.saveID)
 	)
 
-	# Use BasePayStep as the single trunk; attach other root candidates to it.
 	var root: UpgradeData = base_pay
 	for r in root_candidates:
 		if r == root:
@@ -137,11 +126,9 @@ static func compute(upgrades: Array) -> Dictionary:
 			arr.append(r)
 		children[root] = arr
 
-	# Ensure every node is reachable: attach disconnected components to root.
 	var changed: bool = true
 	while changed:
 		changed = false
-		# BFS from root.
 		var depth: Dictionary = {}
 		var queue: Array = []
 		depth[root] = 0
@@ -156,7 +143,6 @@ static func compute(upgrades: Array) -> Dictionary:
 				if not depth.has(child):
 					depth[child] = int(depth.get(cur, 0)) + 1
 					queue.append(child)
-		# Attach unreached roots.
 		for u in nodes:
 			if depth.has(u):
 				continue
@@ -173,7 +159,6 @@ static func compute(upgrades: Array) -> Dictionary:
 					children[root] = arr2
 					changed = true
 
-	# Final BFS depths.
 	var depth_final: Dictionary = {}
 	var queue2: Array = []
 	depth_final[root] = 0
@@ -188,12 +173,10 @@ static func compute(upgrades: Array) -> Dictionary:
 			if not depth_final.has(child):
 				depth_final[child] = int(depth_final.get(cur, 0)) + 1
 				queue2.append(child)
-	# Any still-unreached (shouldn't happen) get depth 1.
 	for u in nodes:
 		if not depth_final.has(u):
 			depth_final[u] = 1
 
-	# Sort children by saveID for determinism.
 	for u in nodes:
 		var arr: Array = children.get(u, []) as Array
 		arr.sort_custom(func(a, b):
@@ -201,7 +184,6 @@ static func compute(upgrades: Array) -> Dictionary:
 		)
 		children[u] = arr
 
-	# Angle-based placement: children spread around parent angle with min spacing.
 	var positions: Dictionary = {}
 	positions[root] = TREE_CENTER
 
@@ -219,7 +201,6 @@ static func compute(upgrades: Array) -> Dictionary:
 	for i in range(n_root):
 		_place_radial(root_children[i] as UpgradeData, children, depth_final, positions, start_root + float(i) * step_root)
 
-	# Ensure all nodes have a position (safety).
 	for u in nodes:
 		if not positions.has(u):
 			positions[u] = TREE_CENTER
@@ -239,37 +220,59 @@ static func _place_radial(node: UpgradeData, children: Dictionary, depth: Dictio
 	if ch.is_empty():
 		return
 
-	var child_ring: int = ring + 1
-	var child_radius: float = RING_PITCH * float(child_ring)
-	var min_span: float = 0.0
-	if child_radius > 0.0:
-		min_span = BLOCK_PITCH / child_radius
+	var leaves: Array = []
+	var branches: Array = []
+	for c in ch:
+		var child := c as UpgradeData
+		var is_leaf: bool = (children.get(child, []) as Array).is_empty() and not String(child.saveID).begins_with("BuyNext")
+		if is_leaf:
+			leaves.append(child)
+		else:
+			branches.append(child)
 
-	var n: int = ch.size()
-	# Centre the "chain" child (saveID starts with "BuyNext") in the middle slot
-	# so the main branch stays straight instead of drifting sideways.
+	var direction: Vector2 = Vector2(cos(angle), sin(angle))
+	var sideways: Vector2 = Vector2(-direction.y, direction.x)
+	var node_pos: Vector2 = positions[node] as Vector2
+	var splits: bool = branches.size() > 1
+	for k in range(leaves.size()):
+		var side: float = 1.0 if k % 2 == 0 else -1.0
+		var tier: int = k / 2
+		var distance: float = LEAF_OFFSET * (1.0 + 0.8 * float(tier))
+		if splits:
+			positions[leaves[k]] = node_pos - direction * SPLIT_LEAF_BACK + sideways * side * (SPLIT_LEAF_SIDE + LEAF_OFFSET * 0.8 * float(tier))
+		else:
+			positions[leaves[k]] = node_pos + sideways * side * distance
+
+	var n: int = branches.size()
+	if n == 0:
+		return
 	var chain_idx: int = -1
+	var chain_size: int = -1
 	for i in range(n):
-		if String((ch[i] as UpgradeData).saveID).begins_with("BuyNext"):
-			chain_idx = i
-			break
+		if String((branches[i] as UpgradeData).saveID).begins_with("BuyNext"):
+			var size: int = _subtree_size(branches[i] as UpgradeData, children)
+			if size > chain_size:
+				chain_size = size
+				chain_idx = i
 	if chain_idx >= 0 and chain_idx != n >> 1:
-		var tmp = ch[chain_idx]
-		ch[chain_idx] = ch[n / 2]
-		ch[n / 2] = tmp
+		var tmp = branches[chain_idx]
+		branches[chain_idx] = branches[n / 2]
+		branches[n / 2] = tmp
+
+	var child_radius: float = RING_PITCH * float(ring + 1)
 	var step: float = 0.0
-	if n == 1:
-		step = 0.0
-	else:
-		step = max(min_span, min(PI / 4.0, TAU / float(n + 1)))
+	if n > 1:
+		step = min(PI / 3.0, BRANCH_GAP / child_radius)
 	var start: float = angle - float(n - 1) * step / 2.0
-	var branch_offset: float = 0.0
-	if angle > 0.01:
-		branch_offset = 0.1
-	elif angle < -0.01:
-		branch_offset = -0.1
 	for i in range(n):
-		_place_radial(ch[i] as UpgradeData, children, depth, positions, start + float(i) * step + branch_offset)
+		_place_radial(branches[i] as UpgradeData, children, depth, positions, start + float(i) * step)
+
+
+static func _subtree_size(node: UpgradeData, children: Dictionary) -> int:
+	var total: int = 1
+	for c in children.get(node, []) as Array:
+		total += _subtree_size(c as UpgradeData, children)
+	return total
 
 
 static func _level_of(upgrade: UpgradeData, owned: Dictionary) -> int:
@@ -322,8 +325,6 @@ static func tier_for_steps(steps: int) -> int:
 
 
 static func rings(upgrades: Array) -> Dictionary:
-	# BFS depths (ring index) per upgrade, mirroring compute()'s internal depth
-	# logic: same root/children/attachment rules.
 	var nodes: Array[UpgradeData] = []
 	for entry in upgrades:
 		var upgrade := entry as UpgradeData

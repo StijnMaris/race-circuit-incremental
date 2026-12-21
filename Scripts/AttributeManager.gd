@@ -2,7 +2,6 @@ class_name AttributeManager extends Node
 
 var effectDispatchTable: Dictionary = {}
 
-# Called when the node enters the scene tree for the first time.
 func _ready() -> void:
 	GameEvents.UpgradePurchased.connect(OnUpgradePurchased)
 	
@@ -10,7 +9,6 @@ func _ready() -> void:
 		GameEnums.AttributeType.CAR_ACCELERATION: UpdateCarSpeed
 	}
 
-# Called every frame. 'delta' is the elapsed time since the previous frame.
 func _process(delta: float) -> void:
 	pass
 
