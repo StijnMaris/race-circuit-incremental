@@ -1,0 +1,39 @@
+{
+  "$schema": "./models.schema.json",
+  "families": ["free", "go-free", "go", "claude"],
+  "roles": ["orchestrator", "planner", "implementer", "fast", "reviewer", "explore"],
+  "models": {
+    "free": {
+      "orchestrator": "opencode-go/beam-contributor#medium",
+      "planner": "opencode/subq-savant-1.4-free#high",
+      "implementer": "opencode/deepseek-v4.1-flash-free#high",
+      "fast": "opencode/nemotron-3.5-lightning-free",
+      "reviewer": "opencode/nemotron-3.5-super-vl-free#high",
+      "explore": "opencode/nemotron-3.5-lightning-free"
+    },
+    "go-free": {
+      "orchestrator": "opencode-go/beam-contributor#medium",
+      "planner": "opencode-go/subq-savant-1.4-free#high",
+      "implementer": "opencode-go/beam-contributor#high",
+      "fast": "opencode-go/iceman-contributor-free",
+      "reviewer": "opencode-go/subq-savant-1.4-free#high",
+      "explore": "opencode-go/iceman-contributor-free"
+    },
+    "go": {
+      "orchestrator": "opencode-go/claude-haiku-5-5#high",
+      "planner": "opencode-go/deepseek-v4-pro#high",
+      "implementer": "opencode-go/deepseek-v4.1-flash#high",
+      "fast": "opencode-go/glm-5.3-flash#low",
+      "reviewer": "opencode-go/qwen4-max#high",
+      "explore": "opencode-go/glm-5.3-flash#low"
+    },
+    "claude": {
+      "orchestrator": "claude-agent/sonnet#low",
+      "planner": "claude-agent/opus#medium",
+      "implementer": "claude-agent/sonnet#medium",
+      "fast": "claude-agent/haiku#low",
+      "reviewer": "claude-agent/sonnet#medium",
+      "explore": "claude-agent/haiku#low"
+    }
+  }
+}

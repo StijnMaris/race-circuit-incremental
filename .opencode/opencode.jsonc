@@ -1,0 +1,24 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  // Project-only multi-model setup. New sessions start with the single built-in
+  // `build` agent on Sonnet (cheapest for everyday fixes, tuning, debugging).
+  // Switch to `orchestrator-claude` only to run an execution plan.
+  // To swap a subagent model, edit .opencode/models.json and run generate-agents.py.
+  "default_agent": "build",
+  "agents": {
+    "build": {
+      "model": {
+        "providerID": "claude-agent",
+        "model": "sonnet"
+      }
+    },
+    // Built-in read-only search agent gets the cheap/fast free model.
+    // (orchestrator/planner/implementer/fast/reviewer models live in .opencode/agents/*.md)
+    "explore": {
+      "model": {
+        "providerID": "opencode",
+        "model": "nemotron-3.5-lightning-free"
+      }
+    }
+  }
+}
