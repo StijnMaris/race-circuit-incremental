@@ -34,7 +34,7 @@ const KERB_STRIP_PATHS := ["TopBar/KerbStrip", "DetailKerbStrip", "ScreenKerbBot
 # Kart sprite shown on kart-purchase tiles (Task 10). Like the pit sprite this
 # lives in the local Content/Temp folder, so a missing file just leaves the
 # tiles on their SVG icons.
-const KART_SPRITE_PATH: String = "res://Content/Temp/f1_pixel.png"
+const KART_SPRITE_PATH: String = "res://Content/Art/f1_pixel.png"
 
 # Colours come from the shared palette in UpgradeButton.gd (UpgradeNode).
 

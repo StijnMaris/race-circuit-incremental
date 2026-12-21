@@ -1,8 +1,8 @@
 [gd_scene format=3 uid="uid://btj0ajr42i0fd"]
 
 [ext_resource type="Script" uid="uid://cdpkpwlygvmmh" path="res://Scripts/MainViewUi.gd" id="1_h2o1d"]
-[ext_resource type="Texture2D" uid="uid://dd8xkbohcmn7k" path="res://Content/Temp/mugello pit pixel.png" id="3_qvblb"]
-[ext_resource type="Texture2D" uid="uid://dochexxrhvsgb" path="res://Content/Temp/mugello pit upgrades pixel.png" id="4_qm1vg"]
+[ext_resource type="Texture2D" uid="uid://dd8xkbohcmn7k" path="res://Content/Art/mugello pit pixel.png" id="3_qvblb"]
+[ext_resource type="Texture2D" uid="uid://dochexxrhvsgb" path="res://Content/Art/mugello pit upgrades pixel.png" id="4_qm1vg"]
 [ext_resource type="FontFile" uid="uid://cmv3yxhhac4mx" path="res://Resources/UI/fonts/Silkscreen-Bold.ttf" id="5_bold"]
 
 [node name="MainViewUI" type="Control" unique_id=404038304 node_paths=PackedStringArray("moneyLabel", "lapsLabel", "incomeLabel", "carsLabel", "boostBar", "boostValueLabel")]

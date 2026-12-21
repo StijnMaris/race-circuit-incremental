@@ -29,7 +29,7 @@ const HINT_PLATE_ALPHA: float = 0.85
 # Pit-building sprite. Content/Temp is a local, git-ignored folder; when the
 # sprite is missing or not imported pit_building_region() returns null and the
 # menu skips the emblem.
-const PIT_SPRITE_PATH := "res://Content/Temp/mugello pit pixel.png"
+const PIT_SPRITE_PATH := "res://Content/Art/mugello pit pixel.png"
 # Roof + windows + front bays of the left end of the 1377x768 sprite, taken
 # from its measured ink bbox (146,127)-(1012,628). Aspect 354:293 reads at
 # ~77x64 px inside the 84px top bar.
