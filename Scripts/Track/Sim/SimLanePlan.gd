@@ -1,0 +1,348 @@
+class_name SimLanePlan
+extends RefCounted
+
+const MAX_OBSTACLES_AHEAD: int = 8
+const MAX_OBSTACLES_BEHIND: int = 2
+const LANE_CANDIDATES: int = 25
+const REACTION_SECONDS: float = 0.3
+const MIN_HORIZON_SECONDS: float = 1.0
+const MAX_HORIZON_SECONDS: float = 4.0
+const TRAJECTORY_DT: float = 0.05
+const BODY_LATERAL_RATE_PER_SPEED: float = 0.3
+const BODY_LATERAL_RATE_MIN: float = 28.0
+const BODY_LATERAL_DEAD_TIME: float = 0.04
+const PLAN_EVERY_TICKS: int = 3
+const BRAKE_SAFETY_GAP: float = 1.0
+const LANE_CHANGE_COST: float = 1.0
+const PREFERRED_LANE_COST: float = 0.3
+
+var sim: RaceSimulator
+var enabled: bool = true
+var plans: Dictionary = {}
+var _tick: int = 0
+var _trajectories: Dictionary = {}
+
+
+func _init(owner: RaceSimulator) -> void:
+	sim = owner
+
+
+func clear() -> void:
+	plans.clear()
+
+
+func update_all(ordered: Array[Kart]) -> void:
+	_tick += 1
+	_trajectories.clear()
+	for kart in plans.keys():
+		if kart == null or not is_instance_valid(kart) or not sim.karts.has(kart):
+			plans.erase(kart)
+	if not enabled:
+		plans.clear()
+		return
+	for index in range(ordered.size()):
+		var kart: Kart = ordered[index]
+		if kart == null or not _plans_for_state(kart):
+			plans.erase(kart)
+			continue
+		if (_tick + index) % PLAN_EVERY_TICKS != 0 and plans.has(kart):
+			continue
+		var plan: Dictionary = plan_for(kart, ordered, index)
+		if (plan["obstacles"] as Array).is_empty():
+			plans.erase(kart)
+		else:
+			plans[kart] = plan
+
+
+func plan_for(kart: Kart, ordered: Array[Kart], index: int) -> Dictionary:
+	var horizon: float = horizon_seconds(kart)
+	var own: Dictionary = _trajectory(kart, horizon)
+	var obstacles: Array[Dictionary] = _collect_obstacles(kart, ordered, index, own, horizon)
+	var plan: Dictionary = {
+		"obstacles": obstacles,
+		"groups": [],
+		"path": [],
+		"feasible": true,
+		"lane_v": kart.target_v,
+		"brake_cap": INF,
+		"blocker": null,
+		"horizon": horizon,
+	}
+	if obstacles.is_empty():
+		return plan
+	var groups: Array[Dictionary] = _group_obstacles(obstacles)
+	plan["groups"] = groups
+	var slice: TrackSlice = sim.get_slice_at_distance(kart.body_distance_along_track)
+	if slice == null:
+		return plan
+	var lanes: PackedFloat32Array = _lane_grid(kart, slice)
+	if lanes.is_empty():
+		return plan
+	var preferred_v: float = kart.target_v if _is_pass_state(kart) else sim.cruise_line_v(kart, kart.distance_along_track)
+	var solved: Dictionary = _solve(kart, groups, lanes, preferred_v, own)
+	plan["feasible"] = bool(solved["feasible"])
+	if bool(solved["feasible"]):
+		var chosen: PackedFloat32Array = solved["lanes"]
+		var path: Array[Dictionary] = [{"d": kart.body_distance_along_track, "v": kart.body_lateral_offset}]
+		for group_index in range(groups.size()):
+			var first: Dictionary = (groups[group_index]["obstacles"] as Array)[0]
+			var other: Kart = first["kart"]
+			path.append({"d": other.body_distance_along_track, "v": chosen[group_index]})
+		plan["path"] = path
+		plan["lane_v"] = chosen[0]
+	else:
+		var blocker_group: Dictionary = groups[int(solved["failed_group"])]
+		var blocker: Dictionary = (blocker_group["obstacles"] as Array)[0]
+		plan["fail"] = solved["fail"]
+		plan["blocker"] = blocker["kart"]
+		plan["brake_cap"] = _brake_cap(kart, blocker)
+	return plan
+
+
+func horizon_seconds(kart: Kart) -> float:
+	var braking: float = maxf(sim._guide._eff_braking(kart), 1.0)
+	var brake_time: float = kart.guide_speed / (2.0 * braking)
+	var lane_width: float = 2.0 * (sim._kart_half_extents(kart).y * 2.0 + RaceSimulator.PASS_CLEARANCE_MARGIN)
+	var steer_time: float = lane_width / _lateral_rate(kart.guide_speed)
+	return clampf(maxf(brake_time, steer_time) + REACTION_SECONDS, MIN_HORIZON_SECONDS, MAX_HORIZON_SECONDS)
+
+
+func _lateral_rate(speed: float) -> float:
+	return maxf(BODY_LATERAL_RATE_PER_SPEED * speed, BODY_LATERAL_RATE_MIN)
+
+
+func _plans_for_state(kart: Kart) -> bool:
+	match kart.state:
+		GameEnums.GuideState.CRUISE, GameEnums.GuideState.REJOIN_LINE, GameEnums.GuideState.FOLLOW, GameEnums.GuideState.PASS_SETUP, GameEnums.GuideState.PASS_COMMIT:
+			return true
+	return false
+
+
+func _is_pass_state(kart: Kart) -> bool:
+	return kart.state == GameEnums.GuideState.FOLLOW or kart.state == GameEnums.GuideState.PASS_SETUP or kart.state == GameEnums.GuideState.PASS_COMMIT
+
+
+func _trajectory(kart: Kart, horizon: float) -> Dictionary:
+	var steps: int = int(ceilf(horizon / TRAJECTORY_DT))
+	var cached: Dictionary = _trajectories.get(kart, {})
+	if not cached.is_empty() and (cached["s"] as PackedFloat32Array).size() >= steps + 1:
+		return cached
+	var distances := PackedFloat32Array()
+	var speeds := PackedFloat32Array()
+	distances.resize(steps + 1)
+	speeds.resize(steps + 1)
+	distances[0] = 0.0
+	speeds[0] = kart.guide_speed
+	var top: float = sim._guide._eff_top_speed(kart)
+	var accel: float = sim._guide._eff_accel(kart)
+	var condition: float = sim._guide._fuel_speed_factor(kart) * sim._guide._tyre_speed_factor(kart)
+	var speed: float = kart.guide_speed
+	var origin: float = kart.body_distance_along_track
+	for step in range(1, steps + 1):
+		var probe: float = clampf(speed * RaceSimulator.LOOKAHEAD_TIME_FACTOR, RaceSimulator.LOOKAHEAD_MIN_DISTANCE, RaceSimulator.LOOKAHEAD_MAX_DISTANCE)
+		var target: float = top
+		var probe_slice: TrackSlice = sim.get_slice_at_distance(origin + distances[step - 1] + probe)
+		if probe_slice != null:
+			target = minf(target, sim._guide._corner_speed_limit(kart, probe_slice))
+		target *= condition
+		speed = move_toward(speed, target, accel * TRAJECTORY_DT)
+		speeds[step] = speed
+		distances[step] = distances[step - 1] + speed * TRAJECTORY_DT
+	var result: Dictionary = {"s": distances, "v": speeds}
+	_trajectories[kart] = result
+	return result
+
+
+func _collect_obstacles(kart: Kart, ordered: Array[Kart], index: int, own: Dictionary, horizon: float) -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
+	var count: int = ordered.size()
+	if count < 2 or sim.lap_length <= 0.0:
+		return result
+	var candidates: Array[Kart] = []
+	for step in range(1, mini(MAX_OBSTACLES_AHEAD, count - 1) + 1):
+		candidates.append(ordered[(index + step) % count])
+	for step in range(1, mini(MAX_OBSTACLES_BEHIND, count - 1) + 1):
+		var behind: Kart = ordered[(index - step + count) % count]
+		if not candidates.has(behind):
+			candidates.append(behind)
+	var half: Vector2 = sim._kart_half_extents(kart)
+	var own_s: PackedFloat32Array = own["s"]
+	var own_v: PackedFloat32Array = own["v"]
+	var steps: int = int(ceilf(horizon / TRAJECTORY_DT))
+	for other in candidates:
+		if other == null or other == kart or other.elevation_layer != kart.elevation_layer:
+			continue
+		if other.state == GameEnums.GuideState.PIT_STOP:
+			continue
+		var other_half: Vector2 = sim._kart_half_extents(other)
+		var centre_delta: float = sim._nearest_lap_delta(kart.body_distance_along_track, other.body_distance_along_track)
+		var half_sum: float = half.x + other_half.x
+		var gap: float = centre_delta - half_sum
+		if gap > maxf(kart.guide_speed, 1.0) * horizon:
+			continue
+		var other_traj: Dictionary = _trajectory(other, horizon)
+		var other_s: PackedFloat32Array = other_traj["s"]
+		var other_v: PackedFloat32Array = other_traj["v"]
+		var enter_step: int = -1
+		var exit_step: int = -1
+		for step in range(0, steps + 1):
+			var front_gap: float = centre_delta + other_s[step] - own_s[step] - half_sum
+			if enter_step < 0 and front_gap <= 0.0:
+				enter_step = step
+			if front_gap <= -2.0 * half_sum:
+				exit_step = step
+				break
+		if enter_step < 0:
+			continue
+		if exit_step == 0:
+			continue
+		if exit_step < 0:
+			exit_step = steps
+		var enter_time: float = float(enter_step) * TRAJECTORY_DT
+		var exit_time: float = float(exit_step) * TRAJECTORY_DT
+		result.append({
+			"kart": other,
+			"gap": gap,
+			"closing": own_v[enter_step] - other_v[enter_step],
+			"speed": own_v[enter_step],
+			"enter": enter_time,
+			"exit": exit_time,
+			"v": _predicted_lateral(other, (enter_time + exit_time) * 0.5),
+			"clearance": sim._overtaking._pass_clearance(kart, other),
+		})
+	result.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a["enter"]) < float(b["enter"]))
+	return result
+
+
+func _predicted_lateral(other: Kart, seconds: float) -> float:
+	var future_distance: float = other.body_distance_along_track + other.guide_speed * seconds
+	var target_v: float = other.target_v
+	if other.state == GameEnums.GuideState.CRUISE:
+		target_v = sim.cruise_line_v(other, future_distance)
+	return move_toward(other.body_lateral_offset, target_v, _lateral_rate(other.guide_speed) * maxf(seconds - BODY_LATERAL_DEAD_TIME, 0.0))
+
+
+func _group_obstacles(obstacles: Array[Dictionary]) -> Array[Dictionary]:
+	var groups: Array[Dictionary] = []
+	for obstacle in obstacles:
+		if not groups.is_empty() and float(obstacle["enter"]) < float(groups[groups.size() - 1]["exit"]):
+			var last: Dictionary = groups[groups.size() - 1]
+			(last["obstacles"] as Array).append(obstacle)
+			last["exit"] = maxf(float(last["exit"]), float(obstacle["exit"]))
+		else:
+			groups.append({"enter": float(obstacle["enter"]), "exit": float(obstacle["exit"]), "speed": float(obstacle["speed"]), "obstacles": [obstacle]})
+	return groups
+
+
+func _lane_grid(kart: Kart, slice: TrackSlice) -> PackedFloat32Array:
+	var bounds: Vector2 = sim._overtaking._pass_lane_bounds(slice, kart)
+	var lanes := PackedFloat32Array()
+	if bounds.y <= bounds.x:
+		return lanes
+	for lane_index in range(LANE_CANDIDATES):
+		lanes.append(lerpf(bounds.x, bounds.y, float(lane_index) / float(LANE_CANDIDATES - 1)))
+	lanes.append(clampf(kart.body_lateral_offset, bounds.x, bounds.y))
+	lanes.sort()
+	return lanes
+
+
+func _lane_free(kart: Kart, group: Dictionary, lane_v: float) -> bool:
+	var first: Dictionary = (group["obstacles"] as Array)[0]
+	var other: Kart = first["kart"]
+	var slice: TrackSlice = sim.get_slice_at_distance(other.body_distance_along_track)
+	if slice != null:
+		var bounds: Vector2 = sim._overtaking._pass_lane_bounds(slice, kart)
+		if lane_v < bounds.x or lane_v > bounds.y:
+			return false
+	for obstacle in group["obstacles"]:
+		if absf(lane_v - float(obstacle["v"])) < float(obstacle["clearance"]):
+			return false
+	return true
+
+
+func _reach(speed: float, seconds: float) -> float:
+	return _lateral_rate(speed) * maxf(seconds - BODY_LATERAL_DEAD_TIME, 0.0)
+
+
+func _solve(kart: Kart, groups: Array[Dictionary], lanes: PackedFloat32Array, preferred_v: float, _own: Dictionary) -> Dictionary:
+	var lane_count: int = lanes.size()
+	var group_count: int = groups.size()
+	var previous_cost := PackedFloat32Array()
+	previous_cost.resize(lane_count)
+	var parents: Array[PackedInt32Array] = []
+	var previous_exit: float = 0.0
+	for group_index in range(group_count):
+		var group: Dictionary = groups[group_index]
+		var reach: float = _reach(float(group["speed"]), float(group["enter"]) - previous_exit)
+		var cost := PackedFloat32Array()
+		cost.resize(lane_count)
+		var parent := PackedInt32Array()
+		parent.resize(lane_count)
+		var any_reachable: bool = false
+		for lane_index in range(lane_count):
+			cost[lane_index] = INF
+			parent[lane_index] = -1
+			var lane_v: float = lanes[lane_index]
+			if not _lane_free(kart, group, lane_v):
+				continue
+			var preference: float = absf(lane_v - preferred_v) * PREFERRED_LANE_COST
+			if group_index == 0:
+				if absf(lane_v - kart.body_lateral_offset) <= reach + 0.01:
+					cost[lane_index] = absf(lane_v - kart.body_lateral_offset) * LANE_CHANGE_COST + preference
+					any_reachable = true
+				continue
+			var best: float = INF
+			var best_parent: int = -1
+			for from_index in range(lane_count):
+				if is_inf(previous_cost[from_index]):
+					continue
+				var shift: float = absf(lane_v - lanes[from_index])
+				if shift > reach + 0.01:
+					continue
+				var total: float = previous_cost[from_index] + shift * LANE_CHANGE_COST
+				if total < best:
+					best = total
+					best_parent = from_index
+			if best_parent >= 0:
+				cost[lane_index] = best + preference
+				parent[lane_index] = best_parent
+				any_reachable = true
+		if not any_reachable:
+			return {"feasible": false, "failed_group": group_index, "fail": _failure_reason(kart, group, lanes, reach, previous_cost, group_index)}
+		parents.append(parent)
+		previous_cost = cost
+		previous_exit = float(group["exit"])
+	var best_end: int = 0
+	for lane_index in range(lane_count):
+		if previous_cost[lane_index] < previous_cost[best_end]:
+			best_end = lane_index
+	var chosen := PackedFloat32Array()
+	chosen.resize(group_count)
+	var cursor: int = best_end
+	for group_index in range(group_count - 1, -1, -1):
+		chosen[group_index] = lanes[cursor]
+		cursor = parents[group_index][cursor]
+	return {"feasible": true, "lanes": chosen}
+
+
+func _failure_reason(kart: Kart, group: Dictionary, lanes: PackedFloat32Array, reach: float, previous_cost: PackedFloat32Array, group_index: int) -> Dictionary:
+	var free_count: int = 0
+	var need: float = INF
+	for lane_index in range(lanes.size()):
+		if not _lane_free(kart, group, lanes[lane_index]):
+			continue
+		free_count += 1
+		if group_index == 0:
+			need = minf(need, absf(lanes[lane_index] - kart.body_lateral_offset))
+			continue
+		for from_index in range(lanes.size()):
+			if not is_inf(previous_cost[from_index]):
+				need = minf(need, absf(lanes[lane_index] - lanes[from_index]))
+	return {"reason": "blocked" if free_count == 0 else "reach", "group": group_index, "obstacles": (group["obstacles"] as Array).size(), "free_lanes": free_count, "need": need, "have": reach}
+
+
+func _brake_cap(kart: Kart, blocker: Dictionary) -> float:
+	var other: Kart = blocker["kart"]
+	var braking: float = maxf(sim._guide._eff_braking(kart), 1.0)
+	var usable_gap: float = maxf(float(blocker["gap"]) - BRAKE_SAFETY_GAP, 0.0)
+	return other.guide_speed + sqrt(2.0 * braking * usable_gap)

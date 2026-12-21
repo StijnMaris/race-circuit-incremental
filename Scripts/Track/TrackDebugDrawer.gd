@@ -1,18 +1,75 @@
 class_name TrackDebugDrawer extends Node2D
 
 var simulator: RaceSimulator
-# How far ahead of each kart its own racing line is drawn (px).
 const KART_LINE_PREVIEW_LENGTH: float = 220.0
-# >0 draws the white edge lines at this half-width instead of the
-# slice widths. Set by Track.gd for authored tracks so the lines
-# follow the painted road in the artwork (the simulator road is
-# deliberately wider than the paint). 0 = use slice widths
-# (procedural renderer draws at slice widths, so they agree).
 var visual_half_width: float = 0.0
 
 
 func set_simulator(simulator: RaceSimulator) -> void:
 	self.simulator = simulator
+
+
+func _pit_status_label(kart: Kart) -> String:
+	var place: int = simulator._pit_order.find(kart) + 1
+	var place_text: String = " #%d" % place if place > 0 else ""
+	if kart.state == GameEnums.GuideState.PIT_ENTRY:
+		return "PIT IN" + place_text
+	var parts: PackedStringArray = []
+	if simulator._fuel_servicing == kart:
+		parts.append("FUEL %.1fs" % simulator._fuel_service_timer)
+	if simulator._tyre_servicing == kart:
+		parts.append("TYRES %.1fs" % simulator._tyre_service_timer)
+	if not parts.is_empty():
+		return "ACTIVE " + " + ".join(parts)
+	var waiting: PackedStringArray = []
+	var remaining: int = kart.pit_services_needed & ~kart.pit_services_done
+	if (remaining & RaceSimulator.PIT_SERVICE_FUEL) != 0:
+		waiting.append("fuel")
+	if (remaining & RaceSimulator.PIT_SERVICE_TYRES) != 0:
+		waiting.append("tyres")
+	return "QUEUED%s %s" % [place_text, "+".join(waiting)]
+
+
+func _draw_lane_plans() -> void:
+	var ok_color := Color(0.2, 1.0, 0.5, 0.95)
+	var brake_color := Color(1.0, 0.2, 0.2, 0.95)
+	var obstacle_color := Color(1.0, 0.5, 0.1, 0.85)
+	var font: Font = ThemeDB.fallback_font
+	for kart in simulator._lane_plan.plans.keys():
+		if kart == null or not is_instance_valid(kart):
+			continue
+		var plan: Dictionary = simulator._lane_plan.plans[kart]
+		var feasible: bool = bool(plan["feasible"])
+		var plan_color: Color = ok_color if feasible else brake_color
+		for obstacle in plan["obstacles"]:
+			var other: Kart = obstacle["kart"]
+			var obstacle_v: float = float(obstacle["v"])
+			var clearance: float = float(obstacle["clearance"])
+			var obstacle_d: float = other.body_distance_along_track
+			var body_half: float = simulator._kart_half_extents(other).y
+			var zone_color: Color = obstacle_color
+			zone_color.a = 0.3
+			draw_line(simulator._world_pos_at(obstacle_d, obstacle_v - clearance), simulator._world_pos_at(obstacle_d, obstacle_v + clearance), zone_color, 1.5)
+			var band_from: Vector2 = simulator._world_pos_at(obstacle_d, obstacle_v - body_half)
+			var band_to: Vector2 = simulator._world_pos_at(obstacle_d, obstacle_v + body_half)
+			draw_line(band_from, band_to, obstacle_color, 3.0)
+			draw_circle(simulator._world_pos_at(obstacle_d, obstacle_v), 2.5, obstacle_color)
+			draw_string(font, band_to + Vector2(4.0, 0.0), "%.2fs" % float(obstacle["enter"]), HORIZONTAL_ALIGNMENT_LEFT, -1, 9, obstacle_color)
+		var path: Array = plan["path"]
+		if path.size() >= 2:
+			var points := PackedVector2Array()
+			for node in path:
+				points.append(simulator._world_pos_at(float(node["d"]), float(node["v"])))
+			draw_polyline(points, plan_color, 2.5)
+			for point_index in range(1, points.size()):
+				draw_circle(points[point_index], 3.0, plan_color)
+		var label: String = "PLAN lane %.0f (%d ahead)" % [float(plan["lane_v"]), (plan["obstacles"] as Array).size()]
+		if not feasible:
+			var fail: Dictionary = plan.get("fail", {})
+			label = "NO PATH brake cap %d" % int(roundf(float(plan["brake_cap"])))
+			if not fail.is_empty():
+				label += " [%s grp%d obs%d free%d need%.0f have%.0f]" % [fail["reason"], int(fail["group"]), int(fail["obstacles"]), int(fail["free_lanes"]), float(fail["need"]), float(fail["have"])]
+		draw_string(font, kart.position + Vector2(-26.0, 22.0), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, plan_color)
 
 
 func _ready() -> void:
@@ -49,9 +106,6 @@ func _draw() -> void:
 		right_points.append(right_points[0])
 		draw_polyline(right_points, edge_color, 2.0)
 
-	# Cruise paths 0 and 2, fixed colours, drawn as wrapped per-slice
-	# segments: path 0 (-normal side) in cyan, path 2 (+normal side) in
-	# orange. Path 1 is the dashed magenta loop below.
 	var path0_color := Color(0.3, 0.8, 1.0, 0.9)
 	var path2_color := Color(1.0, 0.6, 0.2, 0.9)
 	for slice_index in range(slices.size()):
@@ -62,8 +116,6 @@ func _draw() -> void:
 		draw_line(from_slice.get_world_pos(from_slice.get_path_v(0)), to_slice.get_world_pos(to_slice.get_path_v(0)), path0_color, 2.0)
 		draw_line(from_slice.get_world_pos(from_slice.get_path_v(2)), to_slice.get_world_pos(to_slice.get_path_v(2)), path2_color, 2.0)
 
-	# Shared racing line (TrackSlice.racing_line_n at full commitment),
-	# green: what a fully committed driver with no variation would drive.
 	var racing_line_color := Color(0.3, 1.0, 0.4, 0.9)
 	var racing_line_points := PackedVector2Array()
 	for slice in slices:
@@ -73,11 +125,6 @@ func _draw() -> void:
 		racing_line_points.append(racing_line_points[0])
 		draw_polyline(racing_line_points, racing_line_color, 2.0)
 
-	# Dashed magenta = middle cruise path (path 1), drawn between the
-	# cyan path 0 and orange path 2 above so the sideways shift between
-	# paths is visible. Reads get_path_v(1), not 0: path 1 is the
-	# centre clamped into the usable corridor, so it is not 0 where
-	# the corridor is asymmetric (Mugello car inset).
 	var center_color := Color(1.0, 0.2, 1.0, 0.85)
 	for slice_index in range(slices.size()):
 		var from_slice: TrackSlice = slices[slice_index]
@@ -96,9 +143,6 @@ func _draw() -> void:
 			draw_line(from_pos + dash_dir * draw_from, from_pos + dash_dir * draw_to, center_color, 2.0)
 			draw_from += 12.0
 
-	# Authored Mugello line (grey, thin): hand-authored baseline next to
-	# the coloured optimised line so the comparison is visible. Generated
-	# circuits (all-zero authored values) draw nothing extra.
 	var authored_color := Color(0.6, 0.6, 0.6, 0.9)
 	var authored_points := PackedVector2Array()
 	var has_authored_line := false
@@ -119,13 +163,6 @@ func _draw() -> void:
 		draw_line(kart.position, kart.guide_world_pos, leash_color, 1.5)
 		draw_circle(kart.guide_world_pos, 3.0, leash_color)
 
-	# Aim point (white ring): the lookahead slice's cruise-target point
-	# the guide is chasing this tick (CRUISE/REJOIN only - other states
-	# aim at pass lanes/pit lane instead), i.e. the point on the kart's
-	# chosen cruise path ahead of it. The cyan seek point above sits at
-	# the guide's current, still-moving offset, so in transitions it
-	# legitimately sits between cruise paths; the ring shows where it
-	# is heading.
 	var aim_color := Color(1.0, 1.0, 1.0, 0.9)
 	for kart in simulator.karts:
 		if kart == null:
@@ -139,10 +176,6 @@ func _draw() -> void:
 		draw_arc(aim_pos, 5.0, 0.0, TAU, 20, aim_color, 1.5)
 		draw_circle(aim_pos, 1.5, aim_color)
 
-	# Collision boxes: each kart's rotated collision rectangle, taken from
-	# RaceSimulator.get_kart_box_corners (the same box _resolve_bumps
-	# tests), plus a heading tick from the centre to the nose. The box
-	# turns bright yellow while kart.bump_grip_timer > 0 (a fresh hit).
 	var collision_color := Color(1.0, 0.25, 0.25, 0.8)
 	var collision_hit_color := Color(1.0, 0.95, 0.3, 1.0)
 	for kart in simulator.karts:
@@ -152,14 +185,9 @@ func _draw() -> void:
 		if box_corners.size() < 4:
 			continue
 		var box_color: Color = collision_hit_color if kart.bump_grip_timer > 0.0 else collision_color
-		box_corners.append(box_corners[0])
-		draw_polyline(box_corners, box_color, 1.5)
+		draw_polyline(simulator.get_kart_outline_points(kart), box_color, 1.5)
 		draw_line(kart.position, (box_corners[0] + box_corners[1]) * 0.5, box_color, 1.0)
 
-	# Each kart's own racing line (RaceSimulator.cruise_line_v) for the
-	# next KART_LINE_PREVIEW_LENGTH px from its body, in the class tint,
-	# so per-driver line variety is visible. The small square is where
-	# the body is steering this tick (kart.steer_target_pos).
 	for kart in simulator.karts:
 		if kart == null:
 			continue
@@ -177,20 +205,13 @@ func _draw() -> void:
 		draw_rect(Rect2(aim_pos - Vector2(4.0, 4.0), Vector2(8.0, 8.0)), Color(0.0, 0.0, 0.0, 0.85))
 		draw_rect(Rect2(aim_pos - Vector2(2.5, 2.5), Vector2(5.0, 5.0)), line_color)
 
-	# Pit lanes (debug): pit-lane centre line, merge start/end markers,
-	# generic and per-kart merge ramps, pit-entry slide approximation and
-	# PIT IN / PIT STOP labels. The path samplers below index
-	# simulator.slices directly, so skip the rest of the overlay on a
-	# degenerate circuit.
+	if simulator.lap_length > 0.0 and not simulator.slices.has(null):
+		_draw_lane_plans()
+
 	if simulator.lap_length <= 0.0 or simulator.slice_spacing <= 0.0 or simulator.slices.has(null):
 		return
 	var pit_color := Color(1.0, 0.85, 0.1, 0.95)
 
-	# Whole lane path (solid yellow), sampled every 10 px from the entry
-	# ramp start through the entry ramp, the lane and the exit ramp to
-	# the pit exit (lane end): racing line -> pit lane offset over the
-	# entry ramp, pit lane offset along the lane, then pit lane offset ->
-	# racing line over the exit ramp.
 	var lane_length: float = simulator.pit_lane_length()
 	var lane_start_d: float = simulator.pit_lane_start()
 	var lap_length: float = simulator.lap_length
@@ -228,10 +249,6 @@ func _draw() -> void:
 	if lane_points.size() >= 2:
 		draw_polyline(lane_points, pit_color, 2.0)
 
-	# Per-kart pit paths (class tint, thin): every kart in PIT_ENTRY or
-	# PIT_EXIT shows the path it actually follows for the next 400 px
-	# from its body, sampled every 10 px from the simulator's entry/exit
-	# lateral helpers.
 	for kart in simulator.karts:
 		if kart == null or not is_instance_valid(kart):
 			continue
@@ -252,9 +269,6 @@ func _draw() -> void:
 		if path_points.size() >= 2:
 			draw_polyline(path_points, path_color, 1.5)
 
-	# Pit markers (yellow): a tick from lateral -12 across to beyond the
-	# pit lane at the entry ramp start, the pit box / spawn point and the
-	# exit ramp start/end, each with a small label.
 	var marker_font: Font = ThemeDB.fallback_font
 	var pit_markers: Array = [
 		[entry_ramp_start_d, "PIT ENTRY"],
@@ -270,28 +284,19 @@ func _draw() -> void:
 		draw_line(marker_slice.get_world_pos(-12.0), marker_outer, pit_color, 2.0)
 		draw_string(marker_font, marker_outer + Vector2(4.0, 4.0), String(marker[1]), HORIZONTAL_ALIGNMENT_LEFT, -1, 10, pit_color)
 
-	# PIT IN / PIT STOP labels (yellow): karts sliding onto the pit lane
-	# and karts stopped for service.
 	for kart in simulator.karts:
 		if kart == null or not is_instance_valid(kart):
 			continue
-		var pit_label: String = ""
-		match kart.state:
-			GameEnums.GuideState.PIT_ENTRY:
-				pit_label = "PIT IN"
-			GameEnums.GuideState.PIT_STOP:
-				pit_label = "PIT STOP"
-			_:
-				continue
-		draw_string(marker_font, kart.position + Vector2(-20.0, -16.0), pit_label, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, pit_color)
+		if kart.state != GameEnums.GuideState.PIT_ENTRY and kart.state != GameEnums.GuideState.PIT_STOP:
+			continue
+		var label_color: Color = pit_color
+		var pit_label: String = _pit_status_label(kart)
+		if pit_label.begins_with("ACTIVE"):
+			label_color = Color(0.4, 1.0, 0.4, 1.0)
+		elif pit_label.begins_with("QUEUED"):
+			label_color = Color(1.0, 0.6, 0.2, 1.0)
+		draw_string(marker_font, kart.position + Vector2(-20.0, -16.0), pit_label, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, label_color)
 
-	# Pass/defence lane + leader gap (Session 1.2): karts in FOLLOW /
-	# PASS_SETUP / PASS_COMMIT show the lateral target they are steering
-	# for (kart.target_v - for FOLLOW that is the tuck-in line plus any
-	# leader defence offset; for PASS_* it is the locked pass lane) as a
-	# short along-track segment, plus the gap to kart.pass_target in
-	# pixels. A negative gap means the kart is already past its target
-	# (normal late in PASS_COMMIT, before OvertakeCompleted fires).
 	var follow_color := Color(1.0, 0.9, 0.2, 0.95)
 	var setup_color := Color(0.4, 1.0, 0.4, 0.95)
 	var commit_color := Color(0.7, 0.8, 1.0, 0.95)
@@ -323,7 +328,5 @@ func _draw() -> void:
 			continue
 		var gap: float = simulator._distance_gap_ahead(kart, leader)
 		if gap > simulator.lap_length * 0.5:
-			# Wrapped past half the lap: the kart is ahead of its pass
-			# target, so show the signed gap (negative = ahead by).
 			gap = -simulator._distance_gap_ahead(leader, kart)
 		draw_string(gap_font, kart.position + Vector2(-26.0, -16.0), "%s gap %dpx" % [state_label, int(round(gap))], HORIZONTAL_ALIGNMENT_LEFT, -1, 10, pass_color)

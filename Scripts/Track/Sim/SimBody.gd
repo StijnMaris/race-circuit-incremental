@@ -1,0 +1,170 @@
+class_name SimBody
+extends RefCounted
+
+var sim: RaceSimulator
+
+
+func _init(owner: RaceSimulator) -> void:
+	sim = owner
+
+
+func _step_body(delta_time: float) -> void:
+	if sim.slices.is_empty() or sim.lap_length <= 0.0:
+		return
+	for kart in sim.karts:
+		if kart == null:
+			continue
+		var guide_pos: Vector2 = sim.get_guide_world_pos(kart)
+		var mistake_type_body: int = sim._active_mistake_type(kart)
+
+		if mistake_type_body == int(GameEnums.MistakeType.SPINOUT):
+			var spin_slice: TrackSlice = sim._nearest_local_slice(kart)
+			var spin_dir: float = signf(spin_slice.curvature) if spin_slice != null and absf(spin_slice.curvature) > 0.0005 else 1.0
+			kart.heading += RaceSimulator.SPIN_ROTATION_SPEED * spin_dir * delta_time
+			kart.velocity = kart.velocity.move_toward(Vector2.ZERO, RaceSimulator.SPIN_DRAG * delta_time)
+		else:
+			var turn_factor: float = 1.0
+			var mistake_grip_factor: float = 1.0
+			match mistake_type_body:
+				GameEnums.MistakeType.LOCKED_BRAKES:
+					turn_factor = 0.4
+					mistake_grip_factor *= 0.4
+				GameEnums.MistakeType.OVERSTEER_DRIFT:
+					mistake_grip_factor *= 0.55
+				GameEnums.MistakeType.RUNNING_WIDE:
+					mistake_grip_factor *= 0.6
+				_:
+					pass
+
+			var steer_target: Vector2 = _body_steer_target(kart, guide_pos)
+			kart.steer_target_pos = steer_target
+			for other in sim.get_nearby_karts(kart, 5):
+				if other == null or other == kart or other.elevation_layer != kart.elevation_layer:
+					continue
+				var neighbor_dist: float = kart.position.distance_to(other.position)
+				if neighbor_dist >= RaceSimulator.AVOIDANCE_DISTANCE:
+					continue
+				var away: Vector2 = Vector2.from_angle(kart.heading + PI / 2.0) if neighbor_dist <= 0.01 else (kart.position - other.position) / neighbor_dist
+				steer_target += away * (RaceSimulator.AVOIDANCE_DISTANCE - neighbor_dist) * RaceSimulator.AVOIDANCE_STRENGTH
+			if steer_target.distance_squared_to(kart.position) > 1.0:
+				var desired_angle: float = (steer_target - kart.position).angle()
+				var diff: float = wrapf(desired_angle - kart.heading, -PI, PI)
+				var max_turn: float = sim._eff_turn_rate(kart) * turn_factor * delta_time
+				kart.heading += clampf(diff, -max_turn, max_turn)
+
+			var desired_speed: float = sim._desired_speed(kart)
+
+			var forward_direction: Vector2 = Vector2.from_angle(kart.heading)
+			var forward_speed: float = kart.velocity.dot(forward_direction)
+			var rate: float = sim._eff_accel(kart) if desired_speed > forward_speed else sim._eff_braking(kart)
+			forward_speed = move_toward(forward_speed, desired_speed, rate * delta_time)
+			var lateral_velocity: Vector2 = kart.velocity - forward_direction * kart.velocity.dot(forward_direction)
+			var grip_factor: float = clampf(sim._eff_grip(kart) * delta_time, 0.0, 1.0)
+			if kart.bump_grip_timer > 0.0:
+				grip_factor *= RaceSimulator.BUMP_GRIP_FACTOR
+			if kart.surface == GameEnums.SurfaceType.RUNOFF:
+				grip_factor *= RaceSimulator.RUNOFF_GRIP_FACTOR
+			grip_factor *= mistake_grip_factor
+			grip_factor = clampf(grip_factor * RaceSimulator.GRIP_ALIGNMENT_MULTIPLIER, 0.0, 1.0)
+			lateral_velocity = lateral_velocity.lerp(Vector2.ZERO, grip_factor)
+			kart.velocity = forward_direction * forward_speed + lateral_velocity
+
+		kart.position += kart.velocity * delta_time
+		kart.rotation = kart.heading
+		kart.slip_angle = wrapf(kart.velocity.angle() - kart.heading, -PI, PI) if kart.velocity.length() > 1.0 else 0.0
+
+		var local_slice: TrackSlice = sim._nearest_local_slice(kart)
+		if local_slice != null:
+			var relative_position: Vector2 = kart.position - local_slice.center_pos
+			kart.body_lateral_offset = relative_position.dot(local_slice.normal)
+			kart.body_distance_along_track = fposmod(local_slice.distance_along_track + relative_position.dot(local_slice.forward), sim.lap_length) if sim.lap_length > 0.0 else local_slice.distance_along_track + relative_position.dot(local_slice.forward)
+			var previous_surface: GameEnums.SurfaceType = kart.surface
+			var new_surface: GameEnums.SurfaceType = GameEnums.SurfaceType.RUNOFF
+			var on_pit_lane: bool = kart.state == GameEnums.GuideState.PIT_EXIT or kart.state == GameEnums.GuideState.PIT_ENTRY or kart.state == GameEnums.GuideState.PIT_STOP
+			if on_pit_lane and kart.body_lateral_offset > local_slice.width_right - RaceSimulator.EDGE_MARGIN:
+				new_surface = GameEnums.SurfaceType.ASPHALT
+			elif kart.body_lateral_offset >= -local_slice.width_left + RaceSimulator.EDGE_MARGIN and kart.body_lateral_offset <= local_slice.width_right - RaceSimulator.EDGE_MARGIN:
+				new_surface = GameEnums.SurfaceType.ASPHALT
+			elif kart.body_lateral_offset >= -local_slice.width_left and kart.body_lateral_offset <= local_slice.width_right:
+				new_surface = GameEnums.SurfaceType.KERB
+			else:
+				new_surface = GameEnums.SurfaceType.RUNOFF
+			kart.surface = new_surface
+			if new_surface == GameEnums.SurfaceType.RUNOFF and previous_surface != GameEnums.SurfaceType.RUNOFF:
+				GameEvents.VehicleWentOffTrack.emit(kart)
+
+
+func _resolve_bumps() -> void:
+	for kart_a_index in range(sim.karts.size()):
+		var kart_a: Kart = sim.karts[kart_a_index]
+		if kart_a == null:
+			continue
+		for other in sim.get_nearby_karts(kart_a, 5):
+			if other == null:
+				continue
+			var kart_b_index: int = sim.karts.find(other)
+			if kart_b_index <= kart_a_index:
+				continue
+			if other.elevation_layer != kart_a.elevation_layer:
+				continue
+			var kart_b: Kart = other
+			var contact: Dictionary = sim._kart_box_overlap(kart_a, kart_b)
+			if not bool(contact["overlap"]):
+				continue
+			var normal: Vector2 = contact["normal"]
+			var overlap: float = float(contact["depth"])
+			kart_a.position += normal * overlap * 0.5
+			kart_b.position -= normal * overlap * 0.5
+			if sim.mistakes_enabled and kart_a.bump_grip_timer <= 0.0 and kart_b.bump_grip_timer <= 0.0:
+				kart_a.velocity += normal * RaceSimulator.BUMP_FORCE
+				kart_b.velocity -= normal * RaceSimulator.BUMP_FORCE
+				kart_a.bump_grip_timer = RaceSimulator.BUMP_GRIP_DURATION
+				kart_b.bump_grip_timer = RaceSimulator.BUMP_GRIP_DURATION
+				GameEvents.VehicleBumped.emit(kart_a, kart_b)
+				var spinning_a: bool = sim._is_spinning(kart_a)
+				var spinning_b: bool = sim._is_spinning(kart_b)
+				if spinning_a != spinning_b:
+					var wreck_kart: Kart = kart_a if spinning_a else kart_b
+					var other_kart: Kart = kart_b if spinning_a else kart_a
+					var chain_chance: float = clampf(RaceSimulator.CHAIN_SPIN_CHANCE * (1.2 - other_kart.consistency) * clampf(other_kart.velocity.length() / 200.0, 0.4, 1.6), 0.05, 0.45)
+					if randf() < chain_chance:
+						var chain_incident_id: int = wreck_kart.spin_incident_id
+						var chain_count: int = int(sim._spin_incident_counts.get(chain_incident_id, 1))
+						if chain_count < RaceSimulator.MAX_SPIN_INCIDENT_SIZE:
+							sim._spin_incident_counts[chain_incident_id] = chain_count + 1
+							var other_slice: TrackSlice = sim.get_slice_at_distance(other_kart.distance_along_track)
+							var other_zone: int = other_slice.corner_zone if other_slice != null else int(GameEnums.CornerZone.STRAIGHT)
+							sim._trigger_mistake(other_kart, int(GameEnums.MistakeType.SPINOUT), other_zone, true, chain_incident_id)
+
+
+func _body_steer_target(kart: Kart, guide_pos: Vector2) -> Vector2:
+	if sim.slices.is_empty() or sim.lap_length <= 0.0 or sim.slice_spacing <= 0.0:
+		return guide_pos
+	var body_speed: float = kart.velocity.length()
+	var recovering: bool = kart.state == GameEnums.GuideState.SPIN_RECOVERY or kart.state == GameEnums.GuideState.MISTAKE
+	if body_speed < RaceSimulator.PURSUIT_MIN_SPEED and recovering:
+		return guide_pos
+	var body_slice: TrackSlice = sim.get_slice_at_distance(kart.body_distance_along_track)
+	if body_slice != null and absf(wrapf(kart.heading - body_slice.forward.angle(), -PI, PI)) > RaceSimulator.PURSUIT_WRONG_WAY_ANGLE:
+		return guide_pos
+	var pursuit_distance: float = kart.body_distance_along_track + clampf(body_speed * RaceSimulator.PURSUIT_TIME_FACTOR, RaceSimulator.PURSUIT_MIN_DISTANCE, RaceSimulator.PURSUIT_MAX_DISTANCE)
+	var lateral: float = kart.lateral_offset
+	if kart.state == GameEnums.GuideState.PIT_EXIT:
+		lateral = sim._pit_exit_lateral_at(kart, pursuit_distance)
+	elif kart.state == GameEnums.GuideState.PIT_ENTRY or kart.state == GameEnums.GuideState.PIT_STOP:
+		var sample_distance: float = pursuit_distance
+		var body_lane: float = sim.lane_d(kart.body_distance_along_track)
+		if body_lane <= sim.pit_lane_length():
+			var look_ahead: float = pursuit_distance - kart.body_distance_along_track
+			sample_distance = kart.body_distance_along_track + minf(look_ahead, maxf(sim._pit.pit_stop_lane(kart) - body_lane, 0.0))
+		lateral = sim._pit_entry_lateral_at(kart, sample_distance)
+	elif kart.state == GameEnums.GuideState.CRUISE:
+		lateral = sim.cruise_line_v(kart, pursuit_distance)
+		if sim._defense_offsets.has(kart):
+			var pursuit_slice: TrackSlice = sim.get_slice_at_distance(pursuit_distance)
+			lateral = clampf(lateral + float(sim._defense_offsets[kart]), pursuit_slice.usable_min_v, pursuit_slice.usable_max_v)
+	var pursuit_pos: Vector2 = sim._world_pos_at(pursuit_distance, lateral)
+	var bearing_error: float = absf(wrapf((pursuit_pos - kart.position).angle() - kart.heading, -PI, PI))
+	if bearing_error > RaceSimulator.PURSUIT_MAX_BEARING_ERROR:
+		return guide_pos
+	return pursuit_pos

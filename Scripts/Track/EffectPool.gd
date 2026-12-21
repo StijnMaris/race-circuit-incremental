@@ -1,16 +1,5 @@
 class_name EffectPool
 extends Node2D
-## Pooled field-wide particle container (Art Style Session 2.3).
-##
-## One MultiMeshInstance2D draws every soft smoke/dirt/spin puff from a
-## single 32x32 code-painted round texture; a second small one draws dithered
-## wear puffs, and a third shows the spin "!" badge. All karts share one pool
-## under the RaceSimulator (Kart._setup_particles calls get_or_create).
-## Budget: at most MAX_PARTICLES_PER_KART live particles per kart (soft and
-## wear combined), every lifetime <= MAX_LIFETIME seconds, and MAX_PARTICLES
-## instances in the soft/wear layers (8 per kart x 40 karts). Lifetimes are
-## divided by the simulator's time_scale so effects do not stretch 4x in
-## world distance when the sim runs at 2x/4x.
 
 const MAX_PARTICLES_PER_KART: int = 8
 const MAX_LIFETIME: float = 1.0
@@ -30,15 +19,11 @@ const BADGE_HEIGHT: int = 12
 const BADGE_FILL_COLOR := Color(0.95, 0.80, 0.35, 1.0)
 const BADGE_OUTLINE_COLOR := Color(0.078, 0.086, 0.098, 1.0)
 
-# Static texture caches shared by every pool instance (one ImageTexture each).
 static var _puff_texture_cache: Texture2D = null
 static var _wear_texture_cache: Texture2D = null
 static var _badge_texture_cache: Texture2D = null
 
 
-## One live particle: pool-local position, linear velocity, colour and age.
-## `scale` multiplies the layer's quad size (32 px soft puff or 4 px wear
-## quad); `owner_id` is the emitting kart's instance id (-1 = uncounted).
 class Particle extends RefCounted:
 	var pos: Vector2 = Vector2.ZERO
 	var velocity: Vector2 = Vector2.ZERO
@@ -49,26 +34,17 @@ class Particle extends RefCounted:
 	var owner_id: int = -1
 
 
+var _effect_rng: RandomNumberGenerator = RandomNumberGenerator.new()
 var _particles: Array[Particle] = []
 var _wear_particles: Array[Particle] = []
-# Live particle count per owner_id so emit()/emit_wear() can cap each kart at
-# MAX_PARTICLES_PER_KART across both layers; owner_id < 0 is uncounted.
 var _owner_counts: Dictionary = {}
-# Active spin badges: kart (Object key) -> badge position. Freed owners are
-# dropped on the next _process.
 var _badges: Dictionary = {}
 var _puff_layer: MultiMeshInstance2D = null
 var _wear_layer: MultiMeshInstance2D = null
 var _badge_layer: MultiMeshInstance2D = null
 
 
-## Returns the EffectPool sibling under `host`, creating one named
-## "EffectPool" on first use. Karts call this with their parent (the
-## RaceSimulator), so the whole field shares a single pool that sits in the
-## simulator's coordinate space (kart.position works directly). Returns null
-## if the host refuses the child right now (Godot blocks add_child() on a
-## node that is still walking its children during scene setup); callers
-## simply retry on a later frame.
+## Returns the "EffectPool" child of `host`, creating it on first use; returns null when the host refuses the child right now (callers retry on a later frame).
 static func get_or_create(host: Node) -> EffectPool:
 	if host == null:
 		return null
@@ -97,12 +73,7 @@ func _process(delta: float) -> void:
 	_write_badge_layer()
 
 
-## Spawns `count` soft puffs at `pos` (pool-local, the same space as kart
-## positions) with the given colour and initial velocity. `lifetime` is the
-## base lifetime in sim-time seconds (<= MAX_LIFETIME); it is divided by the
-## simulator's time_scale here, so a puff lives 1/time_scale as long in real
-## time. When `owner_id` is a kart instance id, the kart's live count (soft
-## plus wear) is capped at MAX_PARTICLES_PER_KART.
+## `pos` is pool-local; `lifetime` is sim-time seconds (<= MAX_LIFETIME), divided by the simulator's time_scale. `owner_id` >= 0 caps that owner's live particles at MAX_PARTICLES_PER_KART across both layers.
 func emit(pos: Vector2, colour: Color, velocity: Vector2, count: int = 1, lifetime: float = -1.0, owner_id: int = -1) -> void:
 	_ensure_layers()
 	var emit_count: int = clampi(count, 0, MAX_PARTICLES_PER_KART)
@@ -117,15 +88,12 @@ func emit(pos: Vector2, colour: Color, velocity: Vector2, count: int = 1, lifeti
 		particle.velocity = velocity
 		particle.colour = colour
 		particle.lifetime = scaled_lifetime
-		particle.scale = randf_range(PUFF_SCALE_MIN, PUFF_SCALE_MAX)
+		particle.scale = _effect_rng.randf_range(PUFF_SCALE_MIN, PUFF_SCALE_MAX)
 		particle.owner_id = owner_id
 		_particles.append(particle)
 		_owner_add(owner_id)
 
 
-## Spawns `count` dithered 2x2-4x4 px wear puffs at `pos` (Art Style Session
-## 2.3 wear visual). Colour alpha is clamped to WEAR_MAX_ALPHA (0.35); the
-## same per-kart cap and time-scaled lifetime as emit() apply.
 func emit_wear(pos: Vector2, colour: Color, count: int = 1, owner_id: int = -1) -> void:
 	_ensure_layers()
 	var emit_count: int = clampi(count, 0, MAX_PARTICLES_PER_KART)
@@ -141,15 +109,12 @@ func emit_wear(pos: Vector2, colour: Color, count: int = 1, owner_id: int = -1) 
 		particle.velocity = Vector2.ZERO
 		particle.colour = safe_colour
 		particle.lifetime = scaled_lifetime
-		particle.scale = randf_range(WEAR_SCALE_MIN, WEAR_SCALE_MAX)
+		particle.scale = _effect_rng.randf_range(WEAR_SCALE_MIN, WEAR_SCALE_MAX)
 		particle.owner_id = owner_id
 		_wear_particles.append(particle)
 		_owner_add(owner_id)
 
 
-## Shows (`active` true) or clears the little "!" badge owned by
-## `badge_owner` at pool-local `pos`. Each kart calls this every frame with
-## its spin state; freed owners are cleaned up automatically.
 func set_badge(badge_owner: Object, pos: Vector2, active: bool) -> void:
 	if badge_owner == null:
 		return
@@ -159,9 +124,6 @@ func set_badge(badge_owner: Object, pos: Vector2, active: bool) -> void:
 		_badges.erase(badge_owner)
 
 
-## Simulator time scale, read from the parent RaceSimulator with a null
-## guard (get_or_create adds the pool as a child of the simulator). Non-
-## RaceSimulator hosts and free-standing pools fall back to 1.0.
 func _current_time_scale() -> float:
 	var simulator: RaceSimulator = get_parent() as RaceSimulator
 	if simulator == null:
@@ -169,16 +131,11 @@ func _current_time_scale() -> float:
 	return maxf(simulator.time_scale, 0.01)
 
 
-## Converts a base lifetime in sim-time seconds into real seconds
-## (base / time_scale), clamped so every particle lives between MIN_LIFETIME
-## and MAX_LIFETIME (<= 1 s).
 func _scale_lifetime(base_lifetime: float) -> float:
 	var safe_base: float = clampf(base_lifetime, MIN_LIFETIME, MAX_LIFETIME)
 	return clampf(safe_base / _current_time_scale(), MIN_LIFETIME, MAX_LIFETIME)
 
 
-## How many of `count` requested particles fit: inside the layer's global
-## budget and, for a kart owner, inside the per-kart budget.
 func _cap_emit_count(count: int, layer_size: int, owner_id: int) -> int:
 	var allowed: int = mini(count, MAX_PARTICLES - layer_size)
 	if owner_id >= 0:
@@ -292,8 +249,6 @@ func _make_multimesh_layer(texture: Texture2D, capacity: int, quad_size: Vector2
 	return layer
 
 
-## 32x32 soft round puff, identical to the texture Kart._setup_particles used
-## to paint: alpha falls off linearly from 1 at the centre to 0 at the edge.
 static func _puff_texture() -> Texture2D:
 	if _puff_texture_cache != null:
 		return _puff_texture_cache
@@ -308,7 +263,6 @@ static func _puff_texture() -> Texture2D:
 	return _puff_texture_cache
 
 
-## 4x4 checkerboard dither pattern used by wear puffs (scaled to 2-4 px).
 static func _wear_texture() -> Texture2D:
 	if _wear_texture_cache != null:
 		return _wear_texture_cache
@@ -322,8 +276,6 @@ static func _wear_texture() -> Texture2D:
 	return _wear_texture_cache
 
 
-## 8x12 spin badge: a 2 px wide "!" glyph (6 px bar + 2x2 dot) with a 1 px
-## near-black outline matching KartArt's outline colour.
 static func _badge_texture() -> Texture2D:
 	if _badge_texture_cache != null:
 		return _badge_texture_cache
