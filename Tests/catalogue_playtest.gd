@@ -1,29 +1,8 @@
 extends Node
-## Automated playtest for the Upgrade Catalogue (measurement only, one run).
-## Run: & "C:\Godot\Godot_v4.8-rc1_win64.exe" --headless --path . res://Tests/catalogue_playtest.tscn
-## Boots the real main scene once, then measures three sequential windows
-## at 4x sim speed (no scene reload, so earlier upgrades stay applied):
-##   A all-Rental plain, B Rental +10% pace, C a Sport kart joins +10% pace.
-## Pace "purchases" here are GameEvents signal emits (the same signals the
-## shop fires), never shop buys, so no money is spent: money_delta per
-## window is pure income earned, because Economy adds currentIncomePerLap
-## once per completed kart lap (Track.LapComplete -> Economy.OnTrackLapComplete).
-## Passes are GameEvents.OvertakeCompleted(passing_vehicle, passed_vehicle).
-## Rates are per SIM minute: sim_seconds = window seconds * simulator.time_scale.
-## Also prints one PLAYTEST kart snapshot per kart per window (class, pace
-## multipliers, distance, state) so a 0-pass window can be diagnosed.
-## Prints PLAYTEST lines; ends with PLAYTEST ALL DONE.
 
-## Real seconds per window (at 4x sim speed that is 240 sim seconds = 4 sim-minutes per window).
 const WINDOW_SECONDS: float = 60.0
-## One 10% step per pace stat = one "Power Kit" + one "Corner Kit" equivalent.
 const PACE_STEP: float = 0.10
-## Total run is about 190 real seconds; the watchdog is only a safety net.
 const WATCHDOG_SECONDS: float = 320.0
-## Kart.tscn boots exactly one kart, and an overtake needs a leader ahead to
-## catch, so a one-kart "all-Rental" window would always read passes=0. Add
-## two baseline Rentals before window A (roster setup, not a measured emit;
-## Track._spawn_kart picks the class by kart count, so ask for Rentals by name).
 const BASELINE_RENTAL_KARTS: int = 2
 
 var _passes: int = 0
@@ -75,8 +54,6 @@ func _sport_count(simulator: Node) -> int:
 	return sport_karts
 
 
-# Emits the four per-class pace signals one step each (speed, acceleration,
-# braking, grip), the same four UpgradeManager fires for a pace tile.
 func _emit_class_pace(class_id: StringName) -> void:
 	GameEvents.IncreaseClassSpeedMultiplier.emit(PACE_STEP, class_id)
 	GameEvents.IncreaseClassAccelerationMultiplier.emit(PACE_STEP, class_id)
@@ -84,9 +61,6 @@ func _emit_class_pace(class_id: StringName) -> void:
 	GameEvents.IncreaseClassGripMultiplier.emit(PACE_STEP, class_id)
 
 
-# Counts overtakes and income for one window, then prints one PLAYTEST line
-# plus one PLAYTEST kart snapshot line per kart (in simulator.karts order).
-# The counter and the money snapshot are both taken at the window's start.
 func _measure_window(window_label: String, simulator: Node, economy: Node, sim_seconds: float) -> void:
 	_passes = 0
 	var money_before: int = _money(economy)
@@ -99,8 +73,6 @@ func _measure_window(window_label: String, simulator: Node, economy: Node, sim_s
 		passes_per_min = float(_passes) / minutes
 		income_per_min = float(money_delta) / minutes
 	print("PLAYTEST window=", window_label, " sim_seconds=", snappedf(sim_seconds, 0.01), " passes=", _passes, " passes_per_min=", snappedf(passes_per_min, 0.01), " money_delta=", money_delta, " income_per_min=", snappedf(income_per_min, 0.01), " karts=", _kart_count(simulator), " sport_karts=", _sport_count(simulator))
-	# Per-kart snapshot: if one class is boosted and the others are not, these
-	# multipliers and distances show whether the field actually split.
 	var karts: Array = simulator.get("karts") as Array
 	for kart_index in range(karts.size()):
 		var kart: Node2D = karts[kart_index] as Node2D
@@ -121,12 +93,8 @@ func _run() -> void:
 	var economy: Node = _find_by_script(main, "Economy.gd")
 	var simulator: Node = track.get("simulator")
 
-	# Connect before window A so every pass in all three windows is counted.
 	GameEvents.OvertakeCompleted.connect(_on_overtake_completed)
 
-	# 4x the same way smoke_test's F2 does: Track._unhandled_input cycles
-	# 1x -> 2x -> 4x on the simulator. Fall back to setting it directly if
-	# the key path did not take (the printed header shows which happened).
 	track.call("_unhandled_input", _key(KEY_F2))
 	track.call("_unhandled_input", _key(KEY_F2))
 	if not is_equal_approx(float(simulator.get("time_scale")), 4.0):
@@ -135,22 +103,15 @@ func _run() -> void:
 	var sim_seconds: float = WINDOW_SECONDS * time_scale
 	print("PLAYTEST start time_scale=", snappedf(time_scale, 0.01))
 
-	# Boot settle: let the boot kart run a few seconds (smoke waits 3s for
-	# movement), then grow the baseline all-Rental roster and let the pit
-	# spawns merge (0.7s pit cooldown each, smoke waits 1.6s for one).
 	await get_tree().create_timer(3.0).timeout
 	GameEvents.IncreaseCarAmountForClass.emit(BASELINE_RENTAL_KARTS, &"RentalKart")
 	await get_tree().create_timer(2.5).timeout
 
-	# Window A: all-Rental, stock pace, no emits during the measurement.
 	await _measure_window("A", simulator, economy, sim_seconds)
 
-	# Window B: Rental pace kit equivalent, then measure.
 	_emit_class_pace(&"RentalKart")
 	await _measure_window("B", simulator, economy, sim_seconds)
 
-	# Window C: one Sport kart merges in, gets the same 10% pace kit, then
-	# measure. Both classes are now boosted, so the field stays comparable.
 	GameEvents.IncreaseCarAmountForClass.emit(1, &"SportKart")
 	await get_tree().create_timer(2.0).timeout
 	_emit_class_pace(&"SportKart")

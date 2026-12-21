@@ -1,11 +1,4 @@
 extends Node
-## Spin diagnostic: with events DISABLED, does the kart body pirouette
-## (heading accumulates full turns) while its guide state stays CRUISE?
-## Run headless:
-## & "C:\Godot\Godot_v4.8-rc1_win64.exe" --headless --path . res://Tests/diag_spin.tscn
-## Boots the game, turns events OFF via RaceSimulator.set_events_enabled(false),
-## samples kart 0 on Mugello then generated seed index 2.
-## Prints SPIN lines; watchdog quits after 180s.
 
 func _ready() -> void:
 	get_tree().create_timer(180.0).timeout.connect(func() -> void:

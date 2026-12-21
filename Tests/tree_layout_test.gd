@@ -1,8 +1,4 @@
 extends Node
-## Layout measurement harness for UpgradeTreeLayout (Session 1.2).
-## Run: & "C:\Godot\Godot_v4.8-rc1_win64.exe" --headless --path . res://Tests/tree_layout_test.tscn
-## Loads UpgradeDatabase.tres, computes positions, prints a measurement
-## table, worst_min_zoom and label_readability_px. Watchdog quits after 120s.
 
 const NODE_BLOCK_RADIUS: float = 96.0
 
@@ -26,7 +22,6 @@ func _run() -> void:
 	var positions: Dictionary = UpgradeTreeLayout.compute(upgrades)
 	var rings_map: Dictionary = UpgradeTreeLayout.rings(upgrades)
 
-	# Per-node output, sorted by saveID for determinism.
 	var node_list: Array = []
 	for entry in upgrades:
 		var upgrade := entry as UpgradeData
@@ -45,7 +40,6 @@ func _run() -> void:
 		var grp: StringName = UpgradeTreeLayout.group_key(u)
 		print("TREE LAYOUT node=%s group=%s ring=%d x=%.1f y=%.1f" % [String(u.saveID), String(grp), ring, pos.x, pos.y])
 
-	# Min pairwise distance.
 	var pos_keys: Array = positions.keys()
 	var min_pairwise: float = INF
 	for i in range(pos_keys.size()):
@@ -57,7 +51,6 @@ func _run() -> void:
 				min_pairwise = d
 	print("TREE LAYOUT min_pairwise_distance=%.3f" % min_pairwise)
 
-	# Ring counts.
 	var counts: Dictionary = {}
 	for node in pos_keys:
 		var r: int = int(rings_map.get(node, 0))
@@ -71,7 +64,6 @@ func _run() -> void:
 		rc_str += "ring%d=%d" % [int(ring_keys[idx]), int(counts[ring_keys[idx]])]
 	print("TREE LAYOUT ring_counts=%s" % rc_str)
 
-	# Crossing count: edges from prerequisites, plus virtual root->other-roots.
 	var edges: Array = []
 	var edge_set: Dictionary = {}
 	for node in pos_keys:
@@ -86,7 +78,6 @@ func _run() -> void:
 			if not edge_set.has(key):
 				edge_set[key] = true
 				edges.append([p, u])
-	# Virtual root edges if BasePayStep present.
 	var base_pay: UpgradeData = null
 	for entry in upgrades:
 		var u := entry as UpgradeData
@@ -118,7 +109,6 @@ func _run() -> void:
 			var b1: UpgradeData = e1[1] as UpgradeData
 			var a2: UpgradeData = e2[0] as UpgradeData
 			var b2: UpgradeData = e2[1] as UpgradeData
-			# Skip if share an endpoint.
 			if a1 == a2 or a1 == b2 or b1 == a2 or b1 == b2:
 				continue
 			var p1: Vector2 = positions[a1] as Vector2
@@ -129,7 +119,6 @@ func _run() -> void:
 				crossing_count += 1
 	print("TREE LAYOUT crossing_count=%d" % crossing_count)
 
-	# Bounds.
 	var min_x: float = INF
 	var max_x: float = -INF
 	var min_y: float = INF
@@ -143,7 +132,6 @@ func _run() -> void:
 	var total_width: float = (max_x - min_x) + 2.0 * NODE_BLOCK_RADIUS
 	var total_height: float = (max_y - min_y) + 2.0 * NODE_BLOCK_RADIUS
 
-	# Global overlap count: pairs with Euclidean distance < 192.0.
 	var global_overlap: int = 0
 	for i in range(pos_keys.size()):
 		for j in range(i + 1, pos_keys.size()):
@@ -157,7 +145,6 @@ func _run() -> void:
 	var label_readability_px: float = UpgradeTreeLayout.BLOCK_PITCH * worst_min_zoom
 	print("TREE LAYOUT worst_min_zoom=%.6f label_readability_px=%.3f" % [worst_min_zoom, label_readability_px])
 
-	# Determinism check.
 	var positions2: Dictionary = UpgradeTreeLayout.compute(upgrades)
 	var det: int = 1
 	if positions.size() != positions2.size():
@@ -172,7 +159,6 @@ func _run() -> void:
 				break
 	print("TREE LAYOUT deterministic=%d" % det)
 
-	# Synthetic 20-node test.
 	var synth: Array = []
 	for entry in upgrades:
 		var u := entry as UpgradeData
@@ -239,7 +225,6 @@ func _cross(a: Vector2, b: Vector2) -> float:
 
 
 func _on_segment(a: Vector2, b: Vector2, c: Vector2) -> bool:
-	# Check if c lies on segment ab, assuming collinear.
 	if c.x < minf(a.x, b.x) - 0.0001 or c.x > maxf(a.x, b.x) + 0.0001:
 		return false
 	if c.y < minf(a.y, b.y) - 0.0001 or c.y > maxf(a.y, b.y) + 0.0001:

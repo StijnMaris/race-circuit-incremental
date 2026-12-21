@@ -1,8 +1,4 @@
 extends Node
-## Headless harness for the cinematic follow camera (Session 4.1).
-## Run: & "C:\Godot\Godot_v4.8-rc1_win64.exe" --headless --path . res://Tests/cinematic_check.tscn
-## Prints CINEMATIC PASS / FAIL lines, CINEMATIC RESULT fails=<n>, then
-## CINEMATIC ALL DONE. Exit code is 1 when any check failed.
 
 var _fails: int = 0
 
@@ -35,7 +31,6 @@ func _mb_pressed(pos: Vector2) -> InputEventMouseButton:
 	ev.position = pos
 	return ev
 
-# Esc through the real input pipeline; two frames let handlers settle.
 func _dispatch_cancel() -> void:
 	var cancel_event := InputEventAction.new()
 	cancel_event.action = &"ui_cancel"
@@ -61,11 +56,6 @@ var _boost_max_dev: float = 0.0
 func _sample_boost(track: Node) -> void:
 	_boost_max_dev = maxf(_boost_max_dev, absf(float(track.get("_current_boost_multiplier")) - 1.0))
 
-# Mouse clicks call track._input directly instead of Input.parse_input_event:
-# in headless mode the window is not 1920x1080, and the canvas_items stretch
-# rescales mouse positions sent through the pipeline, so they would miss the
-# karts. Tab and Esc are not positional, so they stay on the real pipeline.
-# Samples the boost multiplier every frame after the click.
 func _click_kart(track: Node, world_root: Node2D, kart: Node2D, _cam: Node = null) -> void:
 	var screen_pos: Vector2 = world_root.get_global_transform() * kart.position
 	track.call("_input", _mb_pressed(screen_pos))
@@ -122,13 +112,11 @@ func _run() -> void:
 		_finish()
 		return
 
-	# 1. Boot track (Mugello, authored photo track): world_root identity while inactive.
 	await get_tree().create_timer(0.5).timeout
 	_check("world_root_identity_at_boot", world_root.scale.is_equal_approx(Vector2.ONE) and world_root.position.is_equal_approx(Vector2.ZERO), "scale=%s pos=%s" % [world_root.scale, world_root.position])
 	var track_image: TextureRect = track.get("world_track_image") as TextureRect
 	_check("mugello_track_image_visible", track_image != null and track_image.visible and track_image.texture != null and track_image.get_parent() == world_root, "image=%s visible=%s texture=%s parent_ok=%s" % [track_image, track_image.visible if track_image != null else "null", track_image.texture if track_image != null else "null", track_image.get_parent() == world_root if track_image != null else "null"])
 
-	# Make sure retargeting can be tested: queue pit spawns up to 3 karts.
 	GameEvents.IncreaseCarAmount.emit(3)
 	var spawn_wait: float = 0.0
 	while (simulator.get("karts") as Array).size() < 3 and spawn_wait < 15.0:
@@ -143,25 +131,19 @@ func _run() -> void:
 		return
 	var kart0: Node2D = karts[0] as Node2D
 
-	# 5 (part). HUD rect before entering.
 	var ui_rect_before: Rect2 = ui.get_global_rect() if ui != null else Rect2()
 	_check("hud_found", ui != null, "MainViewUI not found")
 
-	# 2. Click on a kart.
 	await _click_kart(track, world_root, kart0, cam)
 	_check("click_kart_active", _is_active(cam), "active=%s" % _is_active(cam))
 	_check("click_kart_no_boost", not bool(track.get("_boost_held")) and _boost_max_dev <= 0.001, "_boost_held=%s max_boost_deviation=%s" % [track.get("_boost_held"), _boost_max_dev])
 	var target_first: Variant = cam.get("_target")
 
-	# 5 (part). HUD rect while active.
 	await _frames(2)
 	var ui_rect_active: Rect2 = ui.get_global_rect() if ui != null else Rect2()
 	_check("hud_rect_unchanged_active", ui_rect_before.is_equal_approx(ui_rect_active), "before=%s active=%s" % [ui_rect_before, ui_rect_active])
 
-	# 3. Click another kart while active.
 	if karts.size() >= 2:
-		# Pick a kart farther than 2x the pick radius (screen px) from the
-		# current target so the nearest-kart pick cannot land on the same kart.
 		var pick_radius: float = 30.0
 		var pick_config: Variant = track.get("configData")
 		if pick_config != null and pick_config.get("cinematic_pick_radius") != null:
@@ -191,7 +173,6 @@ func _run() -> void:
 	else:
 		print("CINEMATIC SKIP click_other_kart_target_changes (only 1 kart)")
 
-	# 4. Click empty space (>= 200 px from every kart).
 	var empty_screen: Variant = null
 	var xform: Transform2D = world_root.get_global_transform()
 	var view_size: Vector2 = get_viewport().get_visible_rect().size
@@ -211,23 +192,19 @@ func _run() -> void:
 			sy += step
 		sx += step
 	if empty_screen == null:
-		# Fall back to far outside the viewport; still >= 200 px from karts if so.
 		empty_screen = Vector2(-5000.0, -5000.0)
 	track.call("_input", _mb_pressed(empty_screen as Vector2))
 	await _frames(4)
 	_check("click_empty_inactive", not _is_active(cam), "active=%s point=%s" % [_is_active(cam), empty_screen])
 
-	# 5 (part). HUD rect after exiting.
 	await _frames(2)
 	var ui_rect_after: Rect2 = ui.get_global_rect() if ui != null else Rect2()
 	_check("hud_rect_unchanged_after", ui_rect_before.is_equal_approx(ui_rect_after), "before=%s after=%s" % [ui_rect_before, ui_rect_after])
 
-	# 6. Hotkeys.
 	track.call("_unhandled_input", _key(KEY_C))
 	await _frames(2)
 	_check("key_c_active", _is_active(cam), "active=%s" % _is_active(cam))
 	var target_before_tab: Variant = cam.get("_target")
-	# Tab through the real pipeline with a HUD button holding focus.
 	var focus_button: Control = ui.get_node_or_null("SettingsButton") as Control if ui != null else null
 	_check("tab_focus_button_found", focus_button != null, "MainViewUI/SettingsButton missing")
 	if focus_button != null:
@@ -240,23 +217,19 @@ func _run() -> void:
 	else:
 		print("CINEMATIC SKIP key_tab_changes_target (only 1 kart)")
 
-	# 7. Esc via real pipeline while active.
 	await _dispatch_cancel()
 	_check("esc_exits_follow", not _is_active(cam), "active=%s" % _is_active(cam))
 	_check("esc_menu_stays_hidden", main_menu != null and not main_menu.visible, "menu_visible=%s" % (main_menu.visible if main_menu != null else "null"))
 	_check("esc_tree_not_paused", not get_tree().paused, "paused=%s" % get_tree().paused)
 	await _dispatch_cancel()
 	_check("esc_second_opens_pause_menu", main_menu != null and main_menu.visible, "menu_visible=%s" % (main_menu.visible if main_menu != null else "null"))
-	# Close the pause menu again and make sure the tree runs.
 	await _dispatch_cancel()
 	_check("esc_menu_closed_unpaused", main_menu != null and not main_menu.visible and not get_tree().paused, "menu_visible=%s paused=%s" % [main_menu.visible if main_menu != null else "null", get_tree().paused])
-	# Safety net so later checks run even if the third Esc did not close it.
 	if main_menu != null and main_menu.visible:
 		main_menu.call("StartGame")
 		await _frames(2)
 	get_tree().paused = false
 
-	# 8. Whole-pixel transform while following after zoom settles.
 	var zoom: float = 2.0
 	var config: Variant = track.get("configData")
 	if config != null and config.get("cinematic_zoom") != null:
@@ -273,7 +246,6 @@ func _run() -> void:
 	var garage_button: Control = ui.get_node_or_null("UpgradesButton") as Control if ui != null else null
 	_check("garage_button_hidden_while_following", garage_button != null and not garage_button.visible, "button=%s visible=%s" % [garage_button, garage_button.visible if garage_button != null else "null"])
 
-	# 10. Upgrades menu suspends follow (done while still following).
 	if garage != null:
 		garage.set("visible", true)
 		var pos_before_menu: Vector2 = world_root.position
@@ -284,7 +256,6 @@ func _run() -> void:
 	else:
 		_check("garage_suspends_follow", false, "UpgradesMenu node not found")
 
-	# Esc with the garage open closes only the garage; follow stays active.
 	if not _is_active(cam):
 		track.call("_unhandled_input", _key(KEY_C))
 		await _frames(2)
@@ -300,7 +271,6 @@ func _run() -> void:
 		await _frames(2)
 	get_tree().paused = false
 
-	# Re-enter mid-exit: no position jump.
 	if not _is_active(cam):
 		track.call("_unhandled_input", _key(KEY_C))
 		await get_tree().create_timer(0.5).timeout
@@ -318,13 +288,11 @@ func _run() -> void:
 		await get_tree().create_timer(0.7).timeout
 		_check("reenter_then_exit_identity", world_root.scale.is_equal_approx(Vector2.ONE) and world_root.position.is_equal_approx(Vector2.ZERO), "scale=%s pos=%s" % [world_root.scale, world_root.position])
 
-	# Garage button comes back after follow ends.
 	if _is_active(cam):
 		cam.call("exit")
 		await get_tree().create_timer(0.7).timeout
 	_check("garage_button_restored", garage_button != null and garage_button.visible, "button=%s visible=%s" % [garage_button, garage_button.visible if garage_button != null else "null"])
 
-	# Track switch while following resets the camera right away (Spa, then back).
 	var switch_target: Kart = (simulator.get("karts") as Array)[0] as Kart if (simulator.get("karts") as Array).size() > 0 else null
 	_check("track_switch_target_found", switch_target != null, "no kart")
 	if switch_target != null and track.has_method("_apply_track"):
@@ -338,7 +306,6 @@ func _run() -> void:
 	else:
 		_check("track_switch_resets_camera", false, "Track._apply_track missing or no kart")
 
-	# F3 while mid-exit: identity immediately.
 	var f3_target: Kart = (simulator.get("karts") as Array)[0] as Kart if (simulator.get("karts") as Array).size() > 0 else null
 	_check("f3_mid_exit_target_found", f3_target != null, "no kart")
 	if f3_target != null:
@@ -350,7 +317,6 @@ func _run() -> void:
 		_check("f3_mid_exit_identity", world_root.scale.is_equal_approx(Vector2.ONE) and world_root.position.is_equal_approx(Vector2.ZERO) and not _is_active(cam), "scale=%s pos=%s active=%s" % [world_root.scale, world_root.position, _is_active(cam)])
 		await get_tree().create_timer(0.5).timeout
 
-	# Short procedural section (F3 pressed above).
 	_check("procedural_identity_after_f3", world_root.scale.is_equal_approx(Vector2.ONE) and world_root.position.is_equal_approx(Vector2.ZERO), "scale=%s pos=%s" % [world_root.scale, world_root.position])
 	_check("procedural_track_image_hidden", track_image != null and not track_image.visible, "image=%s visible=%s" % [track_image, track_image.visible if track_image != null else "null"])
 	var proc_karts: Array = simulator.get("karts") as Array
@@ -360,7 +326,6 @@ func _run() -> void:
 	else:
 		_check("procedural_click_enters_follow", false, "no karts after F3")
 
-	# 9. Load at 4x while following.
 	if not _is_active(cam):
 		track.call("_unhandled_input", _key(KEY_C))
 		await _frames(2)
@@ -378,7 +343,6 @@ func _run() -> void:
 	var still_active: bool = _is_active(cam)
 	var target_obj: Variant = cam.get("_target")
 	var target_valid: bool = target_obj != null and is_instance_valid(target_obj) and (simulator.get("karts") as Array).has(target_obj)
-	# Active with a live target, or cleanly exited (inactive, identity transform).
 	var clean: bool = (still_active and target_valid) or (not still_active and world_root.scale.is_equal_approx(Vector2.ONE))
 	_check("load_4x_camera_state", clean, "active=%s target_valid=%s scale=%s" % [still_active, target_valid, world_root.scale])
 	simulator.set("time_scale", 1.0)

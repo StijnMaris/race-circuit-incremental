@@ -1,10 +1,4 @@
 extends Node
-## Permanent runtime smoke harness.
-## Run: & "C:\Godot\Godot_v4.8-rc1_win64.exe" --headless --path . res://Tests/smoke_test.tscn
-## Boots the real main scene, checks generator validity, kart movement,
-## pit spawns, F1/F2/F4 keys, money lap bridge plumbing, and an F3 switch.
-## Prints SMOKE lines; ends with SMOKE ALL DONE. Keep this file — reuse
-## and extend it instead of writing throwaway harnesses in Content/Temp.
 
 func _find_by_script(node: Node, suffix: String) -> Node:
 	if node.get_script() != null and (node.get_script() as Script).resource_path.ends_with(suffix):
@@ -21,10 +15,6 @@ func _key(code: Key) -> InputEventKey:
 	key_event.pressed = true
 	return key_event
 
-# Esc goes through the real input pipeline so MainMenu/UpgradesMenu _input
-# handlers run, then two frames pass for queued synthetic input to propagate
-# through all _input handlers and their visibility/pause side effects settle
-# before assertions print.
 func _dispatch_cancel() -> void:
 	var cancel_event := InputEventAction.new()
 	cancel_event.action = &"ui_cancel"
@@ -41,7 +31,6 @@ func _ready() -> void:
 	call_deferred("_run")
 
 func _run() -> void:
-	# Generator: 5 seeds must all validate, no curvature spikes.
 	var valid_count: int = 0
 	var worst_curv: float = 0.0
 	var worst_path_v: float = 0.0
@@ -54,7 +43,6 @@ func _run() -> void:
 			worst_curv = maxf(worst_curv, absf(track_slice.curvature))
 			var bound_min: float = maxf(track_slice.usable_min_v, -(track_slice.width_left - 6.0))
 			var bound_max: float = minf(track_slice.usable_max_v, track_slice.width_right - 6.0)
-			# Same non-degenerate test as the CircuitBuilder._compute_paths fallback.
 			var has_edge_margin_bounds: bool = bound_min < 0.0 and bound_max > 0.0
 			for path_index in range(3):
 				var path_v: float = track_slice.get_path_v(path_index)
@@ -65,21 +53,14 @@ func _run() -> void:
 			valid_count += 1
 	print("SMOKE generator valid=", valid_count, "/5 worst_curv=", snappedf(worst_curv, 0.004), " worst_path_v=", snappedf(worst_path_v, 0.1), " path_violations=", path_violations)
 
-	# Boot the real game.
 	var main_scene: PackedScene = load("res://Scenes/main.tscn") as PackedScene
 	var main: Node = main_scene.instantiate()
 	add_child(main)
-	# Main menu boots on top and pauses the tree; dismiss it before the waits.
 	var main_menu: Node = main.get_node_or_null("MainMenu")
 	print("SMOKE main_menu boot visible=", main_menu.visible if main_menu != null else "null", " paused=", get_tree().paused)
 	if main_menu != null:
 		main_menu.call("StartGame")
 	print("SMOKE main_menu closed visible=", main_menu.visible if main_menu != null else "null", " paused=", get_tree().paused)
-	# Esc layering: the garage opens the way the game opens it (the HUD button
-	# emits UpgradesMenuButtonPressed, main.gd shows the garage). Opening the
-	# garage does not pause the tree; Esc closes only the garage (MainMenu
-	# ignores it while an overlay is visible), the next Esc opens the pause
-	# menu, the third resumes - leaving the rest of the run unpaused.
 	var garage: Node = main.get_node_or_null("UpgradesMenu")
 	GameEvents.UpgradesMenuButtonPressed.emit()
 	print("SMOKE esc_garage_opened garage_visible=", garage.visible if garage != null else "null", " paused=", get_tree().paused)
@@ -89,21 +70,13 @@ func _run() -> void:
 	print("SMOKE esc_open menu_visible=", main_menu.visible if main_menu != null else "null", " paused=", get_tree().paused)
 	await _dispatch_cancel()
 	print("SMOKE esc_resume menu_visible=", main_menu.visible if main_menu != null else "null", " paused=", get_tree().paused)
-	# Settings opened from the paused menu: MainMenu pauses the tree, so it must
-	# force SettingsMenu to PROCESS_MODE_ALWAYS (3) while the panel is open and
-	# restore the saved mode (INHERIT = 0 for this scene) on close. Signals skip
-	# process_mode input gating, so this proves wiring/visibility/enum, not real
-	# mouse clicks while paused.
 	await _dispatch_cancel()
 	var settings_menu: Control = main.get_node_or_null("SettingsMenu") as Control
-	# Read the button off MainMenu's own exported reference instead of a fixed
-	# node path, so re-laying out the menu scene cannot silently break this step.
 	var settings_button: Node = main_menu.get("settingsButton") as Node if main_menu != null else null
 	if settings_button != null:
 		settings_button.emit_signal("pressed")
 	await get_tree().process_frame
 	print("SMOKE settings_open main_visible=", main_menu.visible if main_menu != null else "null", " settings_visible=", settings_menu.visible if settings_menu != null else "null", " paused=", get_tree().paused, " settings_process_mode=", int(settings_menu.process_mode) if settings_menu != null else "null")
-	# The panel's own close button just calls hide(); same effect from here.
 	if settings_menu != null:
 		settings_menu.hide()
 	await get_tree().process_frame
@@ -122,9 +95,6 @@ func _run() -> void:
 		for path_index in range(3):
 			mugello_max_path_v = maxf(mugello_max_path_v, absf((slice as TrackSlice).get_path_v(path_index)))
 	print("SMOKE boot slices=", slices.size(), " lap=", int(simulator.get("lap_length")), " karts=", karts.size(), " mugello_max_path_v=", snappedf(mugello_max_path_v, 0.1))
-	# Authored lanes must stay inside the painted edge (the debug
-	# drawer's visual_half_width), inset by half the biggest car:
-	# Mugello boots first, so visual_half_width is Mugello's here.
 	var mugello_visual_half: float = float((track.get("debug_drawer") as Node).get("visual_half_width"))
 	var mugello_paths_beyond_paint: int = 0
 	for slice in slices:
@@ -133,13 +103,11 @@ func _run() -> void:
 			mugello_paths_beyond_paint += 1
 	print("SMOKE mugello_paths_beyond_paint=", mugello_paths_beyond_paint, " visual_half=", snappedf(mugello_visual_half, 0.1))
 
-	# Kart actually drives.
 	var kart0: Node2D = karts[0]
 	var position_before: Vector2 = kart0.position
 	await get_tree().create_timer(3.0).timeout
 	print("SMOKE kart_moved_3s=", int(kart0.position.distance_to(position_before)), " state=", kart0.get("state"))
 
-	# Keys: F1 drawer, F2 speed cycle, F5 events toggle, F4 cheat (F2 must not pay via main).
 	var drawer: Node = track.get("debug_drawer")
 	track.call("_unhandled_input", _key(KEY_F1))
 	print("SMOKE F1 drawer_visible=", drawer.visible if drawer != null else "null")
@@ -156,7 +124,6 @@ func _run() -> void:
 	main_node.call("_unhandled_input", _key(KEY_F4))
 	print("SMOKE F4 money_delta=", int(economy.get("currentMoney")) - money_before_cheat)
 
-	# Pit spawns delayed while the upgrades menu is open (Session 6.3).
 	var menu: Node = main.get_node_or_null("UpgradesMenu")
 	if menu != null:
 		menu.set("visible", true)
@@ -170,8 +137,6 @@ func _run() -> void:
 	await get_tree().create_timer(1.6).timeout
 	print("SMOKE pit_spawn_after_menu_close karts=", (simulator.get("karts") as Array).size())
 
-	# Catalogue: a class-targeted purchase adds exactly one kart of that
-	# class, and class pace upgrades land only on karts of that class.
 	var sport_count_before: int = 0
 	for kart_entry in (simulator.get("karts") as Array):
 		var entry_class: VehicleClassData = (kart_entry as Node2D).get("vehicle_class") as VehicleClassData
@@ -193,15 +158,12 @@ func _run() -> void:
 		elif pace_class.class_id == &"RentalKart" and pace_rental_kart == null:
 			pace_rental_kart = kart_entry as Node2D
 	print("SMOKE catalogue sport_spawn_delta=", sport_count_after - sport_count_before)
-	# Signals are synchronous, so the kart multipliers are set by the time
-	# the print runs; no extra wait needed.
 	GameEvents.IncreaseClassSpeedMultiplier.emit(0.10, &"SportKart")
 	GameEvents.IncreaseClassAccelerationMultiplier.emit(0.10, &"SportKart")
 	GameEvents.IncreaseClassBrakingMultiplier.emit(0.10, &"SportKart")
 	GameEvents.IncreaseClassGripMultiplier.emit(0.10, &"SportKart")
 	print("SMOKE catalogue pace sport_speed_mult=", snappedf(float(pace_sport_kart.get("speed_multiplier")), 0.01) if pace_sport_kart != null else "null", " sport_accel_mult=", snappedf(float(pace_sport_kart.get("acceleration_multiplier")), 0.01) if pace_sport_kart != null else "null", " rental_speed_mult=", snappedf(float(pace_rental_kart.get("speed_multiplier")), 0.01) if pace_rental_kart != null else "null")
 
-	# F3 procedural switch; karts keep moving on the new layout.
 	var lap_before: float = float(simulator.get("lap_length"))
 	track.call("_unhandled_input", _key(KEY_F3))
 	await get_tree().create_timer(0.4).timeout
@@ -211,8 +173,6 @@ func _run() -> void:
 	await get_tree().create_timer(2.0).timeout
 	print("SMOKE F3 lap_changed=", int(simulator.get("lap_length")) != int(lap_before), " renderer_visible=", renderer.visible if renderer != null else "null", " kart_moved=", int(kart0.position.distance_to(position_before)))
 
-	# Track switch button cycles Mugello -> Spa -> Silverstone -> Mugello
-	# and leaves procedural mode (F3 above) for the authored circuit.
 	var background_button: TextureButton = track.get_node_or_null("TextureButton") as TextureButton
 	var switch_button: Button = track.get("switchTrackButton") as Button
 	print("SMOKE track_switch initial text=", switch_button.text if switch_button != null else "null", " index=", track.get("_current_track_index"))
@@ -230,11 +190,6 @@ func _run() -> void:
 		await get_tree().create_timer(2.0).timeout
 		print("SMOKE track_switch wrapped mugello kart_moved=", int(kart0.position.distance_to(position_before)))
 
-	# Hold-to-boost: spool while the track button is held, release fades
-	# back to 1.0, a kart spawned mid-boost joins at the current level
-	# (regression: old multiply/divide left such a kart stuck at 0.2).
-	# Prints boosted vs plain desired speed and the corner risk roll:
-	# positive over the sharpest slice, zero on the straightest.
 	track.call("OnBoostButtonDown")
 	await get_tree().create_timer(1.2).timeout
 	var boost_kart: Node2D = (simulator.get("karts") as Array)[0]
@@ -261,8 +216,6 @@ func _run() -> void:
 			sharp_slice = entry_slice
 		if straight_slice == null or absf(entry_slice.curvature) < absf(straight_slice.curvature):
 			straight_slice = entry_slice
-	# Same synchronous block, so Track._process cannot overwrite the
-	# manual boost value between setting and sampling it.
 	risk_kart.set("boost_multiplier", 2.0)
 	var desired_boosted: float = float(simulator.call("_desired_speed", risk_kart))
 	risk_kart.set("boost_multiplier", 1.0)
@@ -270,7 +223,7 @@ func _run() -> void:
 	risk_kart.set("distance_along_track", sharp_slice.distance_along_track)
 	risk_kart.set("boost_multiplier", 2.0)
 	var grip_scale: float = sqrt(clampf(float(risk_kart.get("grip")) / 8.0, 0.5, 2.0))
-	var safe_speed: float = sharp_slice.target_speed * grip_scale * float(risk_kart.get("corner_confidence"))
+	var safe_speed: float = sharp_slice.target_speed * grip_scale * float(risk_kart.get("corner_speed_factor")) * float(risk_kart.get("corner_confidence"))
 	risk_kart.set("guide_speed", safe_speed * 1.8)
 	var risk_sharp: float = float(simulator.call("_boost_risk_chance_per_sec", risk_kart, sharp_slice))
 	var risk_straight: float = float(simulator.call("_boost_risk_chance_per_sec", risk_kart, straight_slice))

@@ -1,10 +1,4 @@
 extends Node
-## Backwards-driving diagnostic: runs a full field with mistakes and
-## overtaking on and logs every episode where a kart's body moves
-## against the track direction for more than BACKWARDS_MIN_TIME.
-## Run headless:
-## & "C:\Godot\Godot_v4.8-rc1_win64.exe" --headless --path . res://Tests/diag_backwards.tscn
-## Watchdog quits after 150s.
 
 const KART_COUNT: int = 8
 const RUN_SIM_SECONDS: float = 300.0
@@ -50,8 +44,6 @@ func _run() -> void:
 		var dt: float = get_process_delta_time() * TIME_SCALE
 		sim_time += dt
 		var karts: Array = simulator.get("karts")
-		# Forced wrong-way test: at 60 s turn kart 3 fully round at speed
-		# and check it turns back (safety net in _body_steer_target).
 		if not flipped and sim_time > 60.0 and karts.size() > 3:
 			flipped = true
 			flip_kart = karts[3]
@@ -97,7 +89,6 @@ func _run() -> void:
 
 
 func _print_after(simulator: Node, kart: Node, index: int) -> void:
-	# Follow the same kart for 4 more sim seconds to see if it loops.
 	var waited: float = 0.0
 	var step: int = 0
 	while waited < 4.0:

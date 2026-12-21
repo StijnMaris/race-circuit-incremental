@@ -1,16 +1,4 @@
 extends Node
-## Follow-tracking diagnostic: does the kart guide actually track
-## the cruise path target, or does it stay near the centre (alpha=0)?
-## Run headless:
-## & "C:\Godot\Godot_v4.8-rc1_win64.exe" --headless --path . res://Tests/diag_follow.tscn
-## Boots the real game, turns events OFF through the game's own F5 + F6
-## toggles (Track._unhandled_input: F5 -> set_mistakes_enabled(false),
-## F6 -> set_overtaking_enabled(false); together: no mistake rolls, no
-## overtaking brain, no bump impulses), samples kart 0
-## on Mugello, then switches to generated seed index 2 (4242 + 2*104729,
-## unchanged seed) via Track._apply_new_procedural_circuit and samples again.
-## Prints FOLLOW lines; one FOLLOWLAP trace line per kart at each window
-## start and each time that kart completes a lap; watchdog quits after 180s.
 
 var sample_count: int = 0
 var sum_abs_alpha: float = 0.0
@@ -29,7 +17,6 @@ var sum_body_alpha: float = 0.0
 var sum_body_alpha_sq: float = 0.0
 var sum_abs_body_err2: float = 0.0
 var state_counts: Dictionary = {}
-# Last laps_completed seen per kart index, for the once-per-lap trace.
 var _lap_seen: Dictionary = {}
 
 func _ready() -> void:
@@ -43,22 +30,16 @@ func _run() -> void:
 	var main_scene: PackedScene = load("res://Scenes/main.tscn") as PackedScene
 	var main: Node = main_scene.instantiate()
 	add_child(main)
-	# MainMenu boots on top and pauses the scene tree; dismiss it the way
-	# the Play button does, or the karts never move and every sample reads 0.
 	var main_menu: Node = main.get_node_or_null("MainMenu")
 	if main_menu != null:
 		main_menu.call("StartGame")
 	await get_tree().create_timer(0.5).timeout
 	var track: Node = _find_by_script(main, "Track.gd")
 	var simulator: Node = track.get("simulator")
-	# Events off through the game's own F5 (mistakes) and F6 (overtaking)
-	# toggles (no new flag), so mistake rolls, the overtaking brain and
-	# bump impulses cannot contaminate the guide/body tracking numbers.
 	track.call("_unhandled_input", _key(KEY_F5))
 	track.call("_unhandled_input", _key(KEY_F6))
 	print("FOLLOW mistakes_enabled=", simulator.get("mistakes_enabled"), " overtaking_enabled=", simulator.get("overtaking_enabled"))
 	await _sample(simulator, "mugello", 18.0)
-	# Switch to generated seed index 2 through the game's own F3 path.
 	track.call("_apply_new_procedural_circuit", 4242 + 2 * 104729)
 	await get_tree().create_timer(0.5).timeout
 	await _sample(simulator, "generated-seed2", 18.0)
@@ -133,11 +114,6 @@ func _sample(simulator: Node, label: String, seconds: float) -> void:
 	var gain: float = sum_lat_alpha / maxf(sum_alpha_sq, 0.001)
 	print("FOLLOW ", label, " n=", sample_count, " mean_abs_alpha=", snappedf(sum_abs_alpha / n, 0.1), " gain_lat_vs_alpha=", snappedf(gain, 0.01), " gain_lat_vs_look=", snappedf(sum_lat_look / maxf(sum_look_sq, 0.001), 0.01), " gain_body_vs_bodyalpha=", snappedf(sum_body_alpha / maxf(sum_body_alpha_sq, 0.001), 0.01), " mean_abs_lat=", snappedf(sum_abs_lat / n, 0.1), " mean_abs_body=", snappedf(sum_abs_body / n, 0.1), " mean_abs_target=", snappedf(sum_abs_target / n, 0.1), " mean_abs_look=", snappedf(sum_abs_look / n, 0.1), " mean_lat_err=", snappedf(sum_abs_lat_err / n, 0.1), " mean_body_err_vs_bodyalpha=", snappedf(sum_abs_body_err2 / n, 0.1), " mean_target_err=", snappedf(sum_abs_target_err / n, 0.1), " states=", state_counts)
 
-## Session 1.1: one FOLLOWLAP line per kart per lap (plus one per kart
-## at each window start, tagged start) with the guide's distance and
-## lateral offset, the resolved cruise lane, _cruise_target_v and the
-## ahead gap to the nearest kart ahead - so the follower and the
-## passing chain can be measured instead of eyeballed.
 func _trace_lap(simulator: Node, karts: Array, label: String, force: bool) -> void:
 	for index in range(karts.size()):
 		var traced_kart: Kart = karts[index] as Kart

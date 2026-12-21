@@ -1,9 +1,4 @@
 extends Node
-## Slip-angle baseline for Session 6.4 (handling feel tune).
-## Run: & "C:\Godot\Godot_v4.8-rc1_win64.exe" --headless --path . res://Tests/slip_baseline.tscn
-## Boots the real game with 4 karts, samples |slip_angle| for ~25s
-## (about one Mugello lap), prints median/p95/max and threshold shares.
-## Run before and after a handling tune to compare.
 
 func _find_by_script(node: Node, suffix: String) -> Node:
 	if node.get_script() != null and (node.get_script() as Script).resource_path.ends_with(suffix):

@@ -1,10 +1,4 @@
 extends Node
-## Mugello alignment diagnostic: dumps built slices (centre, normal,
-## authored offset, edges) plus the Path2D world transform, so the
-## overlay against the background texture can be measured offline.
-## Run headless:
-## & "C:\Godot\Godot_v4.8-rc1_win64.exe" --headless --path . res://Tests/diag_mugello_align.tscn
-## Writes res://Tests/mugello_slices.csv; watchdog quits after 60s.
 
 func _find_by_script(node: Node, suffix: String) -> Node:
 	if node.get_script() != null and (node.get_script() as Script).resource_path.ends_with(suffix):
@@ -43,7 +37,6 @@ func _run() -> void:
 		var s: TrackSlice = slice_entry as TrackSlice
 		file.store_line("%d,%.2f,%.2f,%.2f,%.3f,%.3f,%.2f,%.2f,%.2f,%.6f,%.2f,%.2f,%.2f" % [s.index, s.distance_along_track, s.center_pos.x, s.center_pos.y, s.normal.x, s.normal.y, s.authored_racing_line_v, s.width_left, s.width_right, s.curvature, s.get_path_v(0), s.get_path_v(1), s.get_path_v(2)])
 	file.close()
-	# Also dump the raw authored curve points in world space.
 	var curve_file := FileAccess.open("res://Tests/mugello_curve.csv", FileAccess.WRITE)
 	curve_file.store_line("i,in_x,in_y,x,y,out_x,out_y")
 	var curve: Curve2D = track_path.curve

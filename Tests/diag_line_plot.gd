@@ -1,15 +1,7 @@
 extends Node
-## Racing line plot diagnostic: draws each circuit's road edges, the
-## shared racing line (green) and the lines of one sample driver per
-## class to a PNG, and prints how often the shared line is on the
-## inside at APEX slices. No rendering needed (Image pixels only).
-## Run headless:
-## & "C:\Godot\Godot_v4.8-rc1_win64.exe" --headless --path . res://Tests/diag_line_plot.tscn -- <output_dir>
-## Writes <output_dir>/line_<label>.png (default user://); watchdog
-## quits after 90s.
 
 const IMAGE_SIZE: int = 1800
-const CLASS_PATHS: Array[String] = ["res://Resources/Vehicles/RentalKart.tres", "res://Resources/Vehicles/SportKart.tres", "res://Resources/Vehicles/GTCar.tres", "res://Resources/Vehicles/FormulaCar.tres"]
+const CLASS_PATHS: Array[String] = ["res://Resources/Vehicles/RentalKart.tres", "res://Resources/Vehicles/SportKart.tres", "res://Resources/Vehicles/GT4.tres", "res://Resources/Vehicles/Formula4.tres"]
 const CLASS_COLORS: Array[Color] = [Color(1.0, 0.85, 0.2), Color(0.3, 0.6, 1.0), Color(1.0, 0.3, 0.9), Color(1.0, 0.2, 0.2)]
 
 var _output_dir: String = "user://"
@@ -59,7 +51,6 @@ func _plot(simulator: RaceSimulator, label: String) -> void:
 		_line(image, to_px.call(a.edge_right_pos), to_px.call(b.edge_right_pos), Color(0.6, 0.6, 0.6))
 		_line(image, to_px.call(a.get_world_pos(a.path_v[0])), to_px.call(b.get_world_pos(b.path_v[0])), Color(0.25, 0.25, 0.3))
 		_line(image, to_px.call(a.get_world_pos(a.path_v[2])), to_px.call(b.get_world_pos(b.path_v[2])), Color(0.25, 0.25, 0.3))
-	# Sample drivers: one per class, each with fresh random rolls.
 	for class_index in range(CLASS_PATHS.size()):
 		var kart := Kart.new()
 		kart.vehicle_class = load(CLASS_PATHS[class_index]) as VehicleClassData
@@ -74,7 +65,6 @@ func _plot(simulator: RaceSimulator, label: String) -> void:
 			distance += 4.0
 		print("PLOT ", label, " ", kart.vehicle_class.class_id, " commitment=", snappedf(kart.line_commitment(), 0.01), " apex_shift=", snappedf(kart.line_apex_shift(), 0.1), " straight_bias=", snappedf(kart.line_straight_bias(), 0.01))
 		kart.free()
-	# Shared line on top, thick green; APEX slice centres as red dots.
 	var apex_count: int = 0
 	var apex_inside: int = 0
 	for index in range(count):

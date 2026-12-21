@@ -1,8 +1,4 @@
 extends Node
-## Windowed screenshots of the UI: main menu, race HUD, upgrades menu.
-## Run (NOT headless, needs a renderer):
-## & "C:\Godot\Godot_v4.8-rc1_win64.exe" --path . res://Tests/shot_ui.tscn -- <out_dir>
-## Watchdog quits after 40s.
 
 
 func _ready() -> void:

@@ -1,15 +1,4 @@
 extends Node
-## Automated playtest for clean-pass pay (Stage 2). Run:
-## & "C:\Godot\Godot_v4.8-rc1_win64.exe" --headless --path . res://Tests/pass_pay_playtest.tscn
-## Boots the real main scene, turns events OFF through the game's own F5 +
-## F6 toggles (Track._unhandled_input: F5 -> set_mistakes_enabled(false),
-## F6 -> set_overtaking_enabled(false); together: no mistake rolls, no
-## overtaking brain, no bump impulses), grows a mixed
-## field, then measures two 60-real-second windows at 4x sim speed: pass pay
-## OFF then ON. With events off no pass can complete (OvertakeCompleted is
-## only emitted by the overtaking brain), so the windows measure the base
-## income only; see Baselines/RacingLineBaselines.md. Prints PASSPAY lines;
-## ends with PASSPAY ALL DONE. Watchdog 320s.
 
 const WINDOW_SECONDS: float = 60.0
 const WATCHDOG_SECONDS: float = 320.0
@@ -79,9 +68,6 @@ func _run() -> void:
 	var economy: Node = _find_by_script(main, "Economy.gd")
 	var simulator: Node = track.get("simulator")
 	print("PASSPAY configData_present=", economy.get("configData") != null)
-	# Events off through the game's own F5 (mistakes) and F6 (overtaking)
-	# toggles (no new flag), so mistake rolls, the overtaking brain and
-	# bump impulses cannot contaminate the two pass-pay windows.
 	track.call("_unhandled_input", _key(KEY_F5))
 	track.call("_unhandled_input", _key(KEY_F6))
 	print("PASSPAY mistakes_enabled=", simulator.get("mistakes_enabled"), " overtaking_enabled=", simulator.get("overtaking_enabled"))
@@ -103,7 +89,6 @@ func _run() -> void:
 	GameEvents.IncreaseCarAmountForClass.emit(1, &"SportKart")
 	await get_tree().create_timer(2.0).timeout
 
-	# Phase OFF
 	economy.set("pass_pay_enabled", false)
 	_total_passes = 0
 	_paid_passes = 0
@@ -119,10 +104,8 @@ func _run() -> void:
 		income_per_min = float(money_delta) / sim_minutes
 	print("PASSPAY phase=OFF sim_seconds=", snappedf(WINDOW_SECONDS * time_scale, 0.01), " passes=", _total_passes, " paid=", _paid_passes, " money_delta=", money_delta, " income_per_min=", snappedf(income_per_min, 0.01))
 
-	# Toggle on
 	economy.set("pass_pay_enabled", true)
 
-	# Phase ON
 	_total_passes = 0
 	_paid_passes = 0
 	_paid_money = 0

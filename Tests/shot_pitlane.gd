@@ -1,9 +1,4 @@
 extends Node
-## Windowed screenshot of the pit lane with the F1 debug overlay on.
-## Run (NOT headless, needs a renderer):
-## & "C:\Godot\Godot_v4.8-rc1_win64.exe" --path . res://Tests/shot_pitlane.tscn -- <out_png_path>
-## Saves the full viewport after the first kart has left the pit lane.
-## Watchdog quits after 40s.
 
 
 func _ready() -> void:

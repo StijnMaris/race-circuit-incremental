@@ -1,11 +1,4 @@
 extends Node
-## Art style verification harness (Session 2.5).
-## Run: & "C:\Godot\Godot_v4.8-rc1_win64.exe" --headless --path . res://Tests/art_style_check.tscn
-## Boots the real main scene, dismisses the main menu, switches to a
-## generated circuit (F3), runs at 4x for 5 s, then prints one ARTSTYLE line:
-##   draw_calls=<n> karts=<n> kerb_width_variance_px=<n> kerb_max_channel=<n>
-## Targets: draw calls <= 150, kerb width variance <= 1 px, kerb max channel <= 0.65.
-## Watchdog quits after 60 s; the happy path quits at the end.
 
 const WATCHDOG_SECONDS: float = 60.0
 const RUN_SECONDS: float = 5.0
@@ -17,7 +10,6 @@ const KERB_CHANNEL_TARGET: float = 0.65
 const RENDERER_SCRIPT_PATH: String = "res://Scripts/Track/ProceduralTrackRenderer.gd"
 const KERB_RED_PATTERN: String = "var\\s+kerb_red\\s*:=\\s*Color\\(([0-9.]+),\\s*([0-9.]+),\\s*([0-9.]+)\\)"
 const KERB_WHITE_PATTERN: String = "var\\s+kerb_white\\s*:=\\s*Color\\(([0-9.]+),\\s*([0-9.]+),\\s*([0-9.]+)\\)"
-## The kerb draw_line calls pass the shared kerb_color followed by the stroke width.
 const KERB_WIDTH_PATTERN: String = "kerb_color,\\s*([0-9.]+)\\)"
 
 
@@ -65,10 +57,6 @@ func _variance(values: Array[float]) -> float:
 	return sum_squared / float(values.size())
 
 
-## Reads kerb_red / kerb_white and the kerb stroke width from the renderer
-## source, then samples 20 slices around the lap. The renderer draws both
-## edges of every slice with one constant stroke width, so each sampled
-## slice reports that width; any per-slice drift would show up as variance.
 func _measure_kerb(source: String, slices: Array) -> Dictionary:
 	var red_values: Array[float] = _parse_floats(source, KERB_RED_PATTERN, 3)
 	var white_values: Array[float] = _parse_floats(source, KERB_WHITE_PATTERN, 3)
@@ -126,17 +114,13 @@ func _run() -> void:
 		get_tree().quit()
 		return
 
-	# F3 generates a fresh procedural circuit and shows the procedural renderer.
 	track.call("_unhandled_input", _key(KEY_F3))
-	# F2 cycles sim speed 1x -> 2x -> 4x.
 	track.call("_unhandled_input", _key(KEY_F2))
 	track.call("_unhandled_input", _key(KEY_F2))
 	if not is_equal_approx(float(simulator.get("time_scale")), 4.0):
 		simulator.set("time_scale", 4.0)
 	await get_tree().create_timer(0.4).timeout
 
-	# Run at 4x for 5 s real time, sampling draw calls; keep the peak so the
-	# report reflects the busiest frame in the window (headless reports 0).
 	var peak_draw_calls: int = 0
 	var elapsed: float = 0.0
 	while elapsed < RUN_SECONDS:
@@ -166,7 +150,6 @@ func _run() -> void:
 	print("ARTSTYLE draw_calls=", draw_calls, " karts=", kart_count, " kerb_width_variance_px=", kerb_width_variance_px, " kerb_max_channel=", kerb_max_channel)
 	print("ARTSTYLE targets draw_calls_ok=", draw_calls <= DRAW_CALL_TARGET, " kerb_variance_ok=", kerb_width_variance_px >= 0.0 and kerb_width_variance_px <= KERB_VARIANCE_TARGET_PX, " kerb_channel_ok=", kerb_max_channel >= 0.0 and kerb_max_channel <= KERB_CHANNEL_TARGET, " time_scale=", simulator.get("time_scale"), " slices=", slices.size())
 
-	# Optional visual review frame; headless has no rendered frame to save.
 	if DisplayServer.get_name() != "headless":
 		await RenderingServer.frame_post_draw
 		var viewport_texture: ViewportTexture = get_viewport().get_texture()

@@ -1,10 +1,4 @@
 extends Node
-## Spawn wiggle diagnostic: samples a freshly spawned kart every physics
-## frame for its first seconds and prints how far its nose points away
-## from the track direction, plus where the guide sits relative to the body.
-## Run headless:
-## & "C:\Godot\Godot_v4.8-rc1_win64.exe" --headless --path . res://Tests/diag_spawn.tscn
-## Watchdog quits after 60s.
 
 const SAMPLE_SECONDS: float = 5.0
 
@@ -21,7 +15,6 @@ func _run() -> void:
 	var main_scene: PackedScene = load("res://Scenes/main.tscn") as PackedScene
 	var main: Node = main_scene.instantiate()
 	add_child(main)
-	# MainMenu pauses the tree on boot; skip it like pressing Play.
 	await get_tree().process_frame
 	get_tree().paused = false
 	var menu: Node = _find_by_script(main, "MainMenu.gd")

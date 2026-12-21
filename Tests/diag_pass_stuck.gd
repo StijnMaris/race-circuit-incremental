@@ -1,29 +1,11 @@
 extends Node
-## Pass-stuck diagnostic (measurement only, no game code edits).
-## Run headless:
-## & "C:\Godot\Godot_v4.8-rc1_win64.exe" --headless --path . res://Tests/diag_pass_stuck.tscn
-## Boots the real main scene (Mugello, track index 0), leaves mistakes AND
-## overtaking ON (no F5/F6), spawns a mixed field (slow classes first so
-## faster classes catch them), then measures the overtaking state machine.
-## To see exact pre-decision values this harness drives the simulator's
-## fixed steps itself: simulator.set_process(false), then each frame it
-## runs the same loop as RaceSimulator._process (_step_guide, _step_body,
-## _resolve_bumps per FIXED_DT, MAX_STEPS_PER_FRAME cap) and snapshots
-## every kart BEFORE each step. The overtaking brain runs first inside
-## _step_guide and never moves distance/lateral, so the PASS_SETUP reason
-## recompute uses exactly the values the brain saw (EXACT). The only
-## approximation: a third kart earlier in the brain's iteration order could
-## have changed ITS state in the same tick; that does not feed the lane math.
-## One window, labelled no_mistakes: set_mistakes_enabled(false) from the
-## start (mistakes only add noise to pass testing), overtaking on.
-## Prints PASSDIAG lines; ends with PASSDIAG ALL DONE. Watchdog 240 s real.
 
 const WATCHDOG_SECONDS: float = 240.0
 const WINDOW_SIM_SECONDS: float = 150.0
 const TIME_SCALE: float = 4.0
+const FRAME_DT: float = 1.0 / 60.0
 const DETAIL_LINE_LIMIT: int = 40
-## Spawn order: slow first so the faster classes catch them from behind.
-const SPAWN_CLASSES: Array[StringName] = [&"JunkKart", &"RentalKart", &"RentalKart", &"SportKart", &"GTCar", &"FormulaCar"]
+const SPAWN_CLASSES: Array[StringName] = [&"JunkKart", &"RentalKart", &"RentalKart", &"SportKart", &"GT4", &"Formula4"]
 
 var _simulator: RaceSimulator = null
 var _driving: bool = false
@@ -40,9 +22,6 @@ var _setup_entry_time: Dictionary = {}
 var _completion_body_gaps: Array[float] = []
 var _completion_bad_body: int = 0
 var _completion_vs_spinning: int = 0
-## Body measurement per state name: frames, contact frames, contact starts,
-## sums of guide sep / body sep / body lag (lateral, along), and counts of
-## "guide in lane but body not" frames.
 var _body_stats: Dictionary = {}
 var _in_contact: Dictionary = {}
 var _contact_lines: int = 0
@@ -50,11 +29,17 @@ const CONTACT_LINE_LIMIT: int = 40
 
 
 func _ready() -> void:
+	seed(20261220)
 	get_tree().create_timer(WATCHDOG_SECONDS).timeout.connect(func() -> void:
 		print("PASSDIAG WATCHDOG TIMEOUT")
 		get_tree().quit()
 	)
 	call_deferred("_run")
+
+
+func _wait_frames(count: int) -> void:
+	for frame_index in range(count):
+		await get_tree().process_frame
 
 
 func _find_by_script(node: Node, suffix: String) -> Node:
@@ -74,35 +59,34 @@ func _run() -> void:
 	var main_menu: Node = main.get_node_or_null("MainMenu")
 	if main_menu != null:
 		main_menu.call("StartGame")
-	await get_tree().create_timer(0.5).timeout
 	var track: Node = _find_by_script(main, "Track.gd")
 	_simulator = track.get("simulator") as RaceSimulator
 	if _simulator == null:
 		print("PASSDIAG ERROR no simulator")
 		get_tree().quit()
 		return
-	# Take over stepping (same loop as RaceSimulator._process).
 	_simulator.set_process(false)
 	_simulator.time_scale = TIME_SCALE
+	_simulator.set_mistakes_enabled(false)
 	_driving = true
+	await _wait_frames(30)
 	GameEvents.OvertakeCompleted.connect(_on_overtake_completed)
 	print("PASSDIAG start track_index=", track.get("_current_track_index"), " procedural=", track.get("_procedural_active"), " lap=", snappedf(_simulator.lap_length, 0.1), " kart_width_scale=", snappedf(_simulator.kart_width_scale, 0.001), " mistakes=", _simulator.mistakes_enabled, " overtaking=", _simulator.overtaking_enabled, " time_scale=", TIME_SCALE)
 	_print_usable_width_profile()
-	# Boot kart is a JunkKart already; queue the rest through the game's own path.
 	for class_id in SPAWN_CLASSES.slice(1):
 		GameEvents.IncreaseCarAmountForClass.emit(1, class_id)
-	var spawn_wait: float = 0.0
-	while _simulator.karts.size() < SPAWN_CLASSES.size() and spawn_wait < 30.0:
-		await get_tree().create_timer(0.25).timeout
-		spawn_wait += 0.25
-	await get_tree().create_timer(2.0).timeout
+	var spawn_frames: int = 0
+	while _simulator.karts.size() < SPAWN_CLASSES.size() and spawn_frames < 1800:
+		await _wait_frames(15)
+		spawn_frames += 15
+	await _wait_frames(120)
 	var roster: Array[String] = []
 	for kart in _simulator.karts:
 		roster.append(_kart_name(kart))
 	print("PASSDIAG roster=", roster)
+	for kart in _simulator.karts:
+		print("PASSDIAG fingerprint ", _kart_name(kart), " d=", snappedf(kart.distance_along_track, 0.01), " cc=", snappedf(kart.corner_confidence, 0.0001), " agg=", snappedf(kart.aggression, 0.0001))
 
-	# Mistakes off for the whole run: they only add noise to pass testing
-	# (user preference, see AGENTS.md). Overtaking stays on.
 	_simulator.set_mistakes_enabled(false)
 	print("PASSDIAG mistakes ", _simulator.mistakes_enabled, " overtaking ", _simulator.overtaking_enabled)
 	_begin_window("no_mistakes")
@@ -116,15 +100,13 @@ func _run() -> void:
 func _process(delta: float) -> void:
 	if not _driving or _simulator == null:
 		return
-	_accumulator += delta * _simulator.time_scale
+	_accumulator += FRAME_DT * _simulator.time_scale
 	var steps: int = 0
 	while _accumulator >= RaceSimulator.FIXED_DT and steps < RaceSimulator.MAX_STEPS_PER_FRAME:
 		var snaps: Dictionary = _snapshot()
 		_completed_this_step.clear()
 		_simulator._step_guide(RaceSimulator.FIXED_DT)
 		_simulator._step_body(RaceSimulator.FIXED_DT)
-		# Body-vs-leader measurement BEFORE _resolve_bumps pushes overlapping
-		# boxes apart, so a contact is seen exactly as the collision code sees it.
 		if _window_label != "":
 			_measure_pass_bodies()
 		_simulator._resolve_bumps()
@@ -145,8 +127,6 @@ func _on_overtake_completed(passing: Node2D, passed: Node2D) -> void:
 	var victim: Kart = passed as Kart
 	if passer == null or victim == null:
 		return
-	# Body-level check: is the passer's BODY actually ahead of the passed
-	# kart's body (what the player sees), not just the guide?
 	var lap: float = _simulator.lap_length
 	var body_gap: float = fposmod(passer.body_distance_along_track - victim.body_distance_along_track, lap)
 	if body_gap > lap * 0.5:
@@ -242,7 +222,6 @@ func _analyse_step(snaps: Dictionary) -> void:
 		var after: int = int(kart.state)
 		var stats: Dictionary = _kart_stats(kart)
 		var target: Kart = snap["target"] as Kart
-		# Time in state + min gap while in PASS_SETUP (pre-step values).
 		if before == GameEnums.GuideState.PASS_SETUP:
 			stats["setup_time"] = float(stats["setup_time"]) + RaceSimulator.FIXED_DT
 			if target != null and snaps.has(target):
@@ -280,16 +259,11 @@ func _analyse_step(snaps: Dictionary) -> void:
 			_bump(stats["other_transitions"], "%s->%s" % [_state_name(before), _state_name(after)])
 
 
-## Recomputes the PASS_SETUP branch of RaceSimulator._update_overtaking
-## from the pre-step snapshot (exact values the brain saw) and returns the
-## reason the kart fell back to FOLLOW. Prints a detail line (capped).
 func _setup_abort_reason(kart: Kart, snap: Dictionary, snaps: Dictionary) -> String:
 	var target: Kart = snap["target"] as Kart
 	if target == null or not snaps.has(target):
 		return "no_target"
 	var tsnap: Dictionary = snaps[target]
-	# The brain now aborts PASS_SETUP only on the BODY nose-to-tail gap
-	# (no-room no longer drops to FOLLOW); recompute that gap exactly.
 	var centre_delta: float = _signed_gap(float(tsnap["body_d"]), float(snap["body_d"]))
 	var gap: float = centre_delta - _simulator._kart_half_extents(kart).x - _simulator._kart_half_extents(target).x
 	var reason: String = "other"
@@ -317,8 +291,6 @@ func _end_window() -> void:
 		var min_gap_text: String = "n/a" if min_gap > 1e8 else "%.1f" % min_gap
 		print("PASSDIAG ", _window_label, " kart=", _kart_name(kart), " FOLLOW->SETUP=", stats["follow_to_setup"], " (+wreck_swerve=", stats["follow_to_setup_wreck"], ") SETUP->FOLLOW=", stats["setup_to_follow"], " SETUP->COMMIT=", stats["setup_to_commit"], " COMMIT->REJOIN completed=", stats["commit_completed"], " timeout=", stats["commit_timeout"], " COMMIT->FOLLOW fell_behind=", stats["commit_fell_behind"], " commit_other=", stats["commit_other"], " min_gap_in_SETUP=", min_gap_text, " commit_needs<", RaceSimulator.COMMIT_DISTANCE, " time FOLLOW=%.1f SETUP=%.1f COMMIT=%.1f" % [float(stats["follow_time"]), float(stats["setup_time"]), float(stats["commit_time"])], " other=", stats["other_transitions"])
 	print("PASSDIAG ", _window_label, " reason_histogram=", _reason_hist)
-	# Snapshot of every kart that still has a pass target at window end:
-	# guide gap vs body gaps, to see why FOLLOW does not reach PASS_SETUP.
 	for kart in _simulator.karts:
 		if kart == null or kart.pass_target == null or not is_instance_valid(kart.pass_target):
 			continue
@@ -346,12 +318,8 @@ func _end_window() -> void:
 	_window_label = ""
 
 
-## One-off track profile: usable width (usable_max_v - usable_min_v) over
-## all slices vs the width a pass lane needs, so a too-narrow road shows up
-## independent of traffic.
 func _print_usable_width_profile() -> void:
 	var pair_width: float = 2.0 * 12.0 * _simulator.kart_width_scale
-	# Required sideways separation for two equal karts (real clearance).
 	var required_sep: float = pair_width + RaceSimulator.PASS_CLEARANCE_MARGIN
 	var need: float = 2.0 * required_sep
 	var w_min: float = 1e9
@@ -367,8 +335,6 @@ func _print_usable_width_profile() -> void:
 			below += 1
 	var count: int = maxi(_simulator.slices.size(), 1)
 	print("PASSDIAG track usable_width min=%.1f mean=%.1f max=%.1f slices=%d pair_width(r12)=%.1f required_sep=%.1f slices_narrower_than_2x_required=%d" % [w_min, w_sum / float(count), w_max, _simulator.slices.size(), pair_width, required_sep, below])
-	# Painted road (width_left + width_right) vs the widest vehicle class
-	# box (body_width * kart_width_scale): do two karts fit side by side?
 	var widest: float = 0.0
 	var widest_id: String = ""
 	var dir: DirAccess = DirAccess.open("res://Resources/Vehicles")
@@ -425,9 +391,6 @@ func _body_bucket(state_name: String) -> Dictionary:
 	return _body_stats[state_name]
 
 
-## Lateral offset of a world point, projected on the nearest slice near
-## the kart's body (search a few slices ahead, the pursuit point is
-## at most PURSUIT_MAX_DISTANCE ahead).
 func _lateral_of_point(kart: Kart, point: Vector2) -> float:
 	var count: int = _simulator.slices.size()
 	var centre: int = _simulator._slice_index_at_distance(kart.body_distance_along_track)
@@ -464,9 +427,6 @@ func _measure_pass_bodies() -> void:
 		var ggap: float = _signed_gap(leader.distance_along_track, kart.distance_along_track)
 		var lag_lat: float = absf(kart.body_lateral_offset - kart.lateral_offset)
 		var lag_along: float = _signed_gap(kart.distance_along_track, kart.body_distance_along_track)
-		# Where the body aims (pre-avoidance pursuit point from _step_body)
-		# vs the guide lateral; plus the avoidance push sideways component
-		# (recomputed from post-move positions: approximate).
 		var aim_lat: float = _lateral_of_point(kart, kart.steer_target_pos)
 		var body_slice: TrackSlice = _simulator._nearest_local_slice(kart)
 		var avoid: Vector2 = Vector2.ZERO
@@ -485,10 +445,6 @@ func _measure_pass_bodies() -> void:
 		bucket["lag_along"] = float(bucket["lag_along"]) + lag_along
 		bucket["max_lag_lat"] = maxf(float(bucket["max_lag_lat"]), lag_lat)
 		bucket["aim_err"] = float(bucket["aim_err"]) + absf(aim_lat - kart.lateral_offset)
-		# Leader's own guide-vs-body sideways mismatch (the pass lane is
-		# built from leader.lateral_offset, the guide), and frames where the
-		# bodies are alongside (|body gap| < half summed lengths) but closer
-		# sideways than the pair width (= boxes would overlap).
 		var leader_lag: float = absf(leader.lateral_offset - leader.body_lateral_offset)
 		bucket["leader_lag"] = float(bucket.get("leader_lag", 0.0)) + leader_lag
 		var half_len_sum: float = _simulator._kart_half_extents(kart).x + _simulator._kart_half_extents(leader).x
