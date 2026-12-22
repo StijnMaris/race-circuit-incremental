@@ -15,7 +15,7 @@ Lane file ownership:
 
 ### Ready now
 
-- **A3 (READY)**: first task of Lane A, see the Lane A list below.
+- **A4 (READY)**: first task of Lane A, see the Lane A list below.
 - **B1 (READY, needs input from the user)**: Racing-line kinks. Ask the user for slice numbers or a screenshot first. Detail: "Racing line follow-up pass", under Next.
 - **C0 (READY, paper only, needs the user)**: Decide base pay, per lap or per racing minute. No code. Detail: "Decide/test final base pay", under Core-loop follow-ups.
 - **Y1 (READY, the user only)**: Play the game once and watch a pit stop, a spin and an overtake. Detail: item (a) of "RaceSimulator split follow-ups".
@@ -24,8 +24,8 @@ Lane file ownership:
 ### Lane A, in order (each one waits for the one above)
 
 1. **A2 (DONE 2026-12-20)**: deleted 36 unused forwarders from `RaceSimulator` (112 -> 76 functions); details in `TODO-Done.md`.
-2. **A3 (READY)**: Tune `corner_speed_factor` values against target lap-time ratios. Detail: "Per-class corner speeds, remaining".
-4. **A4 (after A3)**: Overtaking follow-up pass, including the pass-stall re-check and the PASS_COMMIT follow cap. Detail: "Overtaking follow-up pass".
+2. **A3 (DONE 2026-12-22)**: `corner_speed_factor` tuned against the Mugello solo lap-time ladder; Formula 4 1.10->0.95, Formula 2 1.12->1.30, GT3 1.00->1.05, MP4/4 1.15->1.17; all 12 classes within 2.4% of target. Details in `TODO-Done.md`.
+3. **A4 (READY, after A3)**: Overtaking follow-up pass, including the pass-stall re-check and the PASS_COMMIT follow cap. Detail: "Overtaking follow-up pass".
 5. **A5 (DONE 2026-12-20)**: pit-entry overtaking bug fixed with a pass lockout for karts that need to pit; details in `TODO-Done.md`.
 6. **A6 (after A5)**: Multi-car avoidance while overtaking. Detail: "Multi-car avoidance while overtaking".
 7. **A7 (after A6)**: Predict the slower car ahead. Detail: "Look into predicting the slower car ahead".
@@ -48,7 +48,7 @@ Lane file ownership:
 ### Last (every task above changes the numbers, so these wait)
 
 - **L1**: Pace-part measurement, balance loop, menu grouping, catalogue baselines refresh, feel additions, pit-spawn feedback. Details: the items of those names under Core-loop follow-ups, Tech / Polish and Later.
-- **Deferred, not scheduled**: show race, circuit-move rules, prestige, save/offline, drafting, lap accuracy, collision toggle, upgrade to AI difficulty mapping (needs a design decision first).
+- **Deferred, not scheduled**: show race, circuit-move rules, prestige, save/offline, drafting, lap accuracy, collision toggle, upgrade to AI difficulty mapping (needs a design decision first), compressing the class ladder below MX5 (Junk/Rental/Sport steps are set by `top_speed`, not `corner_speed_factor`).
 
 ### Verification split
 
@@ -62,7 +62,7 @@ Needs your eyes (the agent builds and measures headless first, then you confirm 
 
 Agent can finish and verify alone (headless numbers or paper):
 - **E2** `TuningNotes.md` tidy.
-- **A3** corner-speed tuning (`diag_corner_speed` lap-time ratios); **A7** predicting the leader (`diag_pass_stuck`, `diag_slowdowns`).
+- **A7** predicting the leader (`diag_pass_stuck`, `diag_slowdowns`).
 - **C0** base pay (paper, needs your decision only); **C1** clean-pass pay.
 - **S1** slot model (paper); **S2** fuel and tyre data model; **S3** automatic pit visits; **S4** pit stations (queue and dwell numbers); **S5** fuel/tyre/pit-ops upgrades.
 - **L1** pace-part measurement, balance loop, catalogue baselines refresh.
@@ -77,7 +77,6 @@ Agent can finish and verify alone (headless numbers or paper):
 
 ## AI & Driving (needs a design decision first)
 - [ ] Upgrade â†’ AI difficulty mapping: map upgrades to driver traits/class mix, not just the equal global speed bonus (`Track.gd` _apply_global_speed_to + OnIncreaseCarBaseSpeed/OnIncreaseCarSpeedMultipier today). Status 2026-12-16: per-class pace multipliers now coexist with the global bonus (both applied in `Track.gd`); the traits/class-mix design mapping is still open.
-- [ ] Per-class corner speeds, remaining: tune the `corner_speed_factor` values against target lap-time ratios between classes. Status 2026-12-20: the mechanism is built and checked (factor wired in `SimGuide._desired_speed`, `SimMistakes`, boost ratio; set in all 9 vehicle `.tres`; `Tests/diag_corner_speed.tscn` shows every class's corner speed moves the right way and lap-time order is MP4/4, GT3, Super, Formula 4, GT4, MX5, Sport, Rental, Junk). Values are still first guesses (Junk 0.7 ... MP4/4 1.15, notes in `Design/TuningNotes.md`); the order is right but the gaps between classes are unchecked. Maybe later: upgrades changing corner speed (design decision).
 - [ ] Overtaking follow-up pass (after per-class corner speeds and more features are in). Also folded in here from the corner-speed item: (5) re-check pass stalls with `diag_pass_stuck`; the 2026-12-20 run showed Rental/Sport commits still falling behind; (6) keep the follow speed cap in PASS_COMMIT while the passer's body is behind and not sideways clear (rear contacts at commit start). Status 2026-12-19: passing works much better (body-based decisions, per-pair lane bounds + `ConfigData.pass_kerb_allowance`, no pace bonus, follow cap also in PASS_COMMIT until sideways clear), but something still feels off â€” cars brake/bunch up oddly behind each other (user, not pinned down). Known leads: (1) commits often fall back behind (20 fell_behind vs 15 passes per 150 s), (2) remaining rear hits where `_body_gap_ahead` says 13-18 px but collision boxes touch (GT behind Rental; car length used for the gap vs collision box, or yaw in corners â€” unmeasured), (3) GT can wait long in PASS_SETUP, (4) reviewer finding: `remove_kart` does not clear other karts' `pass_target`. Measure with `Tests/diag_pass_stuck.tscn` (mistakes off).
 - [ ] Look into predicting the slower car ahead so a faster kart does not spend time closing a gap it cannot use: slower leader about to brake for a corner, slow for the pit entry, or already faster out of a bend. Use predicted leader speed (corner speed profile of the slices ahead, pit-entry plan, class pace) in the FOLLOW/SETUP decisions and in the follow cap (`SimGuide._desired_speed`) instead of the current leader speed, and skip or delay setup when the gap will open or close by itself. Context 2026-12-20: setup now starts from time-to-contact using current guide-speed difference (`SETUP_TTC_SECONDS`); the prediction would improve that estimate.
 - [ ] Off-track details: the basic runoff slowdown is in (grip Ã—0.55, speed Ã—0.65); remaining: give KERB a real effect (currently visual only â€” confirmed 2026-12-16: painted by `ProceduralTrackRenderer.gd`, no gameplay effect in `RaceSimulator.gd`) and depth-based runoff intensity
