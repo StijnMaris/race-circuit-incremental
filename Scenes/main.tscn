@@ -8,6 +8,7 @@
 [ext_resource type="PackedScene" path="res://Scenes/SettingsMenu.tscn" id="7_settings"]
 [ext_resource type="Theme" path="res://Resources/UI/RaceTheme.tres" id="6_theme"]
 [ext_resource type="PackedScene" path="res://Scenes/MainMenu.tscn" id="8_mainmenu"]
+[ext_resource type="PackedScene" path="res://Scenes/CreditsMenu.tscn" id="9_credits"]
 
 [sub_resource type="Animation" id="Animation_272bh"]
 resource_name = "Mine"
@@ -51,6 +52,10 @@ visible = false
 layout_mode = 1
 
 [node name="SettingsMenu" parent="." instance=ExtResource("7_settings")]
+visible = false
+layout_mode = 1
+
+[node name="CreditsMenu" parent="." instance=ExtResource("9_credits")]
 visible = false
 layout_mode = 1
 

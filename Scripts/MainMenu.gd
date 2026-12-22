@@ -1,12 +1,13 @@
 extends Control
 
-const OVERLAY_NAMES: Array[String] = ["UpgradesMenu", "SettingsMenu"]
+const OVERLAY_NAMES: Array[String] = ["UpgradesMenu", "SettingsMenu", "CreditsMenu"]
 
 @export var dimmer: ColorRect
 @export var topKerb: TextureRect
 @export var bottomKerb: TextureRect
 @export var playButton: Button
 @export var settingsButton: Button
+@export var creditsButton: Button
 @export var quitButton: Button
 @export var hintLabel: Label
 
@@ -16,6 +17,8 @@ var _settings_opened_from_menu: bool = false
 # menu pauses the tree: an inherited/pausable panel would get no input and
 # leave the player stuck on a dead screen.
 var _settings_prev_process_mode: Node.ProcessMode = Node.PROCESS_MODE_INHERIT
+var _credits_opened_from_menu: bool = false
+var _credits_prev_process_mode: Node.ProcessMode = Node.PROCESS_MODE_INHERIT
 
 func _ready() -> void:
 	process_mode = PROCESS_MODE_ALWAYS
@@ -26,6 +29,11 @@ func _ready() -> void:
 	var settings_menu: Control = _get_settings_menu()
 	if settings_menu != null and not settings_menu.visibility_changed.is_connected(_on_settings_menu_visibility_changed):
 		settings_menu.visibility_changed.connect(_on_settings_menu_visibility_changed)
+	if creditsButton != null:
+		creditsButton.pressed.connect(_on_credits_pressed)
+	var credits_menu: Control = _get_credits_menu()
+	if credits_menu != null and not credits_menu.visibility_changed.is_connected(_on_credits_menu_visibility_changed):
+		credits_menu.visibility_changed.connect(_on_credits_menu_visibility_changed)
 	if quitButton != null:
 		quitButton.pressed.connect(_on_quit_pressed)
 	_apply_kerb_strips()
@@ -122,4 +130,35 @@ func _on_settings_menu_visibility_changed() -> void:
 	# keeps PROCESS_MODE_ALWAYS (and can never eat input) after it is closed.
 	if settings_menu != null:
 		settings_menu.process_mode = _settings_prev_process_mode
+	visible = true
+
+func _get_credits_menu() -> Control:
+	var parent_node: Node = get_parent()
+	if parent_node == null:
+		return null
+	return parent_node.get_node_or_null("CreditsMenu") as Control
+
+func _on_credits_pressed() -> void:
+	var credits_menu: Control = _get_credits_menu()
+	if credits_menu == null:
+		push_warning("MainMenu: CreditsMenu node not found; cannot open credits.")
+		return
+	if not credits_menu.visibility_changed.is_connected(_on_credits_menu_visibility_changed):
+		credits_menu.visibility_changed.connect(_on_credits_menu_visibility_changed)
+	_credits_opened_from_menu = true
+	if not credits_menu.visible:
+		_credits_prev_process_mode = credits_menu.process_mode
+	credits_menu.process_mode = PROCESS_MODE_ALWAYS
+	visible = false
+	credits_menu.show()
+
+func _on_credits_menu_visibility_changed() -> void:
+	if not _credits_opened_from_menu:
+		return
+	var credits_menu: Control = _get_credits_menu()
+	if credits_menu != null and credits_menu.visible:
+		return
+	_credits_opened_from_menu = false
+	if credits_menu != null:
+		credits_menu.process_mode = _credits_prev_process_mode
 	visible = true

@@ -1,0 +1,85 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://Scripts/CreditsMenu.gd" id="1_credits"]
+
+[node name="CreditsMenu" type="Control" node_paths=PackedStringArray("close_button", "credits_list")]
+z_index = 10
+z_as_relative = false
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_credits")
+close_button = NodePath("Panel/Content/ButtonRow/CloseButton")
+credits_list = NodePath("Panel/Content/CreditsList")
+
+[node name="Backdrop" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 0
+color = Color(0.101960786, 0.11372549, 0.13333334, 0.88)
+
+[node name="Panel" type="PanelContainer" parent="."]
+custom_minimum_size = Vector2(520, 360)
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -260.0
+offset_top = -180.0
+offset_right = 260.0
+offset_bottom = 180.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Content" type="VBoxContainer" parent="Panel"]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="TitlePlate" type="Panel" parent="Panel/Content"]
+custom_minimum_size = Vector2(0, 56)
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"TitlePlate"
+
+[node name="TitleLabel" type="Label" parent="Panel/Content/TitlePlate"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 16.0
+offset_right = -16.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_type_variation = &"HeadingLabel"
+text = "Credits"
+vertical_alignment = 1
+
+[node name="CreditsList" type="VBoxContainer" parent="Panel/Content"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/separation = 4
+alignment = 1
+
+[node name="Spacer" type="Control" parent="Panel/Content"]
+layout_mode = 2
+
+[node name="ButtonRow" type="HBoxContainer" parent="Panel/Content"]
+layout_mode = 2
+alignment = 2
+
+[node name="CloseButton" type="Button" parent="Panel/Content/ButtonRow"]
+custom_minimum_size = Vector2(140, 44)
+layout_mode = 2
+theme_type_variation = &"PrimaryButton"
+text = "Close"

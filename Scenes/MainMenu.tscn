@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" path="res://Scripts/MainMenu.gd" id="1_menu"]
 
-[node name="MainMenu" type="Control" node_paths=PackedStringArray("dimmer", "topKerb", "bottomKerb", "playButton", "settingsButton", "quitButton", "hintLabel")]
+[node name="MainMenu" type="Control" node_paths=PackedStringArray("dimmer", "topKerb", "bottomKerb", "playButton", "settingsButton", "creditsButton", "quitButton", "hintLabel")]
 process_mode = 3
 z_index = 20
 z_as_relative = false
@@ -18,6 +18,7 @@ topKerb = NodePath("TopKerb")
 bottomKerb = NodePath("BottomKerb")
 playButton = NodePath("CenterVBox/MenuCard/CardVBox/PlayButton")
 settingsButton = NodePath("CenterVBox/MenuCard/CardVBox/SettingsButton")
+creditsButton = NodePath("CenterVBox/MenuCard/CardVBox/CreditsButton")
 quitButton = NodePath("CenterVBox/MenuCard/CardVBox/QuitButton")
 hintLabel = NodePath("CenterVBox/HintLabel")
 
@@ -111,6 +112,11 @@ text = "Play"
 custom_minimum_size = Vector2(0, 50)
 layout_mode = 2
 text = "Settings"
+
+[node name="CreditsButton" type="Button" parent="CenterVBox/MenuCard/CardVBox"]
+custom_minimum_size = Vector2(0, 50)
+layout_mode = 2
+text = "Credits"
 
 [node name="QuitButton" type="Button" parent="CenterVBox/MenuCard/CardVBox"]
 custom_minimum_size = Vector2(0, 50)
