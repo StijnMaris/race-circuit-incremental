@@ -4,6 +4,7 @@ const WATCHDOG_SECONDS: float = 10.0
 
 func _ready() -> void:
 	var watchdog := Timer.new()
+	watchdog.process_mode = Node.PROCESS_MODE_ALWAYS
 	watchdog.wait_time = WATCHDOG_SECONDS
 	watchdog.one_shot = true
 	watchdog.timeout.connect(_fail.bind("watchdog timeout"))
