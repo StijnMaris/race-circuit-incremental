@@ -7,10 +7,13 @@ const KART_ACCENT_INDEX: Dictionary = {
 	&"SportKart": 1,
 	&"SuperKart": 1,
 	&"MX5": 1,
+	&"S2000": 1,
 	&"GT4": 2,
 	&"GT3": 2,
 	&"Formula4": 3,
+	&"Formula2": 3,
 	&"MP4_4": 3,
+	&"Formula1": 3,
 }
 
 const SMOKE_SLIP_THRESHOLD_DEG: float = 18.0

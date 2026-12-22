@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="VehicleClassData" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Kart/VehicleClassData.gd" id="1_vehicle"]
+
+[resource]
+script = ExtResource("1_vehicle")
+class_id = &"S2000"
+display_name = "S2000"
+top_speed = 250.0
+acceleration = 110.0
+braking = 115.0
+grip = 4.9
+turn_rate = 6.5
+corner_speed_factor = 0.92
+body_radius = 12.0
+body_length = 54.0
+body_width = 28.0
+tint_color = Color(0.92, 0.92, 0.9, 1)
+line_commitment = 0.9
+line_apex_shift = 0.0
+line_variation = 0.45
+visual_scale = 1.45

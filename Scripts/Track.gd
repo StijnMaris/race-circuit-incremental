@@ -12,10 +12,13 @@ const VEHICLE_CLASS_PATHS: Array = [
 	"res://Resources/Vehicles/SportKart.tres",
 	"res://Resources/Vehicles/SuperKart.tres",
 	"res://Resources/Vehicles/MX5.tres",
+	"res://Resources/Vehicles/S2000.tres",
 	"res://Resources/Vehicles/GT4.tres",
 	"res://Resources/Vehicles/GT3.tres",
 	"res://Resources/Vehicles/Formula4.tres",
+	"res://Resources/Vehicles/Formula2.tres",
 	"res://Resources/Vehicles/MP4_4.tres",
+	"res://Resources/Vehicles/Formula1.tres",
 ]
 
 const DEFAULT_SPAWN_CLASS: StringName = &"JunkKart"

@@ -591,7 +591,7 @@ func _is_sport_class(kart: Kart) -> bool:
 	if kart == null or kart.vehicle_class == null:
 		return false
 	match kart.vehicle_class.class_id:
-		&"SportKart", &"SuperKart", &"MX5", &"GT4", &"GT3", &"Formula4", &"MP4_4":
+		&"SportKart", &"SuperKart", &"MX5", &"S2000", &"GT4", &"GT3", &"Formula4", &"Formula2", &"MP4_4", &"Formula1":
 			return true
 		_:
 			return false

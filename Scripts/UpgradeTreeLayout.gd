@@ -12,7 +12,7 @@ const COLUMN_PITCH: float = 288.0
 const FIRST_COLUMN_X: float = 96.0
 const FIRST_ROW_Y: float = 96.0
 
-const GROUP_PROGRESSION := ["JunkKart", "RentalKart", "SportKart", "MX5", "GT4", "GT3", "Formula4", "MP4_4", "SuperKart"]
+const GROUP_PROGRESSION := ["JunkKart", "RentalKart", "SportKart", "MX5", "S2000", "GT4", "GT3", "Formula4", "Formula2", "MP4_4", "Formula1", "SuperKart"]
 
 
 static func group_key(upgrade: UpgradeData) -> StringName:
