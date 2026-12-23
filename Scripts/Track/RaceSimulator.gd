@@ -107,7 +107,7 @@ const FALLBACK_KART_WIDTH: float = 16.0
 const FALLBACK_KART_LENGTH: float = 22.0
 const UNREACHABLE_GAP: float = 1e9
 const FOLLOW_CAP_DISTANCE: float = 70.0
-const FOLLOW_CAP_MIN_GAP: float = 4.0
+const FOLLOW_CAP_MIN_GAP: float = 8.0
 const FOLLOW_CAP_MAX_EXTRA_GAP: float = 45.0
 const FOLLOW_CAP_RATE: float = 0.6
 const FOLLOW_CAP_LANE_RATE: float = 1.8
@@ -284,6 +284,17 @@ func remove_kart(kart: Kart) -> void:
 	_lap_travel.erase(kart)
 	_fuel_queue.erase(kart)
 	_tyre_queue.erase(kart)
+	_pass_commit_elapsed.erase(kart)
+	_cap_released.erase(kart)
+	_defense_offsets.erase(kart)
+	for other in karts:
+		if other == null or other.pass_target != kart:
+			continue
+		if other.state == GameEnums.GuideState.FOLLOW or other.state == GameEnums.GuideState.PASS_SETUP or other.state == GameEnums.GuideState.PASS_COMMIT:
+			_overtaking._reset_pass_to_line(other)
+		else:
+			other.pass_target = null
+			other.chosen_pass_side = 0.0
 	if _fuel_servicing == kart:
 		_fuel_servicing = null
 		_fuel_service_timer = 0.0

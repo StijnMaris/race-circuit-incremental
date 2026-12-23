@@ -26,6 +26,13 @@ var _body_stats: Dictionary = {}
 var _in_contact: Dictionary = {}
 var _contact_lines: int = 0
 const CONTACT_LINE_LIMIT: int = 40
+var _commit_start_time: Dictionary = {}
+var _commit_detail_lines: int = 0
+const COMMIT_DETAIL_LIMIT: int = 24
+var _setup_trace_bucket: Dictionary = {}
+var _setup_trace_lines: int = 0
+const SETUP_TRACE_SECONDS: float = 3.0
+const SETUP_TRACE_LIMIT: int = 40
 
 
 func _ready() -> void:
@@ -181,8 +188,12 @@ func _kart_stats(kart: Kart) -> Dictionary:
 			"commit_completed": 0,
 			"commit_timeout": 0,
 			"commit_fell_behind": 0,
+			"commit_side_switch": 0,
+			"commit_lane_blocked": 0,
 			"commit_other": 0,
+			"setup_wait": {},
 			"min_setup_gap": 1e9,
+			"max_setup_time": 0.0,
 			"setup_time": 0.0,
 			"follow_time": 0.0,
 			"commit_time": 0.0,
@@ -201,6 +212,11 @@ func _begin_window(label: String) -> void:
 	_stats.clear()
 	_reason_hist.clear()
 	_detail_lines = 0
+	_commit_start_time.clear()
+	_setup_entry_time.clear()
+	_commit_detail_lines = 0
+	_setup_trace_bucket.clear()
+	_setup_trace_lines = 0
 	_no_lane_widths.clear()
 	_no_lane_pair_widths.clear()
 	_completion_body_gaps.clear()
@@ -224,9 +240,17 @@ func _analyse_step(snaps: Dictionary) -> void:
 		var target: Kart = snap["target"] as Kart
 		if before == GameEnums.GuideState.PASS_SETUP:
 			stats["setup_time"] = float(stats["setup_time"]) + RaceSimulator.FIXED_DT
+			if not _setup_entry_time.has(kart):
+				_setup_entry_time[kart] = _window_sim_time - RaceSimulator.FIXED_DT
+			if after != GameEnums.GuideState.PASS_SETUP:
+				stats["max_setup_time"] = maxf(float(stats["max_setup_time"]), _window_sim_time - float(_setup_entry_time[kart]))
+				_setup_entry_time.erase(kart)
 			if target != null and snaps.has(target):
 				var setup_gap: float = fposmod(float(snaps[target]["d"]) - float(snap["d"]), lap)
 				stats["min_setup_gap"] = minf(float(stats["min_setup_gap"]), setup_gap)
+			if after == GameEnums.GuideState.PASS_SETUP:
+				_bump(stats["setup_wait"], _setup_wait_reason(kart))
+				_trace_long_setup(kart)
 		elif before == GameEnums.GuideState.FOLLOW:
 			stats["follow_time"] = float(stats["follow_time"]) + RaceSimulator.FIXED_DT
 		elif before == GameEnums.GuideState.PASS_COMMIT:
@@ -245,11 +269,20 @@ func _analyse_step(snaps: Dictionary) -> void:
 			_bump(_reason_hist, reason)
 		elif before == GameEnums.GuideState.PASS_SETUP and after == GameEnums.GuideState.PASS_COMMIT:
 			stats["setup_to_commit"] = int(stats["setup_to_commit"]) + 1
+			_commit_start_time[kart] = _window_sim_time
 		elif before == GameEnums.GuideState.PASS_COMMIT:
 			if _completed_this_step.has(kart):
 				stats["commit_completed"] = int(stats["commit_completed"]) + 1
+			elif after == GameEnums.GuideState.PASS_SETUP:
+				if not is_equal_approx(float(snap["side"]), kart.chosen_pass_side):
+					stats["commit_side_switch"] = int(stats["commit_side_switch"]) + 1
+					_print_commit_bounce(kart, snap, snaps, "side_switch")
+				else:
+					stats["commit_lane_blocked"] = int(stats["commit_lane_blocked"]) + 1
+					_print_commit_bounce(kart, snap, snaps, "lane_blocked")
 			elif after == GameEnums.GuideState.FOLLOW:
 				stats["commit_fell_behind"] = int(stats["commit_fell_behind"]) + 1
+				_print_commit_fell_behind(kart, snap, snaps)
 			elif after == GameEnums.GuideState.REJOIN_LINE or after == GameEnums.GuideState.CRUISE:
 				stats["commit_timeout"] = int(stats["commit_timeout"]) + 1
 			else:
@@ -257,6 +290,103 @@ func _analyse_step(snaps: Dictionary) -> void:
 				_bump(stats["other_transitions"], "%s->%s" % [_state_name(before), _state_name(after)])
 		else:
 			_bump(stats["other_transitions"], "%s->%s" % [_state_name(before), _state_name(after)])
+
+
+func _commit_elapsed(kart: Kart) -> float:
+	return _window_sim_time - float(_commit_start_time.get(kart, _window_sim_time))
+
+
+func _print_commit_bounce(kart: Kart, snap: Dictionary, snaps: Dictionary, reason: String) -> void:
+	if _commit_detail_lines >= COMMIT_DETAIL_LIMIT:
+		return
+	var leader: Kart = kart.pass_target if kart.pass_target != null and is_instance_valid(kart.pass_target) else null
+	if leader == null or not snaps.has(leader):
+		return
+	_commit_detail_lines += 1
+	var centre_gap: float = _simulator._nearest_lap_delta(leader.body_distance_along_track, kart.body_distance_along_track)
+	var nose_tail_gap: float = _simulator._body_gap_ahead(kart, leader)
+	var blocker_text: String = "none"
+	var lane_v: float = kart.target_v
+	for other in _simulator.get_nearby_karts(kart, 5):
+		if other == null or other == kart or other == leader or other.elevation_layer != kart.elevation_layer:
+			continue
+		var half_width: float = _simulator._kart_half_extents(kart).y
+		var side_clear: float = half_width + _simulator._kart_half_extents(other).y + RaceSimulator.PASS_CLEARANCE_MARGIN
+		if absf(other.body_lateral_offset - lane_v) >= side_clear:
+			continue
+		var gap_other: float = _simulator._body_gap_ahead(kart, other)
+		if gap_other <= -30.0:
+			continue
+		blocker_text = "%s nose_tail=%.1f lat_to_lane=%.1f v=%.0f state=%s" % [_kart_name(other), gap_other, absf(other.body_lateral_offset - lane_v), other.velocity.length(), _state_name(int(other.state))]
+		break
+	print("PASSDIAG ", _window_label, " t=%.2f %s t_in_commit=%.2f kart=%s leader=%s centre_gap=%.1f nose_tail_gap=%.1f side=%+.0f->%+.0f target_v=%.1f leader_body_v=%.1f blocker[%s] speed=%.0f leader_speed=%.0f guide_speed=%.0f" % [_window_sim_time, reason, _commit_elapsed(kart), _kart_name(kart), _kart_name(leader), centre_gap, nose_tail_gap, float(snap["side"]), kart.chosen_pass_side, kart.target_v, leader.body_lateral_offset, blocker_text, kart.velocity.length(), leader.velocity.length(), kart.guide_speed])
+
+
+func _print_commit_fell_behind(kart: Kart, snap: Dictionary, snaps: Dictionary) -> void:
+	if _commit_detail_lines >= COMMIT_DETAIL_LIMIT:
+		return
+	var leader: Kart = kart.pass_target if kart.pass_target != null and is_instance_valid(kart.pass_target) else null
+	if leader == null or not snaps.has(leader):
+		return
+	_commit_detail_lines += 1
+	var body_gap: float = _simulator._body_gap_ahead(kart, leader)
+	var body_sep: float = absf(kart.body_lateral_offset - leader.body_lateral_offset)
+	var clearance: float = _simulator._pass_clearance(kart, leader)
+	print("PASSDIAG ", _window_label, " t=%.2f fell_behind t_in_commit=%.2f kart=%s leader=%s body_gap=%.1f body_sep=%.1f clearance=%.1f cap_released=%s leader_state=%s speed=%.0f leader_speed=%.0f guide_speed=%.0f leader_guide_speed=%.0f guide_gap=%.1f side=%+.0f" % [_window_sim_time, _commit_elapsed(kart), _kart_name(kart), _kart_name(leader), body_gap, body_sep, clearance, str(_simulator._cap_released.get(kart, false)), _state_name(int(leader.state)), kart.velocity.length(), leader.velocity.length(), kart.guide_speed, leader.guide_speed, _signed_gap(leader.distance_along_track, kart.distance_along_track), kart.chosen_pass_side])
+
+
+func _trace_long_setup(kart: Kart) -> void:
+	if not _setup_entry_time.has(kart):
+		return
+	var elapsed: float = _window_sim_time - float(_setup_entry_time[kart])
+	if elapsed < SETUP_TRACE_SECONDS or _setup_trace_lines >= SETUP_TRACE_LIMIT:
+		return
+	var bucket: int = int(elapsed)
+	if int(_setup_trace_bucket.get(kart, -1)) == bucket:
+		return
+	_setup_trace_bucket[kart] = bucket
+	var leader: Kart = kart.pass_target if kart.pass_target != null and is_instance_valid(kart.pass_target) else null
+	if leader == null:
+		return
+	_setup_trace_lines += 1
+	var gap: float = _simulator._body_gap_ahead(kart, leader)
+	var sep: float = absf(kart.body_lateral_offset - leader.body_lateral_offset)
+	var clearance: float = _simulator._pass_clearance(kart, leader)
+	var room: float = 0.0
+	var lane_slice: TrackSlice = _simulator.get_slice_at_distance(leader.body_distance_along_track)
+	if lane_slice != null:
+		var lane_v: float = _simulator._overtaking._pass_lane_v(kart, leader, lane_slice, kart.chosen_pass_side)
+		room = minf(absf(lane_v - leader.body_lateral_offset), _simulator._overtaking._predicted_lane_room(kart, leader, kart.chosen_pass_side))
+	print("PASSDIAG ", _window_label, " t=%.2f SETUP_STALL elapsed=%.1f kart=%s leader=%s(%s) reason=%s gap=%.1f body_sep=%.1f clearance=%.1f room=%.1f side=%+.0f guide_v=%.1f target_v=%.1f leader_body_v=%.1f guide_sep=%.1f cap_desired=%.0f speed=%.0f leader_speed=%.0f guide_speed=%.0f leader_guide_speed=%.0f" % [_window_sim_time, elapsed, _kart_name(kart), _kart_name(leader), _state_name(int(leader.state)), _setup_wait_reason(kart), gap, sep, clearance, room, kart.chosen_pass_side, kart.lateral_offset, kart.target_v, leader.body_lateral_offset, absf(kart.lateral_offset - leader.lateral_offset), _simulator._desired_speed(kart), kart.velocity.length(), leader.velocity.length(), kart.guide_speed, leader.guide_speed])
+
+
+func _setup_wait_reason(kart: Kart) -> String:
+	var leader: Kart = kart.pass_target if kart.pass_target != null and is_instance_valid(kart.pass_target) else null
+	if leader == null:
+		return "no_target"
+	var reasons: Array[String] = []
+	var gap: float = _simulator._body_gap_ahead(kart, leader)
+	if gap >= RaceSimulator.COMMIT_DISTANCE:
+		reasons.append("gap")
+	if not _simulator._overtaking._is_body_side_clear(kart, leader):
+		reasons.append("not_clear")
+	if _simulator._overtaking._pit_blocks_pass(kart):
+		reasons.append("pit")
+	var side: float = kart.chosen_pass_side
+	var lane_slice: TrackSlice = _simulator.get_slice_at_distance(leader.body_distance_along_track)
+	if lane_slice == null:
+		reasons.append("no_slice")
+	else:
+		var clearance: float = _simulator._pass_clearance(kart, leader)
+		var lane_v: float = _simulator._overtaking._pass_lane_v(kart, leader, lane_slice, side)
+		var room: float = minf(absf(lane_v - leader.body_lateral_offset), _simulator._overtaking._predicted_lane_room(kart, leader, side))
+		if room < clearance:
+			reasons.append("room")
+		if _simulator._overtaking._is_lane_blocked(kart, leader, lane_v, false):
+			reasons.append("blocked")
+	if reasons.is_empty():
+		return "other"
+	return "+".join(reasons)
 
 
 func _setup_abort_reason(kart: Kart, snap: Dictionary, snaps: Dictionary) -> String:
@@ -289,7 +419,7 @@ func _end_window() -> void:
 		var stats: Dictionary = _stats[kart]
 		var min_gap: float = float(stats["min_setup_gap"])
 		var min_gap_text: String = "n/a" if min_gap > 1e8 else "%.1f" % min_gap
-		print("PASSDIAG ", _window_label, " kart=", _kart_name(kart), " FOLLOW->SETUP=", stats["follow_to_setup"], " (+wreck_swerve=", stats["follow_to_setup_wreck"], ") SETUP->FOLLOW=", stats["setup_to_follow"], " SETUP->COMMIT=", stats["setup_to_commit"], " COMMIT->REJOIN completed=", stats["commit_completed"], " timeout=", stats["commit_timeout"], " COMMIT->FOLLOW fell_behind=", stats["commit_fell_behind"], " commit_other=", stats["commit_other"], " min_gap_in_SETUP=", min_gap_text, " commit_needs<", RaceSimulator.COMMIT_DISTANCE, " time FOLLOW=%.1f SETUP=%.1f COMMIT=%.1f" % [float(stats["follow_time"]), float(stats["setup_time"]), float(stats["commit_time"])], " other=", stats["other_transitions"])
+		print("PASSDIAG ", _window_label, " kart=", _kart_name(kart), " FOLLOW->SETUP=", stats["follow_to_setup"], " (+wreck_swerve=", stats["follow_to_setup_wreck"], ") SETUP->FOLLOW=", stats["setup_to_follow"], " SETUP->COMMIT=", stats["setup_to_commit"], " COMMIT->REJOIN completed=", stats["commit_completed"], " timeout=", stats["commit_timeout"], " COMMIT->FOLLOW fell_behind=", stats["commit_fell_behind"], " commit_other=", stats["commit_other"], " commit->SETUP(side_switch=", stats["commit_side_switch"], " lane_blocked=", stats["commit_lane_blocked"], ") setup_wait_frames=", stats["setup_wait"], " min_gap_in_SETUP=", min_gap_text, " max_setup=", snappedf(float(stats["max_setup_time"]), 0.01), " commit_needs<", RaceSimulator.COMMIT_DISTANCE, " time FOLLOW=%.1f SETUP=%.1f COMMIT=%.1f" % [float(stats["follow_time"]), float(stats["setup_time"]), float(stats["commit_time"])], " other=", stats["other_transitions"])
 	print("PASSDIAG ", _window_label, " reason_histogram=", _reason_hist)
 	for kart in _simulator.karts:
 		if kart == null or kart.pass_target == null or not is_instance_valid(kart.pass_target):
@@ -492,7 +622,15 @@ func _measure_pass_bodies() -> void:
 		var lat_vel: float = kart.velocity.dot(body_slice.normal) if body_slice != null else 0.0
 		var ps: String = "n/a" if body_slice == null else "slice=%d usable=[%.1f,%.1f] wl=%.1f wr=%.1f curv=%.4f" % [body_slice.index, body_slice.usable_min_v, body_slice.usable_max_v, body_slice.width_left, body_slice.width_right, body_slice.curvature]
 		var ls: String = "n/a" if leader_slice == null else "slice=%d usable=[%.1f,%.1f] wl=%.1f wr=%.1f" % [leader_slice.index, leader_slice.usable_min_v, leader_slice.usable_max_v, leader_slice.width_left, leader_slice.width_right]
-		print("PASSDIAG ", _window_label, " t=%.2f CONTACT %s kind=%s kart=%s leader=%s(%s) side=%+.0f guide_sep=%.1f body_sep=%.1f required=%.1f pair_w=%.1f body_gap=%.1f guide_gap=%.1f | passer v=%.1f target_v=%.1f body_v=%.1f aim_v=%.1f avoid_lat=%.1f lat_vel=%.1f lag_lat=%.1f lag_along=%.1f speed=%.0f guide_speed=%.0f | leader v=%.1f body_v=%.1f speed=%.0f | depth=%.1f | P[%s] L[%s]" % [_window_sim_time, _state_name(st), kind, _kart_name(kart), _kart_name(leader), _state_name(int(leader.state)), kart.chosen_pass_side, gsep, bsep, required, pair_width, bgap, ggap, kart.lateral_offset, kart.target_v, kart.body_lateral_offset, aim_lat, avoid_lat, lat_vel, lag_lat, lag_along, kart.velocity.length(), kart.guide_speed, leader.lateral_offset, leader.body_lateral_offset, leader.velocity.length(), float(contact["depth"]), ps, ls])
+		var leader_slice_forward: Vector2 = body_slice.forward if body_slice != null else Vector2.RIGHT
+		var leader_body_slice: TrackSlice = _simulator._nearest_local_slice(leader)
+		var leader_forward: Vector2 = leader_body_slice.forward if leader_body_slice != null else Vector2.RIGHT
+		var yaw_p: float = rad_to_deg(wrapf(kart.heading - leader_slice_forward.angle(), -PI, PI))
+		var yaw_l: float = rad_to_deg(wrapf(leader.heading - leader_forward.angle(), -PI, PI))
+		var euclid_along: float = (leader.position - kart.position).dot(leader_slice_forward)
+		var desired_now: float = _simulator._desired_speed(kart)
+		var cap_now: bool = _simulator._guide._follow_cap_applies(kart, leader)
+		print("PASSDIAG ", _window_label, " t=%.2f CONTACT %s kind=%s kart=%s leader=%s(%s) side=%+.0f guide_sep=%.1f body_sep=%.1f required=%.1f pair_w=%.1f body_gap=%.1f guide_gap=%.1f | passer v=%.1f target_v=%.1f body_v=%.1f aim_v=%.1f avoid_lat=%.1f lat_vel=%.1f lag_lat=%.1f lag_along=%.1f speed=%.0f guide_speed=%.0f | leader v=%.1f body_v=%.1f speed=%.0f | depth=%.1f yaw_p=%.1f yaw_l=%.1f euclid_along=%.1f desired=%.0f cap_now=%s released=%s brake=%.0f | P[%s] L[%s]" % [_window_sim_time, _state_name(st), kind, _kart_name(kart), _kart_name(leader), _state_name(int(leader.state)), kart.chosen_pass_side, gsep, bsep, required, pair_width, bgap, ggap, kart.lateral_offset, kart.target_v, kart.body_lateral_offset, aim_lat, avoid_lat, lat_vel, lag_lat, lag_along, kart.velocity.length(), kart.guide_speed, leader.lateral_offset, leader.body_lateral_offset, leader.velocity.length(), float(contact["depth"]), yaw_p, yaw_l, euclid_along, desired_now, str(cap_now), str(_simulator._cap_released.get(kart, false)), _simulator._guide._eff_braking(kart), ps, ls])
 
 
 func _print_body_stats() -> void:

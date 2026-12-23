@@ -193,12 +193,12 @@ func _update_overtaking() -> void:
 					kart.pass_target = null
 					kart.chosen_pass_side = 0.0
 					kart.state = GameEnums.GuideState.REJOIN_LINE
-				elif ahead_gap < 0.0 and _is_lane_blocked(kart, tracked_leader, kart.target_v, true):
+				elif ahead_gap < 0.0 and is_nan(_planned_lane(kart)) and _is_lane_blocked(kart, tracked_leader, kart.target_v, true):
 					sim._pass_commit_elapsed.erase(kart)
 					kart.state = GameEnums.GuideState.PASS_SETUP
 				else:
 					var fell_behind_gap: float = _body_gap_ahead(kart, tracked_leader)
-					if commit_elapsed >= 1.0 and fell_behind_gap > 0.0:
+					if commit_elapsed >= 1.0 and fell_behind_gap > RaceSimulator.COMMIT_DISTANCE:
 						sim._pass_commit_elapsed.erase(kart)
 						kart.pass_target = tracked_leader
 						kart.chosen_pass_side = 0.0
@@ -301,8 +301,11 @@ func _lane_clear_of_others(kart: Kart, leader: Kart, lane_v: float, side: float,
 	for other in sim.get_nearby_karts(kart, 5):
 		if other == leader or other == kart or _body_gap_ahead(other, kart) >= 0.0:
 			continue
-		var closing: float = maxf(kart.guide_speed - other.guide_speed, 0.0)
-		if _body_gap_ahead(kart, other) > RaceSimulator.BLOCKED_LANE_DISTANCE + closing * RaceSimulator.CHAIN_PASS_CLOSING_SECONDS:
+		var closing: float = kart.guide_speed - other.guide_speed
+		var gap: float = _body_gap_ahead(kart, other)
+		if gap > 0.0 and closing <= 0.0:
+			continue
+		if gap > RaceSimulator.BLOCKED_LANE_DISTANCE + maxf(closing, 0.0) * RaceSimulator.CHAIN_PASS_CLOSING_SECONDS:
 			continue
 		var clearance: float = _pass_clearance(kart, other) + RaceSimulator.PASS_LANE_SLACK
 		if absf(other.body_lateral_offset - result) < clearance:
@@ -435,7 +438,11 @@ func _is_lane_blocked(kart: Kart, leader: Kart, lane_v: float, strictly_ahead: b
 		var gap: float = _body_gap_ahead(kart, other)
 		if strictly_ahead and gap <= 0.0:
 			continue
-		var closing: float = maxf(kart.guide_speed - other.guide_speed, 0.0)
+		var closing: float = kart.guide_speed - other.guide_speed
+		if gap <= 0.0:
+			return true
+		if closing <= 0.0:
+			continue
 		if gap < RaceSimulator.BLOCKED_LANE_DISTANCE + closing * RaceSimulator.CHAIN_PASS_CLOSING_SECONDS:
 			return true
 	return false
@@ -451,6 +458,10 @@ func _body_gap_ahead(from_kart: Kart, to_kart: Kart) -> float:
 	if from_kart == null or to_kart == null or sim.lap_length <= 0.0:
 		return RaceSimulator.UNREACHABLE_GAP
 	var centre_delta: float = sim._nearest_lap_delta(from_kart.body_distance_along_track, to_kart.body_distance_along_track)
+	var slice: TrackSlice = sim.get_slice_at_distance(to_kart.body_distance_along_track)
+	if slice != null:
+		var lateral: float = 0.5 * (from_kart.body_lateral_offset + to_kart.body_lateral_offset)
+		centre_delta *= clampf(1.0 + slice.curvature * lateral, 0.5, 1.75)
 	return centre_delta - sim._kart_half_extents(from_kart).x - sim._kart_half_extents(to_kart).x
 
 
