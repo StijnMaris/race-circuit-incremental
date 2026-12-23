@@ -322,8 +322,7 @@ Corner pins for the shared racing line, found from the centre-line shape alone (
 
 ## Resources/ConfigData.gd
 
-- **pass_bonus_amount**: money paid per paid clean pass.
-- **max_paid_passes_per_kart_per_lap**: anti-farm cap.
+- **pass_bonus_amount**: money paid per on-track overtake. Lowered from 2 to 1 when the per-lap cap was removed (2026-12-23), to limit the pass share of income.
 - **pass_kerb_allowance**: px a passing kart's centre may go past the painted-edge limit (onto the kerb); passes only.
 - **Pitstop, fuel**: `fuel_tank_laps_rental` / `_sport` (laps a tank holds), `fuel_trigger_threshold` (percent left that sends a kart to the pits), `fuel_service_time` (sim seconds), `pit_lane_speed_factor`, `empty_fuel_crawl_factor`, `spawn_gauge_variance` (percent +/- fuel and tyre randomisation at spawn), `light_fuel_speed_bonus`.
 - **Pitstop, pit tap**: `pit_tap_enabled` (timing click on or off), `pit_tap_ring_time` (sim seconds from ring start to the meet), `pit_tap_window` (sim seconds either side of the meet that count as perfect).
@@ -334,9 +333,9 @@ Corner pins for the shared racing line, found from the centre-line shape alone (
 ## Scripts/Economy.gd
 
 - **OnOvertakeCompleted guardrails**:
-  - Pit reordering: skip if the passed kart has not finished a full lap (a freshly spawned or merged kart overtaken only because it was slow off the pit exit). A fresh passer catching a mature leader is legitimate and still pays.
+  - Pit reordering: `SimOvertaking._detect_completed_passes` drops a kart from pass tracking while it is in a pit state, so position changes through the pits never count.
   - Pit adjacent: skip when either kart is inside the pit merge cooldown (pit_merge_timer > 0); it is not a clean on-track pass.
-  - Anti-farm: cap paid passes per kart per lap at `max_paid_passes_per_kart_per_lap`.
+  - No cap per lap and no first-lap rule (both removed 2026-12-23): unpaid overtakes looked random to the player.
 
 ## Scripts/CinematicCamera.gd
 

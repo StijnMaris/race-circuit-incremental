@@ -766,7 +766,7 @@ func _format_effects(upgradeData: UpgradeData) -> String:
 			GameEnums.AttributeType.CAR_AMOUNT:
 				attrName = "car"
 			GameEnums.AttributeType.INCOME_PER_LAP:
-				attrName = "Income per lap"
+				attrName = "Base pay rate"
 			GameEnums.AttributeType.CAR_BRAKING:
 				attrName = "Braking"
 			GameEnums.AttributeType.CAR_GRIP:

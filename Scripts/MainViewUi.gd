@@ -1,6 +1,7 @@
 extends Control
 
 const STATS_POLL_INTERVAL: float = 0.25
+const MONEY_FLASH_DURATION: float = 0.8
 
 const INK: Color = Color(0.07, 0.07, 0.08)
 const LIVERY_WHITE: Color = Color(0.95, 0.94, 0.90)
@@ -36,6 +37,8 @@ var laps: int = 0
 var poll_time: float = 0.0
 var last_boost_text: String = ""
 var last_car_count: int = -1
+var _popup_layer: Control = null
+var _money_flash_tween: Tween = null
 
 func _ready() -> void:
 	GameEvents.CurrencyChanged.connect(OnMoneyChanged)
@@ -56,6 +59,8 @@ func _ready() -> void:
 	_update_laps_label()
 	_update_car_count()
 	_build_chequer_strip()
+	_build_popup_layer()
+	GameEvents.PassBonusPaid.connect(OnPassBonusPaid)
 	GameEvents.UpgradesMenuVisibilityChanged.connect(OnUpgradesMenuVisibilityChanged)
 
 func OnUpgradesMenuVisibilityChanged(is_open: bool) -> void:
@@ -66,6 +71,8 @@ func OnUpgradesMenuVisibilityChanged(is_open: bool) -> void:
 		stats_panel.visible = hud_visible
 	if _chequer_strip != null:
 		_chequer_strip.visible = hud_visible
+	if _popup_layer != null:
+		_popup_layer.visible = hud_visible
 	if hint_panel != null:
 		hint_panel.visible = hud_visible
 	if settings_button != null:
@@ -111,6 +118,29 @@ func _process(delta: float) -> void:
 func OnMoneyChanged(newMoney: int) -> void:
 	if moneyLabel != null:
 		moneyLabel.set_text("Earnings: $%d" % newMoney)
+
+func OnPassBonusPaid(passing_vehicle: Node2D, _passed_vehicle: Node2D, amount: int) -> void:
+	_flash_money_label()
+	if _popup_layer == null or not _popup_layer.visible:
+		return
+	var popup := PassPayPopup.new()
+	popup.setup(passing_vehicle, amount)
+	_popup_layer.add_child(popup)
+
+func _build_popup_layer() -> void:
+	_popup_layer = Control.new()
+	_popup_layer.name = "PassPayPopups"
+	_popup_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_popup_layer)
+
+func _flash_money_label() -> void:
+	if moneyLabel == null:
+		return
+	if _money_flash_tween != null:
+		_money_flash_tween.kill()
+	moneyLabel.add_theme_color_override("font_color", PassPayPopup.TEXT_COLOR)
+	_money_flash_tween = create_tween()
+	_money_flash_tween.tween_property(moneyLabel, "theme_override_colors/font_color", STRIPE_YELLOW, MONEY_FLASH_DURATION).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
 
 func OnLapCompleted(_vehicle: Node2D) -> void:
 	laps += 1

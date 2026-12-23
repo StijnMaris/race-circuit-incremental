@@ -148,13 +148,15 @@ number is never a final number.
 - Decided (follow-up): **kart upgrades default to per-kart or per-class/type scope** (variety between individual karts, fun/realistic part names), with global scope only for shared things (pit operations, track, income rate). Exact scope per axis and the UI for it stay open; no per-kart pages in the first tests.
 - Decided (follow-up): **balance will be a lot of ongoing tuning** — payback comparisons and observed purchase choices, revisited per axis, rather than one-time numbers.
 - Decided (follow-up): **two upgrade motivations coexist** — fix-it upgrades that answer a watched bottleneck (tyre queue, fuel stops, processions), and plain power upgrades (speed, acceleration, parts) bought because faster is its own reward. Neither gates the other; power pays visibly in pace and costs fuel/tyres/mistakes.
+- Decided (follow-up, 2026-12-22, after a 3-lens panel): **ownership income source — work-scaled pit-lane takings**, paid when a kart leaves the pit building after a completed automatic service, proportional to the work done since its previous service; no fixed fee per visit, so endurance upgrades never cut income. Lands with Stage 3 and the D1 garage. Doc: [TrackIncomeDesign.md](TrackIncomeDesign.md).
+- Decided (2026-12-22, C0): **base pay is per distance ("track usage fee")** — each completed lap pays `base rate × circuit lap length`, handed over at the lap line. A longer circuit pays proportionally bigger laps but takes longer, so income per minute stays circuit-length neutral; faster classes cover more distance per minute, so class speed sets the base earning gap with no per-class base multiplier in the first test. Pit-lane takings follow the same distance measure.
 
 Prototype assumptions for the first tests (defaults to test, **not** final):
 
 - No cash repair bill in the first tests: a spin costs earning time while the kart recovers. Revisit only if that time-loss proves invisible in income. Automatic servicing is likewise time-only (no per-stop cash charge) in its first test.
 - Servicing is switched on only after the mixed-field and clean-pass baselines exist, and is first tested small (3–4 karts, e.g. one fuel rig and one tyre station) so per-station queues are visible without chaos. A visit services the worn system(s); whether a second, healthier system is topped up opportunistically (and at what threshold) is part of the test — if every visit always does both, the station separation earns nothing and must be re-judged.
 - No driver screens, per-kart upgrade pages, drafting, offline earnings, circuit move, prestige, or show race in the first tests.
-- First mixed-field test compares income per racing minute between classes, so a faster class or a longer lap does not win by lap-counting alone. Whether final pay is per minute or paid out at lap completion stays open (see below).
+- First mixed-field test compares income per racing minute between classes, so a faster class or a longer lap does not win by lap-counting alone. Base pay is decided as per distance, handed over at lap completion (see Decisions).
 
 ## Alternatives considered
 
@@ -176,7 +178,9 @@ All values are **hypotheses to test**, live eventually in `Resources/ConfigData`
 | Name | Starting value or range | Why this starting point | What would move it |
 |---|---|---|---|
 | Pass-bonus share of income | Test band ~10–25% of income; treat ~40–50% as a ceiling to investigate | Bonuses must be noticeable but stay a minority over the lap base (panel range was 10–40%; start low) | Move up if players can't see/feel pass money; move down/remove if bonuses dominate, farm, or spam |
-| Paid passes per kart per lap | Max 1 in the test | Stops one fast kart farming the same slow kart every lap | Relax only if legitimate repeat passes break and farming absent |
+| Pit-lane takings share of income | ~10–20% (hypothesis; lands with Stage 3) | Visible facility income at the garage without rivalling base pay or pass bonus | Raise if players do not notice the garage payout; lower if takings dominate or push pass share under ~10% |
+| Base-pay rate per distance | `rate × lap length`; no fixed number yet (hypothesis: tune so a Rental earns ~1/4.8 of an F1 per minute on Mugello, matching the A3 lap ratios) | Circuit-length neutral; class speed sets the earning gap | Raise/lower against the class earning band and pass-bonus share |
+| Paid passes per kart per lap | No cap (was max 1 until 2026-12-23) | With a cap, most overtakes paid nothing and pay looked random to the player | Lower pay per pass or raise base pay if passes dominate income |
 | Test field | 2 classes only (Rental, Sport); start 3 Rentals, test cap ~8 karts | Smallest field that can produce class-difference passes | Raise cap only if density stays readable |
 | Sport Kart earning rate | ~2–3× a Rental per racing minute (hypothesis) | Better class should feel exciting without instantly replacing the field | Lower if everyone saves for Sport and ignores Rentals; raise if nobody wants it |
 | Sport Kart cost | ~8–15× first Rental, payback ~4–6 min (hypotheses) | Comparable to the earning gap so “cheapest kart” is not automatically correct | Reprice if cheapest always pays back fastest, or if Sport lands after boredom |
@@ -197,8 +201,7 @@ All values are **hypotheses to test**, live eventually in `Resources/ConfigData`
 
 ## Open questions
 
-- Final base pay: per lap, or per racing minute (with laps only as the moment money is handed over)? Settle before pricing classes/circuits.
-- Exact pass-bonus amount and anti-farm rule, once the share is measured.
+- Exact pass-bonus amount against base pay, now that every on-track overtake pays (no cap since 2026-12-23).
 - Do crashes ever carry a cash cost, or is lost earning time the whole cost? (First tests: time only.)
 - Early click: tow-the-spun-kart / send-out, a click aimed at a forming battle, or retire the click once purchases take over?
 - Full upgrade catalogue beyond “next kart”: **decided in [UpgradeCatalogueDesign.md](UpgradeCatalogueDesign.md) (2026-12-10)** — narrow phased core (~15 types): field/class + per-class pace (Power/Corner collapsed) now, tank/tyre durability + rig/crew count global at Stage 3 behind a measured pit-time trigger, at most 2 capped slow-payback income steps, driver/track/meta deferred; recorded cuts include the repeatable flat income stack, sponsor income multipliers, duplicate global speed tiles, and bare single-stat shop tiles. What stays open there: base-pay measure gating the income step, part naming/splitting, and later per-kart slots (max 3) after baselines. The axes map above remains the candidate record.

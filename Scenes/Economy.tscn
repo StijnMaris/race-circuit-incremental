@@ -1,12 +1,8 @@
 [gd_scene format=3 uid="uid://ch07olbx5j8lu"]
 
 [ext_resource type="Script" uid="uid://xu4hu3rpsnfw" path="res://Scripts/Economy.gd" id="1_edxfk"]
-[ext_resource type="Script" uid="uid://ca0md3st2wf28" path="res://Resources/ConfigData.gd" id="2_cfgdata"]
-
-[sub_resource type="Resource" id="Resource_cfgdata"]
-script = ExtResource("2_cfgdata")
-metadata/_custom_type_script = "uid://ca0md3st2wf28"
+[ext_resource type="Resource" uid="uid://w703af4mfobl" path="res://Resources/ConfigData.tres" id="2_cfgdata"]
 
 [node name="Economy" type="Node" unique_id=35274439]
 script = ExtResource("1_edxfk")
-configData = SubResource("Resource_cfgdata")
+configData = ExtResource("2_cfgdata")

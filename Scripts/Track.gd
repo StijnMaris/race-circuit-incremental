@@ -473,6 +473,7 @@ func _apply_circuit(circuit: Dictionary, procedural: bool) -> void:
 		return
 	_procedural_active = procedural
 	simulator.set_circuit(circuit)
+	GameEvents.CircuitLapLengthChanged.emit(simulator.lap_length)
 	_record_applied_pit_values(circuit)
 	_apply_visual_half_width()
 	if procedural:

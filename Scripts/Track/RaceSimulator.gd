@@ -215,6 +215,7 @@ func set_circuit(circuit: Dictionary) -> void:
 	pit_exit_ramp_length = float(circuit.get("pit_exit_ramp_length", 0.0))
 	_normalize_pit_geometry()
 	_lap_travel.clear()
+	_overtaking.clear_pass_tracking()
 	reference_line = circuit.get("reference_line", PackedFloat32Array())
 	_build_racing_line()
 
@@ -282,6 +283,7 @@ func remove_kart(kart: Kart) -> void:
 		return
 	karts.erase(kart)
 	_lap_travel.erase(kart)
+	_overtaking.forget_kart(kart)
 	_fuel_queue.erase(kart)
 	_tyre_queue.erase(kart)
 	_pass_commit_elapsed.erase(kart)
@@ -338,6 +340,7 @@ func set_overtaking_enabled(enabled: bool) -> void:
 		return
 	_defense_offsets.clear()
 	_pass_commit_elapsed.clear()
+	_overtaking.clear_pass_tracking()
 	for kart in karts:
 		if kart == null:
 			continue

@@ -6,6 +6,7 @@ const PREDICTED_LANE_CLOSE_WEIGHT: float = 0.8
 
 var sim: RaceSimulator
 var prediction_enabled: bool = true
+var _pass_sides: Dictionary = {}
 
 
 func _init(owner: RaceSimulator) -> void:
@@ -18,6 +19,7 @@ func _update_overtaking() -> void:
 		return
 	if sim.karts.is_empty() or sim.lap_length <= 0.0:
 		return
+	_detect_completed_passes()
 	var ordered: Array[Kart] = []
 	if not sim._sorted_karts.is_empty() and sim._sorted_karts.size() == sim.karts.size():
 		ordered.assign(sim._sorted_karts)
@@ -178,7 +180,6 @@ func _update_overtaking() -> void:
 				var ahead_gap: float = sim._nearest_lap_delta(tracked_leader.body_distance_along_track, kart.body_distance_along_track)
 				var complete_gap: float = RaceSimulator.PASS_COMPLETE_LENGTHS * RaceSimulator.KART_LENGTH_WIDTH_FACTOR * sim._kart_width(kart)
 				if ahead_gap > complete_gap:
-					GameEvents.OvertakeCompleted.emit(kart, tracked_leader)
 					sim._pass_commit_elapsed.erase(kart)
 					var next_kart: Kart = _chain_target(kart, tracked_leader)
 					if next_kart != null:
@@ -228,6 +229,53 @@ func _update_overtaking() -> void:
 		var inside_sign: float = signf(upcoming.curvature)
 		var bound: float = upcoming.usable_max_v if inside_sign > 0.0 else absf(upcoming.usable_min_v)
 		sim._defense_offsets[leader] = inside_sign * bound * RaceSimulator.DEFENSE_STRENGTH * leader.defensive_tendency
+
+
+func clear_pass_tracking() -> void:
+	_pass_sides.clear()
+
+
+func forget_kart(kart: Kart) -> void:
+	_pass_sides.erase(kart)
+	for sides: Dictionary in _pass_sides.values():
+		sides.erase(kart)
+
+
+func _detect_completed_passes() -> void:
+	var tracking_range: float = sim.lap_length * 0.25
+	for i in sim.karts.size():
+		var first: Kart = sim.karts[i]
+		if first == null:
+			continue
+		if _is_in_pit_state(first):
+			forget_kart(first)
+			continue
+		if not _pass_sides.has(first):
+			_pass_sides[first] = {}
+		var sides: Dictionary = _pass_sides[first]
+		for j in range(i + 1, sim.karts.size()):
+			var second: Kart = sim.karts[j]
+			if second == null or _is_in_pit_state(second):
+				continue
+			var gap: float = sim._nearest_lap_delta(first.body_distance_along_track, second.body_distance_along_track)
+			if absf(gap) > tracking_range:
+				sides.erase(second)
+				continue
+			var complete_gap: float = RaceSimulator.PASS_COMPLETE_LENGTHS * RaceSimulator.KART_LENGTH_WIDTH_FACTOR * maxf(sim._kart_width(first), sim._kart_width(second))
+			if absf(gap) <= complete_gap:
+				continue
+			var side: int = 1 if gap > 0.0 else -1
+			var previous_side: int = int(sides.get(second, 0))
+			sides[second] = side
+			if previous_side == -side:
+				if side > 0:
+					GameEvents.OvertakeCompleted.emit(second, first)
+				else:
+					GameEvents.OvertakeCompleted.emit(first, second)
+
+
+func _is_in_pit_state(kart: Kart) -> bool:
+	return kart.state == GameEnums.GuideState.PIT_ENTRY or kart.state == GameEnums.GuideState.PIT_STOP or kart.state == GameEnums.GuideState.PIT_EXIT
 
 
 func _planned_lane(kart: Kart) -> float:

@@ -16,7 +16,6 @@ Lane file ownership:
 ### Ready now
 
 - **B1 (READY, needs input from the user)**: Racing-line kinks. Ask the user for slice numbers or a screenshot first. Detail: "Racing line follow-up pass", under Next.
-- **C0 (READY, paper only, needs the user)**: Decide base pay, per lap or per racing minute. No code. Detail: "Decide/test final base pay", under Core-loop follow-ups.
 - **Y1 (READY, the user only)**: Play the game once and watch a pit stop, a spin and an overtake. Detail: item (a) of "RaceSimulator split follow-ups".
 - **E1, E2 (READY, any time)**: E1 pixel-art part icons and UI follow-ups; E2 tidy `Design/TuningNotes.md`. Details: "UI follow-ups from the pixel pass" and item (b) of "RaceSimulator split follow-ups".
 
@@ -34,7 +33,7 @@ Lane file ownership:
 ### After racing line (B1) is done
 
 - **D1**: Generator variety redesign (not ovals, start/finish on the longest straight, pit building). Runs in parallel with C1. Detail: "Procedural generator variety redesign".
-- **C1 (also needs A4 done)**: Clean-pass pay, Stage 2. Needs C0 decided. Detail: "Core loop stage 2: clean-pass pay" (the Stage 2 item under Core-loop follow-ups is the same task).
+- **C1 (DONE 2026-12-23)**: Clean-pass pay, Stage 2. C0 decided (per-distance base pay). Detail: "Core loop stage 2: clean-pass pay" (the Stage 2 item under Core-loop follow-ups is the same task).
 
 ### Stage 3 (start only after A4, C1 and D1)
 
@@ -63,7 +62,7 @@ Needs your eyes (the agent builds and measures headless first, then you confirm 
 Agent can finish and verify alone (headless numbers or paper):
 - **E2** `TuningNotes.md` tidy.
 - **A7** predicting the leader (`diag_pass_stuck`, `diag_slowdowns`).
-- **C0** base pay (paper, needs your decision only); **C1** clean-pass pay.
+- **C1** clean-pass pay (done 2026-12-23).
 - **S1** slot model (paper); **S2** fuel and tyre data model; **S3** automatic pit visits; **S4** pit stations (queue and dwell numbers); **S5** fuel/tyre/pit-ops upgrades.
 - **L1** pace-part measurement, balance loop, catalogue baselines refresh.
 - Deferred design items (show race, circuit-move rules, prestige, save/offline, drafting, lap accuracy, collision toggle, upgrade to AI difficulty mapping).
@@ -73,7 +72,7 @@ Agent can finish and verify alone (headless numbers or paper):
 
 ## After racing line (don't touch CircuitBuilder/CircuitGenerator/Economy yet)
 - [ ] Procedural generator variety redesign: replace the ellipse base loop (heading-segment complex stitching or random star-shaped control polygon) so layouts aren't all ovals; place start/finish on the longest straight instead of fixed east Î¸=0; place the garage/pit building beside the start straight with randomized side/offset per layout and have it follow F3 layout switches (from HybridRubberLeashExecutionPlan future improvements). Status 2026-12-17: `CircuitGenerator.gd` now uses 4-7 corner complexes + low-order harmonic wobble on an ellipse base, and F3 switching exists; still open: layouts remain ellipse-based (no star-shaped/heading-segment base), start/finish not placed on the longest straight, no garage/pit building, and garage not following F3.
-- [ ] Core loop stage 2: clean-pass pay â€” `OvertakeCompleted` is already emitted, but Economy only pays per lap today. Status 2026-12-16: confirmed still per-lap only (`Economy.gd` `OnTrackLapComplete`); no pass bonus, anti-farm rule, or popup-rate measurement yet.
+- [x] (done 2026-12-23, every on-track overtake pays) Core loop stage 2: clean-pass pay â€” `OvertakeCompleted` is already emitted, but Economy only pays per lap today. Status 2026-12-16: confirmed still per-lap only (`Economy.gd` `OnTrackLapComplete`); no pass bonus, anti-farm rule, or popup-rate measurement yet.
 
 ## AI & Driving (needs a design decision first)
 - [ ] Upgrade â†’ AI difficulty mapping: map upgrades to driver traits/class mix, not just the equal global speed bonus (`Track.gd` _apply_global_speed_to + OnIncreaseCarBaseSpeed/OnIncreaseCarSpeedMultipier today). Status 2026-12-16: per-class pace multipliers now coexist with the global bonus (both applied in `Track.gd`); the traits/class-mix design mapping is still open.
@@ -88,6 +87,7 @@ Agent can finish and verify alone (headless numbers or paper):
 - [ ] Drafting behaviour (explicitly not in the first core-loop tests) â€” not implemented as of 2026-12-16
 - [ ] Lap accuracy features (bonus â€” GameVision: not important)
 - [ ] Collision physics toggle (separation vs physics; today: positional separation + bump impulse â€” confirmed 2026-12-16, no toggle yet)
+- [ ] Attendance / gate receipts income: look into fans x ticket price as a base-income layer, with fans growing with field size, classes and clean passes. Status 2026-12-22: candidate from the C0 income exploration (`Design/TrackIncomeDesign.md`); needs crowd visuals and an attendance curve, risks snowball; not scheduled
 
 ## Tech / Polish (later)
 - [ ] UI follow-ups from the pixel pass: replace the clashing smooth SVG part icons on tiles with pixel art; optional segmented boost bar and 9-slice pixel texture kit (plan Task 9 note). Dev-key text is debug-only under F1 since 2026-12-16 (plan Task 5)
@@ -99,8 +99,7 @@ Agent can finish and verify alone (headless numbers or paper):
 
 Stage order (each test measured before the next is tuned):
 
-- [ ] Stage 2 â€” clean-pass pay test: modest base + bonus on finished passes; measure income split (base vs pass bonus), passes/min by class pair, popup rate at 1Ã—/4Ã—, and anti-farm behaviour (incl. the max-paid-passes rule). Status 2026-12-16: not built â€” `OvertakeCompleted` fires but Economy pays per lap only.
-- [ ] Decide/test final base pay: per lap vs per racing minute (laps as payout moments) before pricing classes/circuits
+- [x] (done 2026-12-23) Stage 2 â€” clean-pass pay test: modest base + bonus on finished passes; measure income split (base vs pass bonus), passes/min by class pair, popup rate at 1Ã—/4Ã—, and anti-farm behaviour (incl. the max-paid-passes rule). Status 2026-12-16: not built â€” `OvertakeCompleted` fires but Economy pays per lap only.
 - [ ] Stage 3 â€” automatic servicing, separate tracks: fuel gauge (by speed/class) and tyre wear (by slip/cornering/off-track/aggression) with visible grip degradation (earlier braking, wide lines, smoke, mistakes). Status 2026-12-16: not started â€” no fuel gauge or tyre wear in code.
 - [ ] Automatic pit visits: fuel only / tyres only / both, opportunistic top-up rule for the healthier system, empty-fuel behaviour, rejoin via pit exit; count visits by type
 - [ ] Separate pit stations: start small (1 fuel rig + 1 tyre station, 3â€“4 karts); measure queue/retry laps per station, dwell/laps missed, share of field in pits, fresh-vs-worn lap-time drift; settle station layout/capacity without lane gridlock
