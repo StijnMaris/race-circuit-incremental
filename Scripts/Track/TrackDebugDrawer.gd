@@ -2,6 +2,11 @@ class_name TrackDebugDrawer extends Node2D
 
 var simulator: RaceSimulator
 const KART_LINE_PREVIEW_LENGTH: float = 220.0
+const PIT_SLOT_LENGTH: float = 30.0
+const PIT_SLOT_WIDTH: float = 18.0
+const PIT_FREE_COLOR: Color = Color(0.8, 0.8, 0.8, 0.9)
+const PIT_WAITING_COLOR: Color = Color(1.0, 0.6, 0.2, 1.0)
+const PIT_ACTIVE_COLOR: Color = Color(0.4, 1.0, 0.4, 1.0)
 var visual_half_width: float = 0.0
 
 
@@ -15,10 +20,10 @@ func _pit_status_label(kart: Kart) -> String:
 	if kart.state == GameEnums.GuideState.PIT_ENTRY:
 		return "PIT IN" + place_text
 	var parts: PackedStringArray = []
-	if simulator._fuel_servicing == kart:
-		parts.append("FUEL %.1fs" % simulator._fuel_service_timer)
-	if simulator._tyre_servicing == kart:
-		parts.append("TYRES %.1fs" % simulator._tyre_service_timer)
+	if simulator.is_pit_service_active(kart, RaceSimulator.PIT_SERVICE_FUEL):
+		parts.append("FUEL %.1fs" % simulator.get_pit_service_remaining(kart, RaceSimulator.PIT_SERVICE_FUEL))
+	if simulator.is_pit_service_active(kart, RaceSimulator.PIT_SERVICE_TYRES):
+		parts.append("TYRES %.1fs" % simulator.get_pit_service_remaining(kart, RaceSimulator.PIT_SERVICE_TYRES))
 	if not parts.is_empty():
 		return "ACTIVE " + " + ".join(parts)
 	var waiting: PackedStringArray = []
@@ -28,6 +33,58 @@ func _pit_status_label(kart: Kart) -> String:
 	if (remaining & RaceSimulator.PIT_SERVICE_TYRES) != 0:
 		waiting.append("tyres")
 	return "QUEUED%s %s" % [place_text, "+".join(waiting)]
+
+
+func _kart_in_pit_slot(slot: int) -> Kart:
+	for kart in simulator._pit_slot_of.keys():
+		if is_instance_valid(kart) and int(simulator._pit_slot_of[kart]) == slot:
+			return kart
+	return null
+
+
+func _draw_pit_slots() -> void:
+	var font: Font = ThemeDB.fallback_font
+	var half_length: float = PIT_SLOT_LENGTH * 0.5
+	var half_width: float = PIT_SLOT_WIDTH * 0.5
+	for slot in range(simulator._pit.pit_capacity()):
+		var lane: float = simulator.pit_box_distance - float(slot) * RaceSimulator.PIT_QUEUE_SPACING
+		var distance: float = simulator.pit_lane_start() + lane
+		var lateral: float = simulator.pit_lane_lateral(lane)
+		var occupant: Kart = _kart_in_pit_slot(slot)
+		var color: Color = PIT_FREE_COLOR
+		if occupant != null:
+			color = PIT_ACTIVE_COLOR if simulator._pit._is_serviced(occupant) else PIT_WAITING_COLOR
+		var corners := PackedVector2Array([
+			simulator._world_pos_at(distance - half_length, lateral - half_width),
+			simulator._world_pos_at(distance + half_length, lateral - half_width),
+			simulator._world_pos_at(distance + half_length, lateral + half_width),
+			simulator._world_pos_at(distance - half_length, lateral + half_width),
+		])
+		corners.append(corners[0])
+		draw_polyline(corners, color, 2.0)
+		draw_string(font, corners[3] + Vector2(2.0, 10.0), "P%d" % (slot + 1), HORIZONTAL_ALIGNMENT_LEFT, -1, 10, color)
+
+
+func _draw_pit_bay_list(origin: Vector2) -> void:
+	var font: Font = ThemeDB.fallback_font
+	var type_counts: Dictionary = {}
+	for index in range(simulator._pit_servers.size()):
+		var server: Dictionary = simulator._pit_servers[index]
+		var type_name: String = "MULTI"
+		if not bool(server["multi"]):
+			type_name = "FUEL" if simulator._pit._bay_accepts(index, RaceSimulator.PIT_SERVICE_FUEL) else "TYRES"
+		type_counts[type_name] = int(type_counts.get(type_name, 0)) + 1
+		var status: String = "free"
+		var color: Color = PIT_FREE_COLOR
+		var kart: Kart = server["kart"]
+		if kart != null and is_instance_valid(kart):
+			status = "P%d" % (simulator._pit._pit_slot(kart) + 1)
+			var remaining: Dictionary = server["remaining"]
+			for service_bit in remaining.keys():
+				var service_name: String = "fuel" if int(service_bit) == RaceSimulator.PIT_SERVICE_FUEL else "tyres"
+				status += " %s %.1fs" % [service_name, float(remaining[service_bit])]
+			color = PIT_ACTIVE_COLOR
+		draw_string(font, origin + Vector2(0.0, float(index) * 12.0), "%s %d: %s" % [type_name, int(type_counts[type_name]), status], HORIZONTAL_ALIGNMENT_LEFT, -1, 10, color)
 
 
 func _draw_lane_plans() -> void:
@@ -283,6 +340,10 @@ func _draw() -> void:
 		var marker_outer: Vector2 = marker_slice.get_world_pos(simulator.pit_lane_offset + 12.0)
 		draw_line(marker_slice.get_world_pos(-12.0), marker_outer, pit_color, 2.0)
 		draw_string(marker_font, marker_outer + Vector2(4.0, 4.0), String(marker[1]), HORIZONTAL_ALIGNMENT_LEFT, -1, 10, pit_color)
+
+	_draw_pit_slots()
+	var bay_list_height: float = float(simulator._pit_servers.size()) * 12.0
+	_draw_pit_bay_list(simulator._world_pos_at(box_d, simulator.pit_box_offset) + Vector2(-20.0, -40.0 - bay_list_height))
 
 	for kart in simulator.karts:
 		if kart == null or not is_instance_valid(kart):

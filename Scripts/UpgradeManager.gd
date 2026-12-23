@@ -99,6 +99,36 @@ func ApplyEffect(upgradeEffect: UpgradeEffect, effectValue: float) -> void:
 	elif upgradeEffect.attributeType == GameEnums.AttributeType.INCOME_PER_LAP:
 		currentIncomePerLap += int(effectValue)
 		GameEvents.IncomePerLapChanged.emit(currentIncomePerLap)
+	elif upgradeEffect.attributeType == GameEnums.AttributeType.PIT_FUEL_BAYS:
+		if isTargeted:
+			push_warning("UpgradeManager.ApplyEffect: PIT_FUEL_BAYS effect '%s' targets class '%s', which is only supported globally - effect ignored." % [upgradeEffect.resource_path, upgradeEffect.targetClassId])
+		else:
+			GameEvents.PitBaysAdded.emit(RaceSimulator.PIT_SERVICE_FUEL, int(effectValue))
+	elif upgradeEffect.attributeType == GameEnums.AttributeType.PIT_TYRE_BAYS:
+		if isTargeted:
+			push_warning("UpgradeManager.ApplyEffect: PIT_TYRE_BAYS effect '%s' targets class '%s', which is only supported globally - effect ignored." % [upgradeEffect.resource_path, upgradeEffect.targetClassId])
+		else:
+			GameEvents.PitBaysAdded.emit(RaceSimulator.PIT_SERVICE_TYRES, int(effectValue))
+	elif upgradeEffect.attributeType == GameEnums.AttributeType.PIT_MULTI_BAYS:
+		if isTargeted:
+			push_warning("UpgradeManager.ApplyEffect: PIT_MULTI_BAYS effect '%s' targets class '%s', which is only supported globally - effect ignored." % [upgradeEffect.resource_path, upgradeEffect.targetClassId])
+		else:
+			GameEvents.PitMultiBaysAdded.emit(int(effectValue))
+	elif upgradeEffect.attributeType == GameEnums.AttributeType.PIT_FUEL_SERVICE_TIME:
+		if isTargeted:
+			push_warning("UpgradeManager.ApplyEffect: PIT_FUEL_SERVICE_TIME effect '%s' targets class '%s', which is only supported globally - effect ignored." % [upgradeEffect.resource_path, upgradeEffect.targetClassId])
+		else:
+			GameEvents.PitServiceTimeMultiplied.emit(RaceSimulator.PIT_SERVICE_FUEL, 1.0 + _effect_fraction(upgradeEffect))
+	elif upgradeEffect.attributeType == GameEnums.AttributeType.PIT_TYRE_SERVICE_TIME:
+		if isTargeted:
+			push_warning("UpgradeManager.ApplyEffect: PIT_TYRE_SERVICE_TIME effect '%s' targets class '%s', which is only supported globally - effect ignored." % [upgradeEffect.resource_path, upgradeEffect.targetClassId])
+		else:
+			GameEvents.PitServiceTimeMultiplied.emit(RaceSimulator.PIT_SERVICE_TYRES, 1.0 + _effect_fraction(upgradeEffect))
+	elif upgradeEffect.attributeType == GameEnums.AttributeType.FIELD_CAPACITY:
+		if isTargeted:
+			push_warning("UpgradeManager.ApplyEffect: FIELD_CAPACITY effect '%s' targets class '%s', which is only supported globally - effect ignored." % [upgradeEffect.resource_path, upgradeEffect.targetClassId])
+		else:
+			GameEvents.IncreaseFieldCapacity.emit(int(effectValue))
 
 func _effect_fraction(upgradeEffect: UpgradeEffect) -> float:
 	match upgradeEffect.operationType:

@@ -360,6 +360,12 @@ func GenerateConnections() -> void:
 	var line_marked: Color = Color(1.0, 1.0, 1.0, 1.0)
 	var positions: Dictionary = _ensure_layout_positions()
 	var owned_set: Dictionary = _build_owned_set()
+	var base_pay: UpgradeData = null
+	for entry in manager.GetUpgrades():
+		var candidate := entry as UpgradeData
+		if candidate != null and String(candidate.saveID) == "BasePayStep":
+			base_pay = candidate
+			break
 	for upgradeData in manager.GetUpgrades():
 		var tier: int = int(tierMap.get(upgradeData, UpgradeNode.RevealTier.HIDDEN))
 		if tier == UpgradeNode.RevealTier.HIDDEN:
@@ -379,7 +385,10 @@ func GenerateConnections() -> void:
 			var affordable: bool = already_owned or (current_money >= upgradeData.baseCost)
 			track_texture = _track_line_texture_green if affordable else _track_line_texture_red
 			line_width = 22.0
-		for prerequisiteData in upgradeData.prerequisites:
+		var prerequisites: Array = upgradeData.prerequisites.duplicate()
+		if base_pay != null and upgradeData != base_pay and prerequisites.is_empty():
+			prerequisites.append(base_pay)
+		for prerequisiteData in prerequisites:
 			var prereq_level: int = int(manager.levels.get(prerequisiteData, 0))
 			var both_maxed: bool = (child_level >= upgradeData.maxLevel) and (prereq_level >= prerequisiteData.maxLevel) and (upgradeData.maxLevel > 0) and (prerequisiteData.maxLevel > 0)
 			var this_texture: Texture2D = track_texture
@@ -419,13 +428,16 @@ func GenerateConnections() -> void:
 		var child_affordable: bool = child_owned or (current_money >= upgradeData.baseCost)
 		var lit_texture: Texture2D = _track_line_texture_green if child_affordable else _track_line_texture_red
 		var child_maxed: bool = child_level >= upgradeData.maxLevel and upgradeData.maxLevel > 0
-		for prerequisiteData in upgradeData.prerequisites:
+		var prerequisites: Array = upgradeData.prerequisites.duplicate()
+		if base_pay != null and upgradeData != base_pay and prerequisites.is_empty():
+			prerequisites.append(base_pay)
+		for prerequisiteData in prerequisites:
 			var prereq_level: int = int(manager.levels.get(prerequisiteData, 0))
 			var prereq_maxed: bool = prereq_level >= prerequisiteData.maxLevel and prerequisiteData.maxLevel > 0
 			if child_maxed and prereq_maxed:
 				lit_texture = _track_line_texture_purple
 				break
-		for prerequisiteData in upgradeData.prerequisites:
+		for prerequisiteData in prerequisites:
 			var prereq_tier: int = int(tierMap.get(prerequisiteData, UpgradeNode.RevealTier.HIDDEN))
 			if prereq_tier == UpgradeNode.RevealTier.HIDDEN:
 				continue
@@ -737,14 +749,13 @@ func _cluster_summary_text(upgradeData: UpgradeData) -> String:
 		if node_data == null:
 			continue
 		var tier: int = int(tierMap.get(node_data, UpgradeNode.RevealTier.HIDDEN))
-		var display_name: String = node_data.displayName
 		if tier == UpgradeNode.RevealTier.MARKED or tier == UpgradeNode.RevealTier.HIDDEN:
-			display_name = "???"
+			continue
 		var lvl: int = int(manager.levels.get(node_data, 0))
 		var status: String = "Lv %d/%d" % [lvl, node_data.maxLevel]
 		if lvl >= node_data.maxLevel:
 			status = "MAXED"
-		lines.append("- %s (%s)" % [display_name, status])
+		lines.append("- %s (%s)" % [node_data.displayName, status])
 	return "\n".join(lines)
 
 func _reveal_hint_text(upgradeData: UpgradeData) -> String:
@@ -771,6 +782,8 @@ func _format_effects(upgradeData: UpgradeData) -> String:
 				attrName = "Braking"
 			GameEnums.AttributeType.CAR_GRIP:
 				attrName = "Grip"
+			GameEnums.AttributeType.FIELD_CAPACITY:
+				attrName = "field capacity"
 		if effect.targetClassId != &"":
 			attrName = String(effect.targetClassId).replace("Kart", "") + " " + attrName
 		var text: String = ""

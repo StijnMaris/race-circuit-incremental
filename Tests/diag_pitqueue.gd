@@ -61,7 +61,7 @@ func _run() -> void:
 			min_target = minf(min_target, float(probe_slice.get("target_speed")))
 		for kart in karts:
 			min_fuel = minf(min_fuel, float(kart.get("fuel")))
-			var servicing: bool = simulator.get("_fuel_servicing") == kart or simulator.get("_tyre_servicing") == kart
+			var servicing: bool = bool(simulator.call("is_pit_service_active", kart, RaceSimulator.PIT_SERVICE_FUEL)) or bool(simulator.call("is_pit_service_active", kart, RaceSimulator.PIT_SERVICE_TYRES))
 			if servicing and not seen_service.has(kart):
 				seen_service[kart] = true
 				var lane: float = float(simulator.call("lane_d", float(kart.get("body_distance_along_track"))))

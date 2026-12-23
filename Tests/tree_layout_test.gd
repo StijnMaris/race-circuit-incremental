@@ -117,7 +117,27 @@ func _run() -> void:
 			var q2: Vector2 = positions[b2] as Vector2
 			if _segments_intersect(p1, q1, p2, q2):
 				crossing_count += 1
-	print("TREE LAYOUT crossing_count=%d" % crossing_count)
+	var edge_tile_hit_count: int = 0
+	for e in edges:
+		var edge: Array = e as Array
+		var a := edge[0] as UpgradeData
+		var b := edge[1] as UpgradeData
+		var pa: Vector2 = positions[a] as Vector2
+		var pb: Vector2 = positions[b] as Vector2
+		for node in pos_keys:
+			var u := node as UpgradeData
+			if u == a or u == b:
+				continue
+			if _point_segment_distance(positions[u] as Vector2, pa, pb) < NODE_BLOCK_RADIUS:
+				edge_tile_hit_count += 1
+	print("TREE LAYOUT crossing_count=%d edge_tile_hit_count=%d" % [crossing_count, edge_tile_hit_count])
+
+	var extra_root_count: int = 0
+	for entry in upgrades:
+		var u := entry as UpgradeData
+		if u != null and String(u.saveID) != "BasePayStep" and u.prerequisites.is_empty():
+			extra_root_count += 1
+	print("TREE LAYOUT extra_root_count=%d" % extra_root_count)
 
 	var min_x: float = INF
 	var max_x: float = -INF
@@ -139,7 +159,14 @@ func _run() -> void:
 			var b: Vector2 = positions[pos_keys[j]] as Vector2
 			if a.distance_to(b) < 192.0:
 				global_overlap += 1
-	print("TREE LAYOUT total_nodes=%d total_width=%.1f total_height=%.1f global_overlap_count=%d" % [positions.size(), total_width, total_height, global_overlap])
+	var visual_overlap: int = 0
+	for i in range(pos_keys.size()):
+		for j in range(i + 1, pos_keys.size()):
+			var a: Vector2 = positions[pos_keys[i]] as Vector2
+			var b: Vector2 = positions[pos_keys[j]] as Vector2
+			if absf(a.x - b.x) < 242.0 and absf(a.y - b.y) < 210.0:
+				visual_overlap += 1
+	print("TREE LAYOUT total_nodes=%d total_width=%.1f total_height=%.1f global_overlap_count=%d visual_overlap_count=%d" % [positions.size(), total_width, total_height, global_overlap, visual_overlap])
 
 	var worst_min_zoom: float = minf(896.0 / total_width, 720.0 / total_height)
 	var label_readability_px: float = UpgradeTreeLayout.BLOCK_PITCH * worst_min_zoom
@@ -160,9 +187,17 @@ func _run() -> void:
 	print("TREE LAYOUT deterministic=%d" % det)
 
 	var synth: Array = []
+	var synth_base_pay: UpgradeData = null
 	for entry in upgrades:
 		var u := entry as UpgradeData
-		if u == null:
+		if u != null and String(u.saveID) == "BasePayStep":
+			synth_base_pay = u
+			break
+	if synth_base_pay != null:
+		synth.append(synth_base_pay)
+	for entry in upgrades:
+		var u := entry as UpgradeData
+		if u == null or u == synth_base_pay:
 			continue
 		if synth.size() >= 13:
 			break
@@ -200,6 +235,15 @@ func _run() -> void:
 
 	print("TREE LAYOUT ALL DONE")
 	get_tree().quit()
+
+
+func _point_segment_distance(p: Vector2, a: Vector2, b: Vector2) -> float:
+	var ab: Vector2 = b - a
+	var length_squared: float = ab.length_squared()
+	if length_squared == 0.0:
+		return p.distance_to(a)
+	var t: float = clampf((p - a).dot(ab) / length_squared, 0.0, 1.0)
+	return p.distance_to(a + ab * t)
 
 
 func _segments_intersect(a1: Vector2, b1: Vector2, a2: Vector2, b2: Vector2) -> bool:

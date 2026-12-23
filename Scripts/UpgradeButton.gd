@@ -234,6 +234,8 @@ static func TierForOwnedSet(upgrade: UpgradeData, owned: Dictionary) -> int:
 	if upgrade == null:
 		return RevealTier.HIDDEN
 	var steps: int = UpgradeTreeLayout._steps_away(upgrade, owned)
+	if steps > 1 and not UpgradeTreeLayout.has_any_owned(owned):
+		return RevealTier.HIDDEN
 	return UpgradeTreeLayout.tier_for_steps(steps)
 
 func _with_alpha(color: Color, alpha: float) -> Color:

@@ -108,6 +108,8 @@ func _resolve_bumps() -> void:
 			if other.elevation_layer != kart_a.elevation_layer:
 				continue
 			var kart_b: Kart = other
+			if sim._pit.is_parked_pit_pair(kart_a, kart_b):
+				continue
 			var contact: Dictionary = sim._kart_box_overlap(kart_a, kart_b)
 			if not bool(contact["overlap"]):
 				continue

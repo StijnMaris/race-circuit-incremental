@@ -60,8 +60,53 @@ down → automatic pit → fresh → run. Pit time = lost income (no laps = no
 money), so uptime upgrades (tank, tyres, rigs, crews) pay in the same
 currency: longer on-track earning time. Does not add a new loop.
 
+## Pit upgrade branch (decided 2026-12-22)
+
+The pit is a branch of the one upgrade tree, shaped as **one column per
+service type plus a shared keystone** — the "repeating template per type +
+cross-type gates" shape already decided in
+[UpgradeTreeDesign.md](UpgradeTreeDesign.md) (decision 6). Scope is **fuel and
+tyres only**; further service types are candidates, not designed (see open
+questions).
+
+All nodes are **global** (not per-class) and **one-shot** (`maxLevel` 1), so
+today's "prerequisite bought at least once" check gates them with no data
+change (`Scripts/UpgradeManager.gd:25`). They work on the abstract station
+model: a "bay" is one more server in that service type's queue, not a place in
+the lane (spatial stations stay deferred).
+
+| Column | Nodes, in order | Effect |
+|---|---|---|
+| Fuel | Second fuel rig → Fast fuel crew → Third fuel rig | +1 fuel bay; fuel service time −25%; +1 fuel bay |
+| Tyres | Second tyre crew → Quick tyre change → Third tyre crew | +1 tyre bay; tyre service time −25%; +1 tyre bay |
+| Keystone | **Multi-service bay** — requires Fast fuel crew **and** Quick tyre change | One extra bay that accepts any service; a kart needing both is worked by both crews at once |
+
+- The keystone cuts **dwell**, not queueing: a both-needing kart waits
+  `max(fuel, tyre)` instead of `fuel + tyre` (roughly 5–8 sim-s instead of
+  8–15). It is one bay, so the columns still matter and the split is never
+  undone.
+- Visible cue: two progress bars filling together above that bay.
+- This is not the rejected "always combined visit": a visit still services only
+  what is worn, and only a kart that needs both uses the keystone's parallel
+  crews.
+- The gate sits on the two speed nodes on purpose: "cross-trained crew" in
+  plain words, and it needs real spend in both columns instead of one cheap
+  node in each.
+- Entry order stays **count → speed → keystone**, behind the same measured
+  pit + queue trigger as the rest of Stage 3. Prices are set in the pit test.
+
 ## Decisions
 
+- Decided (2026-12-22): **pit upgrades form one column per service type
+  (fuel, tyres) plus a multi-service keystone gated by both speed nodes**, all
+  global and one-shot. Reason: per-type columns keep each queue diagnosable
+  (the player still sees *which* type is backed up), the keystone's value grows
+  if more service types land later, and the split stays permanent instead of
+  being a step the keystone undoes.
+- Decided (2026-12-23): **the multi-service bay tops up the other service** at
+  or below `topup_floor` (50%) when it is free. Replaces "only a kart that
+  needs both uses the keystone": in a short test 0 of 8 natural stops needed
+  both, so the bay sat unused. Normal bays stay strict.
 - Decided: **automatic pits only** (kart pits itself) — already decided in
   CoreLoopDesign; no player pit-calling.
 - Decided: **fuel and tyres are separate service tracks** — separate wear,
@@ -93,6 +138,16 @@ currency: longer on-track earning time. Does not add a new loop.
   whole point of separate stations is to let the player invest in the actual
   bottleneck. Collapsing to combined is the fallback if ~every visit does
   both anyway.
+- **Linear pit ladder** (split → more boxes → a box that does both) — rejected:
+  a combined box at the end makes the split read as a toll you paid to remove
+  unless it costs clearly more per bay, and a fixed ladder leaves no choice of
+  which bottleneck to fix.
+- **Shared trunk, then fork** (buy pit-building upgrades first, specialise
+  after) — rejected: every player buys the same first nodes, so the queue they
+  were watching stops pointing at their next buy.
+- **Interleaved fuel/tyre ladder** (alternate nodes, must buy both to progress)
+  — rejected: it forces spend on the branch that is not the bottleneck, which
+  fights the decided "invest in the actual bottleneck".
 - **Dead-stop on empty fuel** — rejected: a kart stopping on the racing line
   is a bug, not a design. Crawl to pit entry instead.
 
@@ -119,12 +174,17 @@ are final.
 | Pass-pay pit cooldown | ~3 sim-s after merge | Suppresses reordering passes | Raise until no paid pit-adjacent pass remains |
 | Pit+queue share trigger | ~10–15% of earning time | Stage-3 unlock gate from CoreLoopDesign | Lower/raise by observed queue pain |
 | Service queue cap | ~2–3 per station | Smallest setup where a queue can be seen | Add station only when queue is observed |
+| Service speed step (per column) | −25% service time per node (hypothesis) | Must be felt as fewer queue laps, not measured in seconds | Make it smaller if stops feel instant; larger if a queue persists after the node |
+| Multi-service bay dwell | `max(fuel, tyre)` instead of `fuel + tyre` (~5–8 sim-s) | The keystone must read as a visibly shorter stop | Change if both-needing visits turn out rare, so the bay rarely pays |
 
 ## Non-goals
 
 - No spatial station geometry in the first build (abstract queues only).
 - No crew animation or station art in the first build.
-- No service-speed or extra-box upgrades (count first, speed later).
+- No service-speed or extra-box upgrades before the Stage-3 pit + queue
+  trigger fires (they are now defined in the branch above, still gated by it).
+- No repair, cleaning or other service types in this build — candidates only
+  (see open questions).
 - No per-kart upgrade pages or per-kart gauges on track.
 - No cash cost or repair bill in first tests (time only).
 - No player-called pitstops or pit-wall babysitting. The player never decides which
@@ -148,6 +208,17 @@ are final.
   baselines; re-judge when corner-complex generation lands.
 - Whether the marshal board (Option 3 from player-feel lens) is needed: test
   whether world-space cues alone are readable at 4×.
+- **Candidate future service types: repair and cleaning** (raised by the user
+  2026-12-22, not in `TODO.md`, not designed). If either lands it becomes a new
+  column in the same branch; the keystone then reads "depth in any two
+  columns" rather than "fuel + tyres". Do not design for them until a wear or
+  work source exists for them.
+- Whether the keystone is worth its price: it only pays on both-needing
+  visits. If those stay rare in the pit test, either cut it or move its value
+  to queue smoothing (any bay takes any kart).
+- Whether players later want to pick which bay is the multi-service one (a
+  per-bay property) instead of one global keystone — revisit only if the
+  single keystone bay is too small an effect to notice.
 
 ## How we'll know it works
 
@@ -163,6 +234,13 @@ are final.
   `OvertakeCompleted` events with pit flag; none should be paid.
 - Hypothesis: gauges-not-on-track avoids clutter → Check: player does not
   report missing information; in-pit gauges are sufficient for diagnosis.
+- Hypothesis: count before speed → Check: buy order in the pit test; works if
+  bay nodes are bought before speed nodes in each column, and if the column
+  bought matches the queue the player was watching.
+- Hypothesis: the keystone pays for itself → Check: share of both-needing
+  visits and measured dwell on that bay. Works if both-visits are common and
+  the stop visibly shortens; wrong if they are rare — then cut it or convert
+  it to queue smoothing.
 
 ## Risks
 
@@ -183,11 +261,14 @@ are final.
 
 **Decided:** automatic pits, separate fuel/tyre tracks, no cash cost, strict
 vs top-up toggle, gauges hidden on track (visible only in pit), telemetry-first
-stations, pass-pay guardrail, empty-fuel crawl.
+stations, pass-pay guardrail, empty-fuel crawl, and the pit upgrade branch
+(one column per service type + multi-service keystone gated by both speed
+nodes, all global and one-shot).
 
 **Still open:** station layout, visit-type distribution, queue hold/release,
 station capacity as field-size limit, wear rates on corner-complex, marshal
-board need.
+board need, whether the keystone pays, and repair/cleaning as candidate future
+service types.
 
 **Doc:** `Design/PitstopDesign.md`
 

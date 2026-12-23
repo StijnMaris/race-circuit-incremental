@@ -15,12 +15,17 @@ signal IncreaseCarBaseSpeed(amount: float)
 signal IncreaseCarSpeedMultipier(amount: float)
 signal CarTotalSpeedChanged(amount: float)
 signal IncreaseCarAmount(amount: int)
+signal IncreaseFieldCapacity(amount: int)
 signal IncomePerLapChanged(amount: int)
 signal IncreaseCarAmountForClass(amount: int, classId: StringName)
 signal IncreaseClassSpeedMultiplier(amount: float, classId: StringName)
 signal IncreaseClassAccelerationMultiplier(amount: float, classId: StringName)
 signal IncreaseClassBrakingMultiplier(amount: float, classId: StringName)
 signal IncreaseClassGripMultiplier(amount: float, classId: StringName)
+
+signal PitBaysAdded(service_bit: int, delta: int)
+signal PitMultiBaysAdded(delta: int)
+signal PitServiceTimeMultiplied(service_bit: int, factor: float)
 
 signal CheatAddCurrency(amount: int)
 signal CheatBuyAllCars

@@ -171,10 +171,11 @@ var _cap_released: Dictionary = {}
 var _fuel_queue: Array[Kart] = []
 var _tyre_queue: Array[Kart] = []
 var _pit_order: Array[Kart] = []
-var _fuel_servicing: Kart = null
-var _tyre_servicing: Kart = null
-var _fuel_service_timer: float = 0.0
-var _tyre_service_timer: float = 0.0
+var _pit_slot_of: Dictionary = {}
+var _pit_bay_count: Dictionary = {PIT_SERVICE_FUEL: 1, PIT_SERVICE_TYRES: 1}
+var _multi_bay_count: int = 0
+var _pit_service_time_mult: Dictionary = {PIT_SERVICE_FUEL: 1.0, PIT_SERVICE_TYRES: 1.0}
+var _pit_servers: Array = []
 var _pit_tap_kart: Kart = null
 var _pit_tap_elapsed: float = 0.0
 var _pit_tap_open: bool = false
@@ -286,6 +287,8 @@ func remove_kart(kart: Kart) -> void:
 	_overtaking.forget_kart(kart)
 	_fuel_queue.erase(kart)
 	_tyre_queue.erase(kart)
+	_pit_slot_of.erase(kart)
+	_pit._free_servers_for_kart(kart)
 	_pass_commit_elapsed.erase(kart)
 	_cap_released.erase(kart)
 	_defense_offsets.erase(kart)
@@ -297,12 +300,6 @@ func remove_kart(kart: Kart) -> void:
 		else:
 			other.pass_target = null
 			other.chosen_pass_side = 0.0
-	if _fuel_servicing == kart:
-		_fuel_servicing = null
-		_fuel_service_timer = 0.0
-	if _tyre_servicing == kart:
-		_tyre_servicing = null
-		_tyre_service_timer = 0.0
 
 
 func set_events_enabled(enabled: bool) -> void:
@@ -662,6 +659,38 @@ func get_pit_tap_window_fraction() -> float:
 
 func try_pit_tap() -> bool:
 	return _pit.try_pit_tap()
+
+
+func add_pit_bays(service_bit: int, delta: int) -> void:
+	_pit.add_pit_bays(service_bit, delta)
+
+
+func get_pit_bay_count(service_bit: int) -> int:
+	return _pit.get_pit_bay_count(service_bit)
+
+
+func add_multi_bays(delta: int) -> void:
+	_pit.add_multi_bays(delta)
+
+
+func get_multi_bay_count() -> int:
+	return _pit.get_multi_bay_count()
+
+
+func multiply_pit_service_time(service_bit: int, factor: float) -> void:
+	_pit.multiply_pit_service_time(service_bit, factor)
+
+
+func is_pit_service_active(kart: Kart, service_bit: int) -> bool:
+	return _pit.is_pit_service_active(kart, service_bit)
+
+
+func get_pit_service_remaining(kart: Kart, service_bit: int) -> float:
+	return _pit.get_pit_service_remaining(kart, service_bit)
+
+
+func get_pit_service_progress(kart: Kart, service_bit: int) -> float:
+	return _pit.get_pit_service_progress(kart, service_bit)
 
 
 

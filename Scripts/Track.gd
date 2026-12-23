@@ -55,6 +55,7 @@ var _generic_pit_lane_offset: float = 54.0
 var _generic_pit_exit_distance: float = 180.0
 var _applied_pit: Dictionary = {}
 var _pending_pit_spawn_classes: Array[StringName] = []
+var _field_capacity: int = 8
 var _pit_spawn_cooldown: float = 0.0
 var track_path: Path2D
 var vehicle_classes: Array[VehicleClassData] = []
@@ -126,6 +127,10 @@ func _ready() -> void:
 	add_child(pit_tap_ring)
 	pit_tap_ring.setup(simulator, Callable(self, "_menu_visible"))
 
+	var pit_service_bars := PitServiceBars.new()
+	world_root.add_child(pit_service_bars)
+	pit_service_bars.setup(simulator)
+
 	if use_procedural_circuit:
 		var procedural_ok: bool = _apply_new_procedural_circuit(randi())
 		if not procedural_ok:
@@ -148,6 +153,7 @@ func _ready() -> void:
 
 	GameEvents.IncreaseCarAmount.connect(OnIncreaseCarAmount)
 	GameEvents.IncreaseCarAmountForClass.connect(OnIncreaseCarAmountForClass)
+	GameEvents.IncreaseFieldCapacity.connect(OnIncreaseFieldCapacity)
 	GameEvents.IncreaseCarBaseSpeed.connect(OnIncreaseCarBaseSpeed)
 	GameEvents.IncreaseCarSpeedMultipier.connect(OnIncreaseCarSpeedMultipier)
 	GameEvents.IncreaseClassSpeedMultiplier.connect(OnIncreaseClassSpeedMultiplier)
@@ -155,7 +161,11 @@ func _ready() -> void:
 	GameEvents.IncreaseClassBrakingMultiplier.connect(OnIncreaseClassBrakingMultiplier)
 	GameEvents.IncreaseClassGripMultiplier.connect(OnIncreaseClassGripMultiplier)
 	GameEvents.LapCompleted.connect(_on_kart_lap_completed)
+	GameEvents.PitBaysAdded.connect(_on_pit_bays_added)
+	GameEvents.PitMultiBaysAdded.connect(_on_pit_multi_bays_added)
+	GameEvents.PitServiceTimeMultiplied.connect(_on_pit_service_time_multiplied)
 
+	_field_capacity = int(configData.field_cap_base)
 	_spawn_kart(true)
 
 func _process(delta: float) -> void:
@@ -251,6 +261,8 @@ func _queue_pit_spawn(classId: StringName = &"") -> void:
 
 func _try_spawn_pending() -> void:
 	if _pending_pit_spawn_classes.is_empty() or _pit_spawn_cooldown > 0.0 or _upgrades_menu_visible():
+		return
+	if simulator != null and simulator.karts.size() >= _field_capacity:
 		return
 	if not _pit_exit_clear():
 		return
@@ -605,6 +617,19 @@ func OnIncreaseCarAmountForClass(amount: int, classId: StringName) -> void:
 		_queue_pit_spawn(classId)
 
 
+func OnIncreaseFieldCapacity(amount: int) -> void:
+	_field_capacity += amount
+	_try_spawn_pending()
+
+
+func get_field_capacity() -> int:
+	return _field_capacity
+
+
+func get_pending_spawn_count() -> int:
+	return _pending_pit_spawn_classes.size()
+
+
 func OnIncreaseCarBaseSpeed(amount: float) -> void:
 	_base_speed_bonus += amount
 	if simulator == null:
@@ -662,6 +687,24 @@ func _on_kart_lap_completed(vehicle: Node2D) -> void:
 	if kart != null:
 		# Emit the delta (1), not kart.laps_completed: main's laps counter adds the argument, so the total would grow 1, 3, 6, 10...
 		LapComplete.emit(1)
+
+
+func _on_pit_bays_added(service_bit: int, delta: int) -> void:
+	if simulator == null:
+		return
+	simulator.add_pit_bays(service_bit, delta)
+
+
+func _on_pit_multi_bays_added(delta: int) -> void:
+	if simulator == null:
+		return
+	simulator.add_multi_bays(delta)
+
+
+func _on_pit_service_time_multiplied(service_bit: int, factor: float) -> void:
+	if simulator == null:
+		return
+	simulator.multiply_pit_service_time(service_bit, factor)
 
 
 func OnBoostButtonDown() -> void:

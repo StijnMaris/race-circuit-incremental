@@ -46,7 +46,7 @@ next one confounds it.
 | Income (kept small) | At most **2 global, capped, one-shot steps**: a Base-Pay step and a Pass-Bonus-Value step, both priced to pay back *slower* than field/pace on purpose | Base-Pay step parked until the per-lap vs per-minute base-pay question is settled; Pass-Bonus step at Stage 2 |
 | Fuel endurance | Tank size per class (2 tiles, per-class). Efficiency deferred — enters only if tank alone can't fix the observed fuel bottleneck | Stage 3, behind trigger below |
 | Tyre endurance | Tyre durability per class (2 tiles, per-class). Worn-grip retention deferred — enters only if durability alone can't fix observed wide/smoky worn laps | Stage 3, behind trigger below |
-| Pit operations | +1 fuel rig; +1 tyre crew (global — truly shared). Service *speed* upgrades and extra service boxes deferred; they enter only if queues persist at max rigs/crews | Stage 3, behind trigger below |
+| Pit operations | **Pit branch** (global, one-shot), shape decided in `Design/PitstopDesign.md`: Fuel column (Second fuel rig → Fast fuel crew → Third fuel rig), Tyres column (Second tyre crew → Quick tyre change → Third tyre crew), plus the **Multi-service bay** keystone requiring both speed nodes | Stage 3, behind trigger below |
 | Driver/staff | Deferred — background variety only, no purchasable screens until the lite version works | Behind its existing trigger |
 | Track surface/layout | Deferred (corner width, runoff, surface grip) — global when it enters | Behind generator triggers |
 | Meta | Deferred (offline rate, automation, prestige perks) | Behind circuit/prestige triggers |
@@ -74,8 +74,10 @@ on purpose.
   “+5% grip” or “+5% turn rate” tile) — folded into the named Power/Corner
   parts. Grip/turn-rate/efficiency as separate *stats* may exist inside a
   part; as separate *shop tiles* they are cut.
-- Service boxes and service-speed tiles before queues are measured — count
-  first (rigs/crews), speed/boxes only on evidence.
+- Service boxes and service-speed tiles *before* queues are measured — count
+  first (rigs/crews), speed/boxes only on evidence. The pit branch now defines
+  them (`Design/PitstopDesign.md`), but the entry order and the Stage-3
+  trigger still gate them.
 - Per-kart upgrade pages and per-kart part trees in the first tests (decided
   in `CoreLoopDesign.md`; per-kart slots max 3 — Pace/Fuel/Tyres — are a
   later candidate, revisited only after Stages 1–3 baselines exist).
@@ -155,6 +157,8 @@ per-class parts + frozen income stack).
   parked until their measures are decided — because some income agency is
   wanted in an incremental game, but purchasable income must never be the
   automatic first buy. Pass pay itself remains a system rule, not a tile.
+- Decided (2026-12-22): base pay is per distance (track usage fee, `CoreLoopDesign.md`);
+  the Base-Pay income step is unblocked for pricing against that measure.
 - Decided: **per-class scope for kart parts; global only for rigs/crews**
   (and the 2 income steps) — follows the decided scope default; per-kart
   slots (max 3) are deferred behind Stages 1–3 baselines.
@@ -242,16 +246,14 @@ extra earnings to repay its cost, over the same field/window (5-min A/B).
 - No purchasable income multipliers as a spine, sponsor-board income tiles,
   or repeatable flat income stacks.
 - No service-speed/box tiles, efficiency/worn-grip sub-tiles, track surface
-  tiles, or meta/prestige tiles before their measured triggers fire.
+  tiles, or meta/prestige tiles before their measured triggers fire (the pit
+  branch's tiles are defined but stay behind that trigger).
 - No balancing lap times, prices, or pass rates on today's ellipse beyond
   pass-*rate* comparisons (identical vs mixed), which transfer; locations,
   bonus sizes, and part balance do not.
 
 ## Open questions
 
-- Final base pay: per lap, or per racing minute (laps as payout moments)?
-  Gates the Base-Pay income step's existence and price. (Inherited from
-  `CoreLoopDesign.md`; unchanged here.)
 - Does Power split later into separately named parts (Brakes / Gearbox /
   Engine) per class, or stay one collapsed tile? Decide by what's visible on
   hairpins once corner complexes exist — not before.
@@ -266,7 +268,10 @@ extra earnings to repay its cost, over the same field/window (5-min A/B).
 - Stage-3 rule details inherited unchanged: visit triggers, opportunistic
   top-up of the healthier system, empty-fuel behaviour, station
   layout/capacity, and rig/crew counts/speeds — all set in the pit test,
-  not here.
+  not here. The **pit branch shape** (per-service columns + multi-service
+  keystone, gated by both speed nodes) is decided in
+  `Design/PitstopDesign.md`; repair/cleaning are candidates there, not
+  designed.
 - Menu grouping for the two motivations (fix-it surfaced against visible
   bottlenecks vs plain power always available) — design with the UI pass;
   the catalogue only guarantees both groups exist.
@@ -275,6 +280,10 @@ extra earnings to repay its cost, over the same field/window (5-min A/B).
   layout from a repeating template; orientation via affordable pulse + lit
   path + zoom-to-next. Open sub-questions (fog reveal rule, template vs
   bespoke, late-game fork limit) are tracked there.
+- **Venue/facilities branch** is designed in `Design/VenueDesign.md`: capacity
+  hosting first (raises how many karts the circuit can hold); free feel cues
+  stay free; no race stats or rate changes. Attendance/gate receipts stays
+  deferred behind D1 corners, crowd visuals, and an attendance curve.
 
 ## How we'll know it works
 

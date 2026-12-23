@@ -1131,7 +1131,202 @@ description = "This will improve your Formula 1's braking and grip"
 icon = ExtResource("3_32kba")
 metadata/_custom_type_script = "uid://csf5u7gwwqn03"
 
+[sub_resource type="Resource" id="Resource_pfb2_1"]
+script = ExtResource("3_7p76q")
+attributeType = 6
+valuePerLevel = 1.0
+metadata/_custom_type_script = "uid://dklxjpljnalrd"
+
+[sub_resource type="Resource" id="Resource_pfb2_2"]
+script = ExtResource("2_32kba")
+saveID = &"PitFuelBay2"
+displayName = "Second Fuel Rig"
+effects = Array[ExtResource("3_7p76q")]([SubResource("Resource_pfb2_1")])
+baseCost = 60
+maxLevel = 1
+prerequisites = Array[ExtResource("2_32kba")]([SubResource("Resource_bpay2")])
+editorPosition = Vector2(600, 1250)
+description = "Adds a second fuel rig to the pit lane"
+icon = ExtResource("3_32kba")
+metadata/_custom_type_script = "uid://csf5u7gwwqn03"
+
+[sub_resource type="Resource" id="Resource_pfs_1"]
+script = ExtResource("3_7p76q")
+attributeType = 8
+operationType = 1
+valuePerLevel = -25.0
+metadata/_custom_type_script = "uid://dklxjpljnalrd"
+
+[sub_resource type="Resource" id="Resource_pfs_2"]
+script = ExtResource("2_32kba")
+saveID = &"PitFuelSpeed"
+displayName = "Fast Fuel Crew"
+effects = Array[ExtResource("3_7p76q")]([SubResource("Resource_pfs_1")])
+baseCost = 110
+maxLevel = 1
+prerequisites = Array[ExtResource("2_32kba")]([SubResource("Resource_pfb2_2")])
+editorPosition = Vector2(840, 1250)
+description = "Speeds up fuel service by 25%"
+icon = ExtResource("3_32kba")
+metadata/_custom_type_script = "uid://csf5u7gwwqn03"
+
+[sub_resource type="Resource" id="Resource_pfb3_1"]
+script = ExtResource("3_7p76q")
+attributeType = 6
+valuePerLevel = 1.0
+metadata/_custom_type_script = "uid://dklxjpljnalrd"
+
+[sub_resource type="Resource" id="Resource_pfb3_2"]
+script = ExtResource("2_32kba")
+saveID = &"PitFuelBay3"
+displayName = "Third Fuel Rig"
+effects = Array[ExtResource("3_7p76q")]([SubResource("Resource_pfb3_1")])
+baseCost = 200
+maxLevel = 1
+prerequisites = Array[ExtResource("2_32kba")]([SubResource("Resource_pfs_2")])
+editorPosition = Vector2(1080, 1250)
+description = "Adds a third fuel rig to the pit lane"
+icon = ExtResource("3_32kba")
+metadata/_custom_type_script = "uid://csf5u7gwwqn03"
+
+[sub_resource type="Resource" id="Resource_ptb2_1"]
+script = ExtResource("3_7p76q")
+attributeType = 7
+valuePerLevel = 1.0
+metadata/_custom_type_script = "uid://dklxjpljnalrd"
+
+[sub_resource type="Resource" id="Resource_ptb2_2"]
+script = ExtResource("2_32kba")
+saveID = &"PitTyreBay2"
+displayName = "Second Tyre Crew"
+effects = Array[ExtResource("3_7p76q")]([SubResource("Resource_ptb2_1")])
+baseCost = 60
+maxLevel = 1
+prerequisites = Array[ExtResource("2_32kba")]([SubResource("Resource_bpay2")])
+editorPosition = Vector2(600, 1400)
+description = "Adds a second tyre crew to the pit lane"
+icon = ExtResource("3_32kba")
+metadata/_custom_type_script = "uid://csf5u7gwwqn03"
+
+[sub_resource type="Resource" id="Resource_pts_1"]
+script = ExtResource("3_7p76q")
+attributeType = 9
+operationType = 1
+valuePerLevel = -25.0
+metadata/_custom_type_script = "uid://dklxjpljnalrd"
+
+[sub_resource type="Resource" id="Resource_pts_2"]
+script = ExtResource("2_32kba")
+saveID = &"PitTyreSpeed"
+displayName = "Quick Tyre Change"
+effects = Array[ExtResource("3_7p76q")]([SubResource("Resource_pts_1")])
+baseCost = 110
+maxLevel = 1
+prerequisites = Array[ExtResource("2_32kba")]([SubResource("Resource_ptb2_2")])
+editorPosition = Vector2(840, 1400)
+description = "Speeds up tyre service by 25%"
+icon = ExtResource("3_32kba")
+metadata/_custom_type_script = "uid://csf5u7gwwqn03"
+
+[sub_resource type="Resource" id="Resource_ptb3_1"]
+script = ExtResource("3_7p76q")
+attributeType = 7
+valuePerLevel = 1.0
+metadata/_custom_type_script = "uid://dklxjpljnalrd"
+
+[sub_resource type="Resource" id="Resource_ptb3_2"]
+script = ExtResource("2_32kba")
+saveID = &"PitTyreBay3"
+displayName = "Third Tyre Crew"
+effects = Array[ExtResource("3_7p76q")]([SubResource("Resource_ptb3_1")])
+baseCost = 200
+maxLevel = 1
+prerequisites = Array[ExtResource("2_32kba")]([SubResource("Resource_pts_2")])
+editorPosition = Vector2(1080, 1400)
+description = "Adds a third tyre crew to the pit lane"
+icon = ExtResource("3_32kba")
+metadata/_custom_type_script = "uid://csf5u7gwwqn03"
+
+[sub_resource type="Resource" id="Resource_pmb_1"]
+script = ExtResource("3_7p76q")
+attributeType = 10
+valuePerLevel = 1.0
+metadata/_custom_type_script = "uid://dklxjpljnalrd"
+
+[sub_resource type="Resource" id="Resource_pmb_2"]
+script = ExtResource("2_32kba")
+saveID = &"PitMultiBay"
+displayName = "Multi-Service Bay"
+effects = Array[ExtResource("3_7p76q")]([SubResource("Resource_pmb_1")])
+baseCost = 350
+maxLevel = 1
+prerequisites = Array[ExtResource("2_32kba")]([SubResource("Resource_pfs_2"), SubResource("Resource_pts_2")])
+editorPosition = Vector2(840, 1550)
+description = "Adds a bay that services fuel and tyres at once"
+icon = ExtResource("3_32kba")
+metadata/_custom_type_script = "uid://csf5u7gwwqn03"
+
+[sub_resource type="Resource" id="Resource_vc12_1"]
+script = ExtResource("3_7p76q")
+attributeType = 11
+operationType = 0
+valuePerLevel = 4.0
+metadata/_custom_type_script = "uid://dklxjpljnalrd"
+
+[sub_resource type="Resource" id="Resource_vc12_2"]
+script = ExtResource("2_32kba")
+saveID = &"VenueCapacity12"
+displayName = "12-Kart Hosting"
+effects = Array[ExtResource("3_7p76q")]([SubResource("Resource_vc12_1")])
+baseCost = 120
+maxLevel = 1
+prerequisites = Array[ExtResource("2_32kba")]([SubResource("Resource_bpay2")])
+editorPosition = Vector2(840, 80)
+description = "Raises the circuit's field capacity to 12 karts"
+icon = ExtResource("3_75htk")
+metadata/_custom_type_script = "uid://csf5u7gwwqn03"
+
+[sub_resource type="Resource" id="Resource_vc16_1"]
+script = ExtResource("3_7p76q")
+attributeType = 11
+operationType = 0
+valuePerLevel = 4.0
+metadata/_custom_type_script = "uid://dklxjpljnalrd"
+
+[sub_resource type="Resource" id="Resource_vc16_2"]
+script = ExtResource("2_32kba")
+saveID = &"VenueCapacity16"
+displayName = "16-Kart Hosting"
+effects = Array[ExtResource("3_7p76q")]([SubResource("Resource_vc16_1")])
+baseCost = 300
+maxLevel = 1
+prerequisites = Array[ExtResource("2_32kba")]([SubResource("Resource_vc12_2")])
+editorPosition = Vector2(840, 130)
+description = "Raises the circuit's field capacity to 16 karts"
+icon = ExtResource("3_75htk")
+metadata/_custom_type_script = "uid://csf5u7gwwqn03"
+
+[sub_resource type="Resource" id="Resource_vc20_1"]
+script = ExtResource("3_7p76q")
+attributeType = 11
+operationType = 0
+valuePerLevel = 4.0
+metadata/_custom_type_script = "uid://dklxjpljnalrd"
+
+[sub_resource type="Resource" id="Resource_vc20_2"]
+script = ExtResource("2_32kba")
+saveID = &"VenueCapacity20"
+displayName = "20-Kart Hosting"
+effects = Array[ExtResource("3_7p76q")]([SubResource("Resource_vc20_1")])
+baseCost = 750
+maxLevel = 1
+prerequisites = Array[ExtResource("2_32kba")]([SubResource("Resource_vc16_2")])
+editorPosition = Vector2(840, 180)
+description = "Raises the circuit's field capacity to 20 karts"
+icon = ExtResource("3_75htk")
+metadata/_custom_type_script = "uid://csf5u7gwwqn03"
+
 [resource]
 script = ExtResource("1_ei8lx")
-upgrades = Array[ExtResource("2_32kba")]([SubResource("Resource_buyj2"), SubResource("Resource_buyr2"), SubResource("Resource_buys2"), SubResource("Resource_buysu2"), SubResource("Resource_buymx2"), SubResource("Resource_buys2k2"), SubResource("Resource_buyg4_2"), SubResource("Resource_buyg3_2"), SubResource("Resource_buyf4_2"), SubResource("Resource_buyf2_2"), SubResource("Resource_buym2"), SubResource("Resource_buyf1_2"), SubResource("Resource_rpw3"), SubResource("Resource_rcn3"), SubResource("Resource_spw3"), SubResource("Resource_mxpw3"), SubResource("Resource_mxcn3"), SubResource("Resource_scn3"), SubResource("Resource_suw3"), SubResource("Resource_scn3b"), SubResource("Resource_g4pw3"), SubResource("Resource_g4cn3"), SubResource("Resource_g3pw3"), SubResource("Resource_g3cn3"), SubResource("Resource_f4pw3"), SubResource("Resource_f4cn3"), SubResource("Resource_mpw3"), SubResource("Resource_mcn3"), SubResource("Resource_s2kpw3"), SubResource("Resource_s2kcn3"), SubResource("Resource_f2pw3"), SubResource("Resource_f2cn3"), SubResource("Resource_f1pw3"), SubResource("Resource_f1cn3"), SubResource("Resource_jpw3"), SubResource("Resource_jcn3"), SubResource("Resource_bpay2")])
+upgrades = Array[ExtResource("2_32kba")]([SubResource("Resource_buyj2"), SubResource("Resource_buyr2"), SubResource("Resource_buys2"), SubResource("Resource_buysu2"), SubResource("Resource_buymx2"), SubResource("Resource_buys2k2"), SubResource("Resource_buyg4_2"), SubResource("Resource_buyg3_2"), SubResource("Resource_buyf4_2"), SubResource("Resource_buyf2_2"), SubResource("Resource_buym2"), SubResource("Resource_buyf1_2"), SubResource("Resource_rpw3"), SubResource("Resource_rcn3"), SubResource("Resource_spw3"), SubResource("Resource_mxpw3"), SubResource("Resource_mxcn3"), SubResource("Resource_scn3"), SubResource("Resource_suw3"), SubResource("Resource_scn3b"), SubResource("Resource_g4pw3"), SubResource("Resource_g4cn3"), SubResource("Resource_g3pw3"), SubResource("Resource_g3cn3"), SubResource("Resource_f4pw3"), SubResource("Resource_f4cn3"), SubResource("Resource_mpw3"), SubResource("Resource_mcn3"), SubResource("Resource_s2kpw3"), SubResource("Resource_s2kcn3"), SubResource("Resource_f2pw3"), SubResource("Resource_f2cn3"), SubResource("Resource_f1pw3"), SubResource("Resource_f1cn3"), SubResource("Resource_jpw3"), SubResource("Resource_jcn3"), SubResource("Resource_bpay2"), SubResource("Resource_pfb2_2"), SubResource("Resource_pfs_2"), SubResource("Resource_pfb3_2"), SubResource("Resource_ptb2_2"), SubResource("Resource_pts_2"), SubResource("Resource_ptb3_2"), SubResource("Resource_pmb_2"), SubResource("Resource_vc12_2"), SubResource("Resource_vc16_2"), SubResource("Resource_vc20_2")])
 metadata/_custom_type_script = "uid://d1y0lsc7p8q0c"
