@@ -247,7 +247,7 @@ func OnMoneyChanged(newMoney: int) -> void:
 	current_money = newMoney
 	if moneyLabel != null:
 		moneyLabel.set_text("Earnings: %d" % newMoney)
-	if not buttonMap.is_empty():
+	if visible and not buttonMap.is_empty():
 		RefreshAll()
 
 func OnVisibilityChanged() -> void:

@@ -23,8 +23,13 @@ func refresh_step_cache(kart: Kart) -> void:
 
 
 func refresh_condition(kart: Kart) -> void:
-	kart.step_fuel_factor = _fuel_speed_factor(kart)
-	kart.step_tyre_factor = _tyre_speed_factor(kart)
+	var config: ConfigData = sim.config_data
+	if config == null or kart.fuel <= 0.0:
+		kart.step_fuel_factor = _fuel_speed_factor(kart)
+		kart.step_tyre_factor = _tyre_speed_factor(kart)
+		return
+	kart.step_fuel_factor = 1.0 + config.light_fuel_speed_bonus * (1.0 - kart.fuel / 100.0)
+	kart.step_tyre_factor = 1.0 - config.worn_tyre_speed_penalty * (1.0 - kart.tyre_condition / 100.0)
 
 
 func _step_guide(delta_time: float) -> void:
@@ -86,22 +91,22 @@ func _step_guide(delta_time: float) -> void:
 		_update_slipstream(kart, delta_time)
 		_update_form(kart, delta_time)
 
-		var is_pit_state: bool = kart.state == GameEnums.GuideState.PIT_ENTRY or kart.state == GameEnums.GuideState.PIT_STOP
-		if not is_pit_state:
+		var state: int = kart.state
+		if state != GameEnums.GuideState.PIT_ENTRY and state != GameEnums.GuideState.PIT_STOP:
 			kart.guide_speed = _guide_speed_holding_lead(kart)
 
-		if kart.state == GameEnums.GuideState.PIT_ENTRY:
+		if state == GameEnums.GuideState.PIT_ENTRY:
 			kart.target_v = sim._pit_entry_lateral_at(kart, kart.distance_along_track)
 			kart.guide_speed = move_toward(kart.guide_speed, sim._pit.pit_approach_speed(kart, sim.lane_d(kart.distance_along_track), sim._pit.pit_stop_lane(kart)), _eff_braking(kart) * delta_time)
 			if sim._pit.is_parked_at_stop(kart):
 				kart.guide_speed = 0.0
 				kart.state = GameEnums.GuideState.PIT_STOP
 				sim._try_start_next_pit_service(kart)
-		elif kart.state == GameEnums.GuideState.PIT_STOP:
+		elif state == GameEnums.GuideState.PIT_STOP:
 			kart.target_v = sim._pit_entry_lateral_at(kart, kart.distance_along_track)
 			kart.guide_speed = move_toward(kart.guide_speed, sim._pit.pit_approach_speed(kart, sim.lane_d(kart.distance_along_track), sim._pit.pit_stop_lane(kart)), _eff_braking(kart) * delta_time)
 			sim._update_pit_stop(kart, delta_time)
-		elif kart.state == GameEnums.GuideState.PIT_EXIT:
+		elif state == GameEnums.GuideState.PIT_EXIT:
 			kart.target_v = sim._pit_exit_lateral_at(kart, kart.distance_along_track)
 			if sim.lane_d(kart.distance_along_track) >= sim.pit_lane_length():
 				var body_d: float = kart.distance_along_track + sim._nearest_lap_delta(kart.distance_along_track, kart.body_distance_along_track)
@@ -109,12 +114,12 @@ func _step_guide(delta_time: float) -> void:
 				if absf(kart.lateral_offset - kart.target_v) < RaceSimulator.PIT_MERGE_TOLERANCE and body_ramp_gap < RaceSimulator.PIT_MERGE_TOLERANCE:
 					kart.state = GameEnums.GuideState.CRUISE
 					GameEvents.VehicleMergedFromPit.emit(kart)
-		elif kart.state == GameEnums.GuideState.CRUISE or kart.state == GameEnums.GuideState.REJOIN_LINE:
+		elif state == GameEnums.GuideState.CRUISE or state == GameEnums.GuideState.REJOIN_LINE:
 			kart.target_v = sim._geometry.cruise_line_v(kart, kart.distance_along_track)
 			if sim._defense_offsets.has(kart):
 				var lateral_slice: TrackSlice = sim._geometry._lateral_target_slice(kart)
 				kart.target_v = clampf(kart.target_v + float(sim._defense_offsets[kart]), lateral_slice.usable_min_v, lateral_slice.usable_max_v)
-		elif kart.state == GameEnums.GuideState.FOLLOW:
+		elif state == GameEnums.GuideState.FOLLOW:
 			if sim._defense_offsets.has(kart):
 				var lookahead_slice: TrackSlice = sim._geometry._lookahead_slice(kart)
 				kart.target_v = clampf(kart.target_v + float(sim._defense_offsets[kart]), lookahead_slice.usable_min_v, lookahead_slice.usable_max_v)
@@ -127,10 +132,12 @@ func _step_guide(delta_time: float) -> void:
 				kart.target_v = out_sign * (outside_width + 18.0)
 
 		var step: float = kart.guide_speed * delta_time
-		kart.distance_along_track += step
+		var distance: float = kart.distance_along_track + step
+		kart.distance_along_track = distance
 		var lap_travel: float = float(sim._lap_travel.get(kart, 0.0)) + maxf(step, 0.0)
-		if kart.distance_along_track >= sim.lap_length:
-			kart.distance_along_track = fposmod(kart.distance_along_track, sim.lap_length)
+		if distance >= sim.lap_length:
+			distance = fposmod(distance, sim.lap_length)
+			kart.distance_along_track = distance
 			if lap_travel >= sim.lap_length - 0.001:
 				kart.laps_completed += 1
 				kart.finish_lap_speeds()
@@ -143,13 +150,16 @@ func _step_guide(delta_time: float) -> void:
 			var urgency: float = clampf((RaceSimulator.PASS_SETUP_LATERAL_FAR_GAP - sim._overtaking._body_gap_ahead(kart, kart.pass_target)) / (RaceSimulator.PASS_SETUP_LATERAL_FAR_GAP - RaceSimulator.COMMIT_DISTANCE), 0.0, 1.0)
 			lateral_speed = lerpf(RaceSimulator.PASS_SETUP_LATERAL_SPEED, RaceSimulator.LATERAL_SPEED, urgency)
 		kart.lateral_offset = move_toward(kart.lateral_offset, kart.target_v, lateral_speed * delta_time)
-		kart.current_slice_index = sim._geometry._slice_index_at_distance(kart.distance_along_track)
+		kart.current_slice_index = int(fposmod(distance, sim.lap_length) / sim.slice_spacing) % sim.slices.size()
 
 
 func _guide_speed_holding_lead(kart: Kart) -> float:
-	var slice: TrackSlice = sim.get_slice_at_distance(kart.body_distance_along_track)
+	var body_distance: float = kart.body_distance_along_track
+	var lap_length: float = sim.lap_length
+	var half_lap: float = lap_length * 0.5
+	var slice: TrackSlice = sim.get_slice_at_distance(body_distance)
 	var stretch: float = slice.lane_stretch(kart.body_lateral_offset) if slice != null else 1.0
-	var lead: float = sim._nearest_lap_delta(kart.body_distance_along_track, kart.distance_along_track)
+	var lead: float = fposmod(kart.distance_along_track - body_distance + half_lap, lap_length) - half_lap
 	var catch_up: float = clampf((RaceSimulator.GUIDE_LEAD_DISTANCE - lead) * RaceSimulator.GUIDE_LEAD_GAIN, -RaceSimulator.GUIDE_CATCH_UP_SPEED, RaceSimulator.GUIDE_CATCH_UP_SPEED)
 	return maxf(kart.velocity.length() / stretch + catch_up, 0.0)
 
@@ -343,14 +353,20 @@ func _corner_speed_limit(kart: Kart, slice: TrackSlice) -> float:
 
 
 func _braking_speed_limit(kart: Kart, lookahead_slice: TrackSlice) -> float:
-	var limit: float = _corner_speed_limit(kart, lookahead_slice)
-	if is_equal_approx(kart.braking_point, 1.0):
+	var driver_factor: float = kart.corner_speed_factor
+	var grip_scale: float = kart.step_grip_scale
+	var confidence: float = kart.corner_confidence
+	var form: float = kart.form_factor
+	var boost: float = kart.boost_multiplier
+	var limit: float = lookahead_slice.target_speed * grip_scale * driver_factor * confidence * form * boost
+	var braking_point: float = kart.braking_point
+	if is_equal_approx(braking_point, 1.0):
 		return limit
-	var braking_slice: TrackSlice = sim._geometry._lookahead_slice(kart, kart.braking_point)
+	var braking_slice: TrackSlice = sim._geometry._lookahead_slice(kart, braking_point)
 	if braking_slice == null:
 		return limit
-	var braking_limit: float = _corner_speed_limit(kart, braking_slice)
-	return maxf(limit, braking_limit) if kart.braking_point < 1.0 else minf(limit, braking_limit)
+	var braking_limit: float = braking_slice.target_speed * grip_scale * driver_factor * confidence * form * boost
+	return maxf(limit, braking_limit) if braking_point < 1.0 else minf(limit, braking_limit)
 
 
 func _record_stint_speeds(kart: Kart, _slice: TrackSlice) -> void:

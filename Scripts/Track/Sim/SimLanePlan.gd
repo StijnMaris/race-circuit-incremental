@@ -59,16 +59,20 @@ func update_all(ordered: Array[Kart]) -> void:
 			continue
 		if (_tick + index) % PLAN_EVERY_TICKS != 0 and plans.has(kart):
 			continue
-		var plan: Dictionary = plan_for(kart, ordered, index)
-		if (plan["obstacles"] as Array).is_empty():
+		var horizon: float = horizon_seconds(kart)
+		var obstacles: Array[Dictionary] = _collect_obstacles(kart, ordered, index, horizon)
+		if obstacles.is_empty():
 			plans.erase(kart)
 		else:
-			plans[kart] = plan
+			plans[kart] = _plan_around(kart, obstacles, horizon)
 
 
 func plan_for(kart: Kart, ordered: Array[Kart], index: int) -> Dictionary:
 	var horizon: float = horizon_seconds(kart)
-	var obstacles: Array[Dictionary] = _collect_obstacles(kart, ordered, index, horizon)
+	return _plan_around(kart, _collect_obstacles(kart, ordered, index, horizon), horizon)
+
+
+func _plan_around(kart: Kart, obstacles: Array[Dictionary], horizon: float) -> Dictionary:
 	var plan: Dictionary = {
 		"obstacles": obstacles,
 		"groups": [],
@@ -111,10 +115,11 @@ func plan_for(kart: Kart, ordered: Array[Kart], index: int) -> Dictionary:
 
 
 func horizon_seconds(kart: Kart) -> float:
-	var braking: float = maxf(sim._guide._eff_braking(kart), 1.0)
-	var brake_time: float = kart.guide_speed / (2.0 * braking)
-	var lane_width: float = 2.0 * (sim._kart_half_extents(kart).y * 2.0 + RaceSimulator.PASS_CLEARANCE_MARGIN)
-	var steer_time: float = lane_width / _lateral_rate(kart.guide_speed)
+	var speed: float = kart.guide_speed
+	var braking: float = maxf(kart.braking * kart.braking_multiplier, 1.0)
+	var brake_time: float = speed / (2.0 * braking)
+	var lane_width: float = 2.0 * (kart.half_extents.y * 2.0 + RaceSimulator.PASS_CLEARANCE_MARGIN)
+	var steer_time: float = lane_width / maxf(BODY_LATERAL_RATE_PER_SPEED * speed, BODY_LATERAL_RATE_MIN)
 	return clampf(maxf(brake_time, steer_time) + REACTION_SECONDS, MIN_HORIZON_SECONDS, MAX_HORIZON_SECONDS)
 
 

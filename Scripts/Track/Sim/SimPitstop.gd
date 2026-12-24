@@ -116,8 +116,9 @@ func _deplete_wear(kart: Kart, slice: TrackSlice, delta_time: float) -> void:
 	if kart == null or sim.lap_length <= 0.0:
 		return
 	var travelled: float = maxf(kart.guide_speed, 0.0) * delta_time
-	var tank_laps: float = _fuel_tank_laps_for(kart)
-	var tyre_laps: float = _tyre_life_laps_for(kart)
+	var is_sport: bool = sim._is_sport_class(kart)
+	var tank_laps: float = _fuel_tank_laps(is_sport)
+	var tyre_laps: float = _tyre_life_laps(is_sport)
 	var fuel_span: float = maxf(tank_laps * sim.lap_length, 0.001)
 	kart.fuel = clampf(kart.fuel - (100.0 / fuel_span) * travelled, 0.0, 100.0)
 	var curvature: float = absf(slice.curvature) if slice != null else 0.0
@@ -147,7 +148,10 @@ func _in_pit_entry_window(kart: Kart) -> bool:
 func _needs_pit_service(kart: Kart) -> bool:
 	if kart == null:
 		return false
-	return kart.fuel <= _cfg_fuel_trigger_threshold() or kart.tyre_condition <= (100.0 - _cfg_tyre_wear_trigger())
+	var config: ConfigData = sim.config_data
+	if config == null:
+		return kart.fuel <= RaceSimulator.DEFAULT_FUEL_TRIGGER_THRESHOLD or kart.tyre_condition <= (100.0 - RaceSimulator.DEFAULT_TYRE_WEAR_TRIGGER)
+	return kart.fuel <= config.fuel_trigger_threshold or kart.tyre_condition <= (100.0 - config.tyre_wear_trigger)
 
 
 func _will_pit_soon(kart: Kart, lookahead: float) -> bool:
@@ -645,16 +649,16 @@ func _is_waiting_for_station(kart: Kart) -> bool:
 	return kart.state == GameEnums.GuideState.PIT_ENTRY or kart.state == GameEnums.GuideState.PIT_STOP
 
 
-func _fuel_tank_laps_for(kart: Kart) -> float:
+func _fuel_tank_laps(is_sport: bool) -> float:
 	if sim.config_data != null:
-		return sim.config_data.fuel_tank_laps_sport if sim._is_sport_class(kart) else sim.config_data.fuel_tank_laps_rental
-	return RaceSimulator.DEFAULT_FUEL_TANK_LAPS_SPORT if sim._is_sport_class(kart) else RaceSimulator.DEFAULT_FUEL_TANK_LAPS_RENTAL
+		return sim.config_data.fuel_tank_laps_sport if is_sport else sim.config_data.fuel_tank_laps_rental
+	return RaceSimulator.DEFAULT_FUEL_TANK_LAPS_SPORT if is_sport else RaceSimulator.DEFAULT_FUEL_TANK_LAPS_RENTAL
 
 
-func _tyre_life_laps_for(kart: Kart) -> float:
+func _tyre_life_laps(is_sport: bool) -> float:
 	if sim.config_data != null:
-		return sim.config_data.tyre_life_laps_sport if sim._is_sport_class(kart) else sim.config_data.tyre_life_laps_rental
-	return RaceSimulator.DEFAULT_TYRE_LIFE_LAPS_SPORT if sim._is_sport_class(kart) else RaceSimulator.DEFAULT_TYRE_LIFE_LAPS_RENTAL
+		return sim.config_data.tyre_life_laps_sport if is_sport else sim.config_data.tyre_life_laps_rental
+	return RaceSimulator.DEFAULT_TYRE_LIFE_LAPS_SPORT if is_sport else RaceSimulator.DEFAULT_TYRE_LIFE_LAPS_RENTAL
 
 
 func _cfg_fuel_trigger_threshold() -> float:

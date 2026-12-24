@@ -9,13 +9,16 @@ func _init(owner: RaceSimulator) -> void:
 
 
 func _step_body(delta_time: float) -> void:
+	var geometry: SimGeometry = sim._geometry
+	var guide: SimGuide = sim._guide
+	var has_mistakes: bool = not sim._mistake_types.is_empty()
 	if sim.slices.is_empty() or sim.lap_length <= 0.0:
 		return
 	for kart in sim.karts:
 		if kart == null:
 			continue
 		var guide_pos: Vector2 = sim.get_guide_world_pos(kart)
-		var mistake_type_body: int = sim._mistakes._active_mistake_type(kart)
+		var mistake_type_body: int = sim._mistakes._active_mistake_type(kart) if has_mistakes else GameEnums.MistakeType.NONE
 
 		if mistake_type_body == int(GameEnums.MistakeType.SPINOUT):
 			var spin_slice: TrackSlice = sim._geometry._nearest_local_slice(kart)
@@ -25,16 +28,17 @@ func _step_body(delta_time: float) -> void:
 		else:
 			var turn_factor: float = 1.0
 			var mistake_grip_factor: float = 1.0
-			match mistake_type_body:
-				GameEnums.MistakeType.LOCKED_BRAKES:
-					turn_factor = 0.4
-					mistake_grip_factor *= 0.4
-				GameEnums.MistakeType.OVERSTEER_DRIFT:
-					mistake_grip_factor *= 0.55
-				GameEnums.MistakeType.RUNNING_WIDE:
-					mistake_grip_factor *= 0.6
-				_:
-					pass
+			if mistake_type_body != GameEnums.MistakeType.NONE:
+				match mistake_type_body:
+					GameEnums.MistakeType.LOCKED_BRAKES:
+						turn_factor = 0.4
+						mistake_grip_factor *= 0.4
+					GameEnums.MistakeType.OVERSTEER_DRIFT:
+						mistake_grip_factor *= 0.55
+					GameEnums.MistakeType.RUNNING_WIDE:
+						mistake_grip_factor *= 0.6
+					_:
+						pass
 
 			var steer_target: Vector2 = _body_steer_target(kart, guide_pos)
 			kart.steer_target_pos = steer_target
@@ -45,22 +49,22 @@ func _step_body(delta_time: float) -> void:
 					continue
 				var away: Vector2 = Vector2.from_angle(kart.heading + PI / 2.0) if neighbor_dist <= 0.01 else (kart_position - other.position) / neighbor_dist
 				steer_target += away * (RaceSimulator.AVOIDANCE_DISTANCE - neighbor_dist) * RaceSimulator.AVOIDANCE_STRENGTH
-			if steer_target.distance_squared_to(kart.position) > 1.0:
-				var desired_angle: float = (steer_target - kart.position).angle()
+			if steer_target.distance_squared_to(kart_position) > 1.0:
+				var desired_angle: float = (steer_target - kart_position).angle()
 				var diff: float = wrapf(desired_angle - kart.heading, -PI, PI)
-				var max_turn: float = sim._guide._eff_turn_rate(kart) * turn_factor * delta_time
+				var max_turn: float = kart.turn_rate * kart.turn_rate_multiplier * turn_factor * delta_time
 				kart.heading += clampf(diff, -max_turn, max_turn)
 
-			var desired_speed: float = sim._guide._desired_speed(kart)
+			var desired_speed: float = guide._desired_speed(kart)
 
 			var forward_direction: Vector2 = Vector2.from_angle(kart.heading)
 			var velocity: Vector2 = kart.velocity
 			var along_speed: float = velocity.dot(forward_direction)
 			var forward_speed: float = along_speed
-			var rate: float = sim._guide._eff_accel(kart) if desired_speed > forward_speed else sim._guide._eff_braking(kart)
+			var rate: float = guide._eff_accel(kart) if desired_speed > forward_speed else guide._eff_braking(kart)
 			forward_speed = move_toward(forward_speed, desired_speed, rate * delta_time)
 			var lateral_velocity: Vector2 = velocity - forward_direction * along_speed
-			var grip_factor: float = clampf(sim._guide._eff_grip(kart) * delta_time, 0.0, 1.0)
+			var grip_factor: float = clampf(kart.grip * kart.grip_multiplier * delta_time, 0.0, 1.0)
 			if kart.bump_grip_timer > 0.0:
 				grip_factor *= RaceSimulator.BUMP_GRIP_FACTOR
 			if kart.surface == GameEnums.SurfaceType.RUNOFF:
@@ -74,9 +78,9 @@ func _step_body(delta_time: float) -> void:
 		kart.rotation = kart.heading
 		kart.slip_angle = wrapf(kart.velocity.angle() - kart.heading, -PI, PI) if kart.velocity.length() > 1.0 else 0.0
 
-		var local_slice: TrackSlice = sim._geometry._nearest_local_slice(kart)
+		var local_slice: TrackSlice = geometry._nearest_local_slice(kart)
 		if local_slice != null:
-			var track_position: Vector2 = sim._geometry.track_position_near(kart.position, local_slice)
+			var track_position: Vector2 = geometry.track_position_near(kart.position, local_slice)
 			kart.body_distance_along_track = track_position.x
 			kart.body_lateral_offset = track_position.y
 			var previous_surface: GameEnums.SurfaceType = kart.surface
