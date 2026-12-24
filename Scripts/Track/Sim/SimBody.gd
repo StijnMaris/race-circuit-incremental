@@ -142,6 +142,40 @@ func _resolve_bumps() -> void:
 							sim._trigger_mistake(other_kart, int(GameEnums.MistakeType.SPINOUT), other_zone, true, chain_incident_id)
 
 
+func _leave_side_room(kart: Kart, lateral: float, pursuit_distance: float) -> float:
+	var lowest: float = -INF
+	var highest: float = INF
+	var geometry: SimGeometry = sim._geometry
+	var own_half_length: float = geometry._kart_half_extents(kart).x
+	for other in sim.get_nearby_karts(kart, RaceSimulator.CACHED_NEARBY_WINDOW):
+		var half_lengths: float = own_half_length + geometry._kart_half_extents(other).x
+		var centre_delta: float = sim._nearest_lap_delta(kart.body_distance_along_track, other.body_distance_along_track)
+		if absf(centre_delta) > (half_lengths + RaceSimulator.SIDE_ROOM_REACH) * 2.0:
+			continue
+		if not sim._is_racing_state(other.state):
+			continue
+		var gap_ahead: float = sim._overtaking._body_gap_ahead(kart, other)
+		var gap: float = maxf(gap_ahead, -gap_ahead - half_lengths * 2.0)
+		if gap > RaceSimulator.SIDE_ROOM_REACH:
+			continue
+		var side_distance: float = other.body_lateral_offset - kart.body_lateral_offset
+		var clearance: float = sim._overtaking._pass_clearance(kart, other)
+		if gap > 0.0 and absf(side_distance) < clearance * 0.5:
+			continue
+		if side_distance > 0.0:
+			highest = minf(highest, other.body_lateral_offset - clearance - RaceSimulator.SIDE_ROOM_MARGIN)
+		else:
+			lowest = maxf(lowest, other.body_lateral_offset + clearance + RaceSimulator.SIDE_ROOM_MARGIN)
+	if is_inf(lowest) and is_inf(highest):
+		return lateral
+	var target: float = (lowest + highest) * 0.5 if lowest > highest else clampf(lateral, lowest, highest)
+	if is_equal_approx(target, lateral):
+		return lateral
+	var slice: TrackSlice = sim.get_slice_at_distance(pursuit_distance)
+	var bounds: Vector2 = sim._overtaking._pass_lane_bounds(slice, kart)
+	return clampf(target, minf(bounds.x, lateral), maxf(bounds.y, lateral))
+
+
 func _body_steer_target(kart: Kart, guide_pos: Vector2) -> Vector2:
 	if sim.slices.is_empty() or sim.lap_length <= 0.0 or sim.slice_spacing <= 0.0:
 		return guide_pos
@@ -168,6 +202,8 @@ func _body_steer_target(kart: Kart, guide_pos: Vector2) -> Vector2:
 		if sim._defense_offsets.has(kart):
 			var pursuit_slice: TrackSlice = sim.get_slice_at_distance(pursuit_distance)
 			lateral = clampf(lateral + float(sim._defense_offsets[kart]), pursuit_slice.usable_min_v, pursuit_slice.usable_max_v)
+	if sim._is_racing_state(kart.state):
+		lateral = _leave_side_room(kart, lateral, pursuit_distance)
 	var pursuit_pos: Vector2 = sim._world_pos_at(pursuit_distance, lateral)
 	var bearing_error: float = absf(wrapf((pursuit_pos - kart.position).angle() - kart.heading, -PI, PI))
 	if bearing_error > RaceSimulator.PURSUIT_MAX_BEARING_ERROR:

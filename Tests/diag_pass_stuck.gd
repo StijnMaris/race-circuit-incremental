@@ -398,9 +398,13 @@ func _setup_abort_reason(kart: Kart, snap: Dictionary, snaps: Dictionary) -> Str
 	var gap: float = centre_delta - _simulator._kart_half_extents(kart).x - _simulator._kart_half_extents(target).x
 	var reason: String = "other"
 	var detail: String = ""
-	if gap > RaceSimulator.SETUP_ABORT_DISTANCE:
+	var abort_distance: float = _simulator._overtaking._setup_abort_distance(kart, target)
+	if gap > abort_distance:
 		reason = "gap_abort"
-		detail = " body_gap=%.1f abort_at=%.1f" % [gap, RaceSimulator.SETUP_ABORT_DISTANCE]
+		detail = " body_gap=%.1f abort_at=%.1f" % [gap, abort_distance]
+	elif _simulator._overtaking._should_tuck_for_corner(kart, target, gap):
+		reason = "corner_tuck"
+		detail = " body_gap=%.1f" % gap
 	elif _simulator.get_slice_at_distance(float(tsnap["body_d"])) == null:
 		reason = "no_slice"
 	else:

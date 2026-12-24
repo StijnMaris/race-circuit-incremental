@@ -332,14 +332,16 @@ func _blocker_reason(kart: Kart, leader: Kart) -> String:
 	var body_gap: float = _simulator._body_gap_ahead(kart, leader)
 	match int(kart.state):
 		GameEnums.GuideState.FOLLOW:
-			var guide_gap: float = fposmod(leader.distance_along_track - kart.distance_along_track, _simulator.lap_length)
+			var gap_too_big: bool = body_gap >= _simulator._overtaking._pull_out_distance(kart, leader)
 			var overlaps: bool = absf(kart.lateral_offset - leader.lateral_offset) < _simulator._pair_width(kart, leader) * RaceSimulator.LATERAL_OVERLAP_FACTOR
-			if guide_gap >= RaceSimulator.SETUP_DISTANCE and not overlaps:
+			if gap_too_big and not overlaps:
 				return "follow_gap_big_and_not_aligned"
-			if guide_gap >= RaceSimulator.SETUP_DISTANCE:
-				return "follow_guide_gap_over_55"
+			if gap_too_big:
+				return "follow_gap_over_pull_out"
 			if not overlaps:
 				return "follow_not_laterally_aligned"
+			if not _simulator._overtaking._reaches_leader_before_corner(kart, leader, 1.0):
+				return "follow_waiting_for_corner"
 			return "follow_ready_next_tick"
 		GameEnums.GuideState.PASS_SETUP:
 			if guide_sep < required:

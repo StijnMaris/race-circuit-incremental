@@ -7,6 +7,7 @@ const PREDICTED_LANE_CLOSE_WEIGHT: float = 0.8
 var sim: RaceSimulator
 var prediction_enabled: bool = true
 var _pass_sides: Dictionary = {}
+var _corner_distances := PackedFloat32Array()
 
 
 func _init(owner: RaceSimulator) -> void:
@@ -95,15 +96,9 @@ func _update_overtaking() -> void:
 				if gap > RaceSimulator.FOLLOW_ABORT_DISTANCE:
 					_reset_pass_to_line(kart)
 				else:
-					var follow_slice: TrackSlice = sim._lookahead_slice(kart)
-					if follow_slice != null:
-						kart.target_v = clampf(tracked_leader.lateral_offset, follow_slice.usable_min_v, follow_slice.usable_max_v)
-					else:
-						kart.target_v = tracked_leader.lateral_offset
+					kart.target_v = _tow_lane_v(kart, tracked_leader)
 					var overlaps: bool = absf(kart.lateral_offset - tracked_leader.lateral_offset) < sim._pair_width(kart, tracked_leader) * RaceSimulator.LATERAL_OVERLAP_FACTOR
-					var closing_speed: float = _predicted_closing_speed(kart, tracked_leader)
-					var setup_distance: float = clampf(closing_speed * RaceSimulator.SETUP_TTC_SECONDS, RaceSimulator.SETUP_DISTANCE, RaceSimulator.MAX_SETUP_DISTANCE)
-					if gap < setup_distance and overlaps and not _pit_blocks_pass(kart):
+					if _body_gap_ahead(kart, tracked_leader) < _pull_out_distance(kart, tracked_leader) and overlaps and not _pit_blocks_pass(kart) and _reaches_leader_before_corner(kart, tracked_leader, 1.0):
 						kart.chosen_pass_side = _choose_pass_side(kart, tracked_leader)
 						kart.state = GameEnums.GuideState.PASS_SETUP
 
@@ -114,7 +109,7 @@ func _update_overtaking() -> void:
 				var body_gap: float = _body_gap_ahead(kart, tracked_leader)
 				if _body_gap_ahead(tracked_leader, kart) >= 0.0:
 					_reset_pass_to_line(kart)
-				elif body_gap > RaceSimulator.SETUP_ABORT_DISTANCE:
+				elif body_gap > _setup_abort_distance(kart, tracked_leader) or _should_tuck_for_corner(kart, tracked_leader, body_gap):
 					kart.state = GameEnums.GuideState.FOLLOW
 					kart.chosen_pass_side = 0.0
 				else:
@@ -155,6 +150,11 @@ func _update_overtaking() -> void:
 					sim._pass_commit_elapsed[kart] = 0.0
 				sim._pass_commit_elapsed[kart] = float(sim._pass_commit_elapsed[kart]) + RaceSimulator.FIXED_DT
 				var commit_elapsed: float = float(sim._pass_commit_elapsed[kart])
+				if _should_tuck_for_corner(kart, tracked_leader, _body_gap_ahead(kart, tracked_leader)):
+					sim._pass_commit_elapsed.erase(kart)
+					kart.chosen_pass_side = 0.0
+					kart.state = GameEnums.GuideState.FOLLOW
+					continue
 				if _switch_closing_side(kart, tracked_leader):
 					sim._pass_commit_elapsed.erase(kart)
 					kart.state = GameEnums.GuideState.PASS_SETUP
@@ -217,6 +217,17 @@ func _reactive_lane(kart: Kart, leader: Kart, lane_slice: TrackSlice, clearance:
 			room = free_room
 			blocked = false
 	return {"side": side, "lane_v": lane_v, "room": room, "blocked": blocked}
+
+
+func cache_corners() -> void:
+	var count: int = sim.slices.size()
+	_corner_distances.resize(count)
+	_corner_distances.fill(INF)
+	var distance: float = INF
+	for step in range(count * 2 - 1, -1, -1):
+		var index: int = step % count
+		distance = 0.0 if sim.slices[index].corner_severity >= SimDefense.CORNER_SEVERITY_MIN else distance + sim.slice_spacing
+		_corner_distances[index] = distance
 
 
 func clear_pass_tracking() -> void:
@@ -433,6 +444,50 @@ func _choose_pass_side(kart: Kart, leader: Kart) -> float:
 			best_room = room
 			best_side = float(side)
 	return best_side
+
+
+func _pull_out_distance(kart: Kart, leader: Kart) -> float:
+	var closing_speed: float = _predicted_closing_speed(kart, leader)
+	if not _is_hampered(leader):
+		closing_speed = minf(closing_speed, maxf(sim._defense.pace_advantage(kart, leader), 0.0) * leader.guide_speed)
+	return clampf(closing_speed * RaceSimulator.SETUP_TTC_SECONDS, RaceSimulator.SETUP_DISTANCE, RaceSimulator.MAX_SETUP_DISTANCE)
+
+
+func _setup_abort_distance(kart: Kart, leader: Kart) -> float:
+	if _is_hampered(leader):
+		return RaceSimulator.SETUP_ABORT_DISTANCE
+	return minf(_pull_out_distance(kart, leader) + RaceSimulator.SETUP_ABORT_MARGIN, RaceSimulator.SETUP_ABORT_DISTANCE)
+
+
+func _reaches_leader_before_corner(kart: Kart, leader: Kart, time_factor: float) -> bool:
+	if _is_hampered(leader) or sim._defense.pace_advantage(kart, leader) > RaceSimulator.CORNER_WAIT_MAX_ADVANTAGE:
+		return true
+	var corner_distance: float = _corner_distances[sim._slice_index_at_distance(kart.body_distance_along_track)]
+	var speed: float = maxf(kart.velocity.length(), 1.0)
+	return maxf(_body_gap_ahead(kart, leader), 0.0) * speed <= corner_distance * time_factor * _straight_closing_speed(kart, leader)
+
+
+func _straight_closing_speed(kart: Kart, leader: Kart) -> float:
+	var guide: SimGuide = sim._guide
+	var tow_factor: float = 1.0 + sim.config_data.slipstream_speed_bonus * kart.slipstream if sim.config_data != null else 1.0
+	var kart_speed: float = guide._eff_top_speed(kart) * tow_factor * guide._fuel_speed_factor(kart) * guide._tyre_speed_factor(kart)
+	var leader_speed: float = guide._eff_top_speed(leader) * guide._fuel_speed_factor(leader) * guide._tyre_speed_factor(leader)
+	return maxf(kart_speed - leader_speed, 0.0)
+
+
+func _is_hampered(kart: Kart) -> bool:
+	return sim._is_spinning(kart) or kart.tyre_condition <= 0.0 or kart.fuel <= 0.0 or kart.surface == GameEnums.SurfaceType.RUNOFF or sim._active_mistake_type(kart) != int(GameEnums.MistakeType.NONE)
+
+
+func _should_tuck_for_corner(kart: Kart, leader: Kart, body_gap: float) -> bool:
+	return body_gap > RaceSimulator.CORNER_TUCK_MIN_GAP and not _reaches_leader_before_corner(kart, leader, RaceSimulator.CORNER_TUCK_TIME_FACTOR)
+
+
+func _tow_lane_v(kart: Kart, leader: Kart) -> float:
+	var leader_shift: float = leader.lateral_offset - sim.cruise_line_v(leader, leader.distance_along_track)
+	var lane_v: float = sim.cruise_line_v(leader, kart.distance_along_track) + leader_shift
+	var slice: TrackSlice = sim.get_slice_at_distance(kart.distance_along_track)
+	return clampf(lane_v, slice.usable_min_v, slice.usable_max_v) if slice != null else lane_v
 
 
 func _predicted_closing_speed(kart: Kart, leader: Kart) -> float:

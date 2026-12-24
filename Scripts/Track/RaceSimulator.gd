@@ -50,6 +50,8 @@ const BUMP_GRIP_FACTOR: float = 0.4
 
 const AVOIDANCE_DISTANCE: float = 26.0
 const AVOIDANCE_STRENGTH: float = 1.2
+const SIDE_ROOM_REACH: float = 10.0
+const SIDE_ROOM_MARGIN: float = 6.0
 const BUMP_FORCE: float = 110.0
 const BUMP_GRIP_DURATION: float = 0.25
 const CORRIDOR_SEARCH_RADIUS: int = 5
@@ -76,10 +78,14 @@ const MAX_SPIN_INCIDENT_SIZE: int = 3
 const SPIN_AVOID_DISTANCE: float = 150.0
 
 const INTERACTION_DISTANCE: float = 118.0
-const SETUP_DISTANCE: float = 160.0
+const SETUP_DISTANCE: float = 80.0
 const SETUP_TTC_SECONDS: float = 2.0
 const MAX_SETUP_DISTANCE: float = 370.0
 const SETUP_ABORT_DISTANCE: float = 359.0
+const SETUP_ABORT_MARGIN: float = 40.0
+const CORNER_WAIT_MAX_ADVANTAGE: float = 0.15
+const CORNER_TUCK_MIN_GAP: float = 12.0
+const CORNER_TUCK_TIME_FACTOR: float = 1.5
 const FOLLOW_ABORT_DISTANCE: float = 390.0
 const BLOCKED_LANE_DISTANCE: float = 185.0
 const CHAIN_PASS_DISTANCE: float = 200.0
@@ -109,7 +115,7 @@ const UNREACHABLE_GAP: float = 1e9
 const FOLLOW_CAP_DISTANCE: float = 139.0
 const FOLLOW_CAP_MIN_GAP: float = 34.0
 const FOLLOW_CAP_MAX_EXTRA_GAP: float = 76.0
-const FOLLOW_CAP_RATE: float = 0.36
+const FOLLOW_CAP_RATE: float = 0.6
 const FOLLOW_CAP_LANE_RATE: float = 1.07
 const FOLLOW_CAP_RELEASE_HYSTERESIS: float = 0.0
 const PASS_COMMIT_TIMEOUT: float = 6.0
@@ -227,6 +233,7 @@ func set_circuit(circuit: Dictionary) -> void:
 	reference_line = circuit.get("reference_line", PackedFloat32Array())
 	_build_racing_line()
 	_lane_plan.cache_track()
+	_overtaking.cache_corners()
 
 
 func set_pit_geometry(pit: Dictionary) -> void:

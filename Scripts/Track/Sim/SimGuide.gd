@@ -157,6 +157,8 @@ func _desired_speed(kart: Kart) -> float:
 		desired = _eff_top_speed(kart) * 0.97
 	elif lookahead_slice != null:
 		desired = minf(desired, _corner_speed_limit(kart, lookahead_slice))
+	if kart.slipstream > 0.0 and sim.config_data != null:
+		desired = _slipstreamed_speed(kart, desired, lookahead_slice)
 	if (kart.state == GameEnums.GuideState.FOLLOW or kart.state == GameEnums.GuideState.PASS_SETUP or kart.state == GameEnums.GuideState.PASS_COMMIT) and kart.pass_target != null and is_instance_valid(kart.pass_target):
 		var leader: Kart = kart.pass_target
 		if _follow_cap_applies(kart, leader):
@@ -166,8 +168,6 @@ func _desired_speed(kart: Kart) -> float:
 				cap_rate = RaceSimulator.FOLLOW_CAP_LANE_RATE
 			var cap: float = leader.velocity.length() + clampf(body_gap - RaceSimulator.FOLLOW_CAP_MIN_GAP, -RaceSimulator.FOLLOW_CAP_MAX_EXTRA_GAP, RaceSimulator.FOLLOW_CAP_MAX_EXTRA_GAP) * cap_rate
 			desired = minf(desired, maxf(cap, 0.0))
-	if kart.slipstream > 0.0 and sim.config_data != null:
-		desired = _slipstreamed_speed(kart, desired, lookahead_slice)
 	if kart.surface == GameEnums.SurfaceType.RUNOFF:
 		desired *= RaceSimulator.RUNOFF_SPEED_FACTOR
 	desired *= _fuel_speed_factor(kart) * _tyre_speed_factor(kart)
