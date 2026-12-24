@@ -7,6 +7,9 @@ const WORST_LINE_LIMIT: int = 8
 const SAMPLE_LIMIT: int = 30
 const CLEAR_SLOW_LINE_LIMIT: int = 40
 const SAMPLE_INTERVAL_SECONDS: float = 3.0
+const LEASH_FULL_DISTANCE: float = 70.0
+const LEASH_PAUSE_DISTANCE: float = 95.0
+const LEASH_RAMP_LENGTH: float = 25.0
 const SAMPLED_EPISODES: int = 2
 const SPAWN_CLASSES: Array[StringName] = [&"JunkKart", &"RentalKart", &"RentalKart", &"SportKart", &"GT4", &"Formula4"]
 const TRACKED_STATES: Array[int] = [
@@ -226,8 +229,8 @@ func _sample_leash(kart: Kart) -> void:
 	var entry: Dictionary = _leash_by_state[key]
 	var distance: float = kart.position.distance_to(_simulator.get_guide_world_pos(kart))
 	var factor: float = 1.0
-	if distance > RaceSimulator.LEASH_FULL_DISTANCE:
-		factor = clampf((RaceSimulator.LEASH_PAUSE_DISTANCE - distance) / RaceSimulator.LEASH_RAMP_LENGTH, 0.0, 1.0)
+	if distance > LEASH_FULL_DISTANCE:
+		factor = clampf((LEASH_PAUSE_DISTANCE - distance) / LEASH_RAMP_LENGTH, 0.0, 1.0)
 	entry["frames"] += 1.0
 	entry["factor"] += factor
 	entry["dist"] += distance
@@ -411,8 +414,8 @@ func _record_frame(episode: Dictionary, kart: Kart, leader: Kart, category: Stri
 	episode["prev_lat"] = kart.lateral_offset
 	var leash_distance: float = kart.position.distance_to(_simulator.get_guide_world_pos(kart))
 	var leash_factor: float = 1.0
-	if leash_distance > RaceSimulator.LEASH_FULL_DISTANCE:
-		leash_factor = clampf((RaceSimulator.LEASH_PAUSE_DISTANCE - leash_distance) / RaceSimulator.LEASH_RAMP_LENGTH, 0.0, 1.0)
+	if leash_distance > LEASH_FULL_DISTANCE:
+		leash_factor = clampf((LEASH_PAUSE_DISTANCE - leash_distance) / LEASH_RAMP_LENGTH, 0.0, 1.0)
 	var metrics: Dictionary = {
 		"leash_dist": leash_distance,
 		"leash_factor": leash_factor,

@@ -9,7 +9,10 @@ var width_left: float = 32.0
 var width_right: float = 32.0
 var edge_left_pos: Vector2 = Vector2.ZERO
 var edge_right_pos: Vector2 = Vector2.ZERO
+## Angle per authored curve unit, not per world px: do not multiply it with px distances, use lane_stretch().
 var curvature: float = 0.0
+var lane_stretch_centre: float = 1.0
+var lane_stretch_per_px: float = 0.0
 var path_v: Array[float] = [0.0, 0.0, 0.0]
 var racing_line_n: float = 0.0
 var authored_racing_line_v: float = 0.0
@@ -31,6 +34,11 @@ func get_line_v(n: float) -> float:
 	if n >= 0.0:
 		return lerpf(path_v[1], path_v[2], minf(n, 1.0))
 	return lerpf(path_v[1], path_v[0], minf(-n, 1.0))
+
+
+## World px driven at this lateral offset per unit of distance_along_track.
+func lane_stretch(lateral_offset: float) -> float:
+	return clampf(lane_stretch_centre + lane_stretch_per_px * lateral_offset, 0.4, 1.8)
 
 
 func get_world_pos(lateral_offset: float) -> Vector2:

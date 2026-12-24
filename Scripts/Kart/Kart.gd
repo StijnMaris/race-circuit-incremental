@@ -16,6 +16,11 @@ const KART_ACCENT_INDEX: Dictionary = {
 	&"Formula1": 3,
 }
 
+const SLIPSTREAM_LINE_MIN: float = 0.15
+const SLIPSTREAM_LINE_START: float = 11.0
+const SLIPSTREAM_LINE_LENGTH: float = 16.0
+const SLIPSTREAM_LINE_SPACING: float = 4.0
+const SLIPSTREAM_LINE_COLOUR := Color(0.9, 0.95, 1.0, 0.45)
 const SMOKE_SLIP_THRESHOLD_DEG: float = 18.0
 const SMOKE_EMIT_INTERVAL: float = 0.25
 const SMOKE_LIFETIME: float = 0.65
@@ -45,7 +50,7 @@ const MAX_PENDING_SKID_SEGMENTS: int = 64
 const SPAWN_GAUGE_VARIANCE: float = 8.0
 const DEGRADED_TYRE_THRESHOLD: float = 30.0
 const LINE_COMMITMENT_SPREAD: float = 0.25
-const LINE_APEX_SHIFT_SPREAD: float = 30.0
+const LINE_APEX_SHIFT_SPREAD: float = 50.0
 const LINE_STRAIGHT_SIDE_SPREAD: float = 0.6
 
 @export var vehicle_class: VehicleClassData
@@ -77,6 +82,7 @@ var lateral_offset: float = 0.0
 var target_v: float = 0.0
 var steer_target_pos: Vector2 = Vector2.ZERO
 var guide_speed: float = 0.0
+var slipstream: float = 0.0
 var state: GameEnums.GuideState = GameEnums.GuideState.CRUISE
 var pass_target: Kart = null
 var chosen_pass_side: float = 0.0
@@ -88,6 +94,9 @@ var heading: float = 0.0
 var slip_angle: float = 0.0
 var body_distance_along_track: float = 0.0
 var body_lateral_offset: float = 0.0
+var half_extents: Vector2 = Vector2.ZERO
+var half_extents_scale: float = -1.0
+var half_extents_class: VehicleClassData = null
 var current_slice_index: int = 0
 var surface: GameEnums.SurfaceType = GameEnums.SurfaceType.ASPHALT
 var laps_completed: int = 0
@@ -124,6 +133,7 @@ var _dirt_emit_accum: float = 0.0
 var _wear_emit_accum: float = 0.0
 var _was_spinning: bool = false
 var _skid_segment_active: bool = false
+var _drawn_slipstream: float = 0.0
 var _last_skid_pos: Vector2 = Vector2.ZERO
 
 
@@ -137,6 +147,24 @@ func _process(delta: float) -> void:
 	if _uses_kart_art and sprite != null and sprite.scale != _sprite_scale:
 		sprite.scale = _sprite_scale
 	_update_effects(delta)
+	_refresh_slipstream_lines()
+
+
+func _draw() -> void:
+	if _drawn_slipstream <= 0.0:
+		return
+	var colour := Color(SLIPSTREAM_LINE_COLOUR, SLIPSTREAM_LINE_COLOUR.a * _drawn_slipstream)
+	for side in [-1.0, 1.0]:
+		var start := Vector2(-SLIPSTREAM_LINE_START, side * SLIPSTREAM_LINE_SPACING)
+		draw_line(start, start + Vector2(-SLIPSTREAM_LINE_LENGTH * _drawn_slipstream, 0.0), colour, 1.0)
+
+
+func _refresh_slipstream_lines() -> void:
+	var shown: float = slipstream if slipstream >= SLIPSTREAM_LINE_MIN else 0.0
+	if is_equal_approx(shown, _drawn_slipstream):
+		return
+	_drawn_slipstream = shown
+	queue_redraw()
 
 
 func _setup_particles() -> void:

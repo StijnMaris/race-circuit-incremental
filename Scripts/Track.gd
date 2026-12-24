@@ -409,7 +409,7 @@ func _spawn_kart(from_pit: bool, class_id: StringName = &"") -> Kart:
 		kart.target_v = kart.lateral_offset
 		kart.state = GameEnums.GuideState.PIT_EXIT
 	else:
-		kart.distance_along_track = -30.0 * float(simulator.karts.size())
+		kart.distance_along_track = -50.0 * float(simulator.karts.size())
 		kart.state = GameEnums.GuideState.CRUISE
 	_place_kart_at_guide(kart)
 	kart.z_index = 2
@@ -485,7 +485,7 @@ func _apply_circuit(circuit: Dictionary, procedural: bool) -> void:
 		return
 	_procedural_active = procedural
 	simulator.set_circuit(circuit)
-	GameEvents.CircuitLapLengthChanged.emit(simulator.lap_length)
+	GameEvents.CircuitLapLengthChanged.emit(simulator.authored_lap_length)
 	_record_applied_pit_values(circuit)
 	_apply_visual_half_width()
 	if procedural:
@@ -541,7 +541,7 @@ func _reset_karts_on_current_circuit() -> void:
 		var kart: Kart = simulator.karts[kart_index]
 		if kart == null:
 			continue
-		kart.distance_along_track = -30.0 * float(kart_index)
+		kart.distance_along_track = -50.0 * float(kart_index)
 		var starting_slice: TrackSlice = simulator.get_slice_at_distance(kart.distance_along_track)
 		kart.lateral_offset = simulator.cruise_line_v(kart, kart.distance_along_track) if starting_slice != null else 0.0
 		kart.target_v = kart.lateral_offset

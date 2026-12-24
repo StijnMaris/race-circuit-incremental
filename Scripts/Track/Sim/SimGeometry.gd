@@ -20,12 +20,19 @@ func _kart_width(kart: Kart) -> float:
 
 
 func _kart_half_extents(kart: Kart) -> Vector2:
+	if kart != null and kart.half_extents_scale == sim.kart_width_scale and kart.half_extents_class == kart.vehicle_class:
+		return kart.half_extents
 	var length: float = RaceSimulator.FALLBACK_KART_LENGTH
 	var width: float = RaceSimulator.FALLBACK_KART_WIDTH
 	if kart != null and kart.vehicle_class != null:
 		length = kart.vehicle_class.body_length
 		width = kart.vehicle_class.body_width
-	return Vector2(maxf(length * sim.kart_width_scale, RaceSimulator.MIN_KART_WIDTH), maxf(width * sim.kart_width_scale, RaceSimulator.MIN_KART_WIDTH)) * 0.5
+	var half: Vector2 = Vector2(maxf(length * sim.kart_width_scale, RaceSimulator.MIN_KART_WIDTH), maxf(width * sim.kart_width_scale, RaceSimulator.MIN_KART_WIDTH)) * 0.5
+	if kart != null:
+		kart.half_extents = half
+		kart.half_extents_scale = sim.kart_width_scale
+		kart.half_extents_class = kart.vehicle_class
+	return half
 
 
 func get_kart_box_corners(kart: Kart) -> PackedVector2Array:
@@ -43,6 +50,7 @@ func get_kart_box_corners(kart: Kart) -> PackedVector2Array:
 
 
 const BODY_CORNER_FRACTION: float = 0.6
+const NO_OVERLAP: Dictionary = {"overlap": false, "normal": Vector2.ZERO, "depth": 0.0}
 
 
 func _kart_corner_radius(kart: Kart) -> float:
@@ -85,13 +93,13 @@ func get_kart_outline_points(kart: Kart) -> PackedVector2Array:
 
 
 func _kart_box_overlap(kart_a: Kart, kart_b: Kart) -> Dictionary:
-	var result: Dictionary = {"overlap": false, "normal": Vector2.ZERO, "depth": 0.0}
 	var full_a: Vector2 = _kart_half_extents(kart_a)
 	var full_b: Vector2 = _kart_half_extents(kart_b)
 	var delta: Vector2 = kart_a.position - kart_b.position
 	var reach: float = full_a.length() + full_b.length()
 	if delta.length_squared() >= reach * reach:
-		return result
+		return NO_OVERLAP
+	var result: Dictionary = {"overlap": false, "normal": Vector2.ZERO, "depth": 0.0}
 	var radius_sum: float = _kart_corner_radius(kart_a) + _kart_corner_radius(kart_b)
 	var half_a: Vector2 = _kart_core_half(kart_a)
 	var half_b: Vector2 = _kart_core_half(kart_b)
@@ -179,13 +187,31 @@ func _nearest_local_slice(kart: Kart) -> TrackSlice:
 		return null
 	var best: TrackSlice = null
 	var best_dist_sq: float = 0.0
+	var slices: Array[TrackSlice] = sim.slices
+	var slice_count: int = slices.size()
+	var kart_position: Vector2 = kart.position
 	for offset in range(-RaceSimulator.CORRIDOR_SEARCH_RADIUS, RaceSimulator.CORRIDOR_SEARCH_RADIUS + 1):
-		var candidate: TrackSlice = sim.slices[int(posmod(center_idx + offset, sim.slices.size()))]
-		var dist_sq: float = (kart.position - candidate.center_pos).length_squared()
+		var candidate: TrackSlice = slices[posmod(center_idx + offset, slice_count)]
+		var dist_sq: float = (kart_position - candidate.center_pos).length_squared()
 		if best == null or dist_sq < best_dist_sq:
 			best = candidate
 			best_dist_sq = dist_sq
 	return best
+
+
+## Returns Vector2(distance_along_track, lateral_offset), continuous across slice borders.
+func track_position_near(world_position: Vector2, nearest: TrackSlice) -> Vector2:
+	var count: int = sim.slices.size()
+	var along: float = (world_position - nearest.center_pos).dot(nearest.forward)
+	var start: TrackSlice = nearest if along >= 0.0 else sim.slices[posmod(nearest.index - 1, count)]
+	var end: TrackSlice = sim.slices[(start.index + 1) % count]
+	var from_start: Vector2 = world_position - start.center_pos
+	var from_end: Vector2 = world_position - end.center_pos
+	var past_start: float = maxf(from_start.dot(start.forward), 0.0)
+	var before_end: float = maxf(-from_end.dot(end.forward), 0.0)
+	var blend: float = past_start / maxf(past_start + before_end, 0.001)
+	var lateral: float = lerpf(from_start.dot(start.normal), from_end.dot(end.normal), blend)
+	return Vector2(fposmod(start.distance_along_track + blend * sim.slice_spacing, sim.lap_length), lateral)
 
 
 func _slice_index_at_distance(distance_along_track: float) -> int:

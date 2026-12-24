@@ -135,6 +135,8 @@ func _ready() -> void:
 
 
 func _process(_delta: float) -> void:
+	if simulator != null:
+		simulator._lane_plan.collect_failure_details = visible
 	if visible and simulator != null:
 		queue_redraw()
 

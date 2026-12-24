@@ -7,25 +7,26 @@ extends Node2D
 
 const FIXED_DT: float = 1.0 / 60.0
 const MAX_STEPS_PER_FRAME: int = 12
+const CACHED_NEARBY_WINDOW: int = 5
 const REFERENCE_GRIP_STAT: float = 8.0
 const LATERAL_SPEED: float = 200.0
 const PASS_SETUP_LATERAL_SPEED: float = 80.0
-const PASS_SETUP_LATERAL_FAR_GAP: float = 60.0
+const PASS_SETUP_LATERAL_FAR_GAP: float = 122.0
 
-const LEASH_FULL_DISTANCE: float = 70.0
-const LEASH_PAUSE_DISTANCE: float = 95.0
-const LEASH_RAMP_LENGTH: float = 25.0
+const GUIDE_LEAD_DISTANCE: float = 93.0
+const GUIDE_LEAD_GAIN: float = 2.0
+const GUIDE_CATCH_UP_SPEED: float = 60.0
 
 const LOOKAHEAD_TIME_FACTOR: float = 0.35
-const LOOKAHEAD_MIN_DISTANCE: float = 35.0
-const LOOKAHEAD_MAX_DISTANCE: float = 85.0
+const LOOKAHEAD_MIN_DISTANCE: float = 59.0
+const LOOKAHEAD_MAX_DISTANCE: float = 144.0
 const LATERAL_LOOKAHEAD_TIME_FACTOR: float = 0.18
-const LATERAL_LOOKAHEAD_MIN_DISTANCE: float = 18.0
-const LATERAL_LOOKAHEAD_MAX_DISTANCE: float = 43.7
+const LATERAL_LOOKAHEAD_MIN_DISTANCE: float = 30.0
+const LATERAL_LOOKAHEAD_MAX_DISTANCE: float = 74.0
 
-const PURSUIT_TIME_FACTOR: float = 0.15
-const PURSUIT_MIN_DISTANCE: float = 14.0
-const PURSUIT_MAX_DISTANCE: float = 40.0
+const PURSUIT_TIME_FACTOR: float = 0.25
+const PURSUIT_MIN_DISTANCE: float = 24.0
+const PURSUIT_MAX_DISTANCE: float = 68.0
 const PURSUIT_MIN_SPEED: float = 40.0
 const PURSUIT_MAX_BEARING_ERROR: float = 1.2
 const PURSUIT_WRONG_WAY_ANGLE: float = 1.75
@@ -37,14 +38,14 @@ const RACING_LINE_OPTIMISE_TIME: bool = false
 const RACING_LINE_CORNER_PINS: bool = true
 
 const PIT_MERGE_TOLERANCE: float = 4.0
-const PIT_QUEUE_SPACING: float = 34.0
+const PIT_QUEUE_SPACING: float = 57.0
 const GENERIC_PIT_BOX_FRACTION: float = 0.6
 const STINT_CORNER_SPEED_FRACTION: float = 1.0
-const PIT_PARK_TOLERANCE: float = 4.0
+const PIT_PARK_TOLERANCE: float = 6.0
 const PIT_PARK_MAX_SPEED: float = 5.0
 const PIT_MERGE_SLOPE: float = 0.25
 const PIT_MERGE_MAX_RAMP_FRACTION: float = 0.5
-const PIT_BOX_SLIDE_DISTANCE: float = 30.0
+const PIT_BOX_SLIDE_DISTANCE: float = 50.0
 const BUMP_GRIP_FACTOR: float = 0.4
 
 const AVOIDANCE_DISTANCE: float = 26.0
@@ -56,6 +57,7 @@ const EDGE_MARGIN: float = 4.0
 const RUNOFF_GRIP_FACTOR: float = 0.55
 const RUNOFF_SPEED_FACTOR: float = 0.65
 const BOOST_RISK_SPEED_RATIO: float = 1.15
+const BOOST_RISK_SPEED_SHARE: float = 0.5
 const BOOST_RISK_RATE: float = 2.5
 const BOOST_RISK_MIN_BOOST: float = 1.1
 const GRIP_ALIGNMENT_MULTIPLIER: float = 1.6
@@ -71,46 +73,44 @@ const SPIN_ROTATION_SPEED: float = 6.0
 const SPIN_DRAG: float = 220.0
 const CHAIN_SPIN_CHANCE: float = 0.25
 const MAX_SPIN_INCIDENT_SIZE: int = 3
-const SPIN_AVOID_DISTANCE: float = 90.0
+const SPIN_AVOID_DISTANCE: float = 150.0
 
-const INTERACTION_DISTANCE: float = 70.0
-const SETUP_DISTANCE: float = 95.0
+const INTERACTION_DISTANCE: float = 118.0
+const SETUP_DISTANCE: float = 160.0
 const SETUP_TTC_SECONDS: float = 2.0
-const MAX_SETUP_DISTANCE: float = 220.0
-const SETUP_ABORT_DISTANCE: float = 200.0
-const FOLLOW_ABORT_DISTANCE: float = 230.0
-const BLOCKED_LANE_DISTANCE: float = 110.0
-const CHAIN_PASS_DISTANCE: float = 120.0
+const MAX_SETUP_DISTANCE: float = 370.0
+const SETUP_ABORT_DISTANCE: float = 359.0
+const FOLLOW_ABORT_DISTANCE: float = 390.0
+const BLOCKED_LANE_DISTANCE: float = 185.0
+const CHAIN_PASS_DISTANCE: float = 200.0
 const CHAIN_PASS_CLOSING_SECONDS: float = 0.5
-const COMMIT_DISTANCE: float = 12.0
-const PIT_PASS_LOCKOUT_DISTANCE: float = 400.0
-const LEADER_SEARCH_DISTANCE: float = 220.0
+const COMMIT_DISTANCE: float = 41.0
+const PIT_PASS_LOCKOUT_DISTANCE: float = 675.0
+const LEADER_SEARCH_DISTANCE: float = 370.0
 const LATERAL_OVERLAP_FACTOR: float = 1.5
 const LANE_WIDTH_FACTOR: float = 1.0
 const PASS_CLEARANCE_MARGIN: float = 1.0
 const PASS_LANE_SLACK: float = 1.0
 const PASS_LANE_AIM_MARGIN: float = 6.0
 const PASS_SIDE_SWITCH_HYSTERESIS: float = 2.0
-const PASS_COMPLETE_LENGTHS: float = 1.5
+const PASS_COMPLETE_LENGTHS: float = 2.5
 const KART_LENGTH_WIDTH_FACTOR: float = 2.0
-const MIN_CLOSING_SPEED: float = 3.0
-const CLOSING_SPEED_MARGIN_CAP: float = 60.0
+const MIN_CLOSING_SPEED: float = 5.0
+const CLOSING_SPEED_MARGIN_CAP: float = 100.0
 const CLOSING_SPEED_MARGIN_FACTOR: float = 0.6
 const REJOIN_TOLERANCE: float = 4.0
 const CORNER_CURVATURE_EPSILON: float = 0.001
-const LANE_SCORE_SLICE_OFFSET_DISTANCE: float = 60.0
-const CORNER_SCORE_SLICE_OFFSET_DISTANCE: float = 150.0
-const DEFENSE_SLICE_OFFSET_DISTANCE: float = 150.0
-const DEFENSE_STRENGTH: float = 0.35
+const LANE_SCORE_SLICE_OFFSET_DISTANCE: float = 100.0
+const CORNER_SCORE_SLICE_OFFSET_DISTANCE: float = 250.0
 const MIN_KART_WIDTH: float = 8.0
 const FALLBACK_KART_WIDTH: float = 16.0
 const FALLBACK_KART_LENGTH: float = 22.0
 const UNREACHABLE_GAP: float = 1e9
-const FOLLOW_CAP_DISTANCE: float = 70.0
-const FOLLOW_CAP_MIN_GAP: float = 8.0
-const FOLLOW_CAP_MAX_EXTRA_GAP: float = 45.0
-const FOLLOW_CAP_RATE: float = 0.6
-const FOLLOW_CAP_LANE_RATE: float = 1.8
+const FOLLOW_CAP_DISTANCE: float = 139.0
+const FOLLOW_CAP_MIN_GAP: float = 34.0
+const FOLLOW_CAP_MAX_EXTRA_GAP: float = 76.0
+const FOLLOW_CAP_RATE: float = 0.36
+const FOLLOW_CAP_LANE_RATE: float = 1.07
 const FOLLOW_CAP_RELEASE_HYSTERESIS: float = 0.0
 const PASS_COMMIT_TIMEOUT: float = 6.0
 
@@ -148,6 +148,7 @@ var kart_width_scale: float = 1.0
 
 var slices: Array[TrackSlice] = []
 var lap_length: float = 0.0
+var authored_lap_length: float = 0.0
 var slice_spacing: float = 10.0
 var pit_lane_offset: float = 54.0
 var pit_merge_distance: float = 180.0
@@ -160,6 +161,7 @@ var karts: Array[Kart] = []
 
 var _accumulator: float = 0.0
 var _sorted_karts: Array[Kart] = []
+var _nearby_cache: Dictionary = {}
 var _defense_offsets: Dictionary = {}
 var _mistake_types: Dictionary = {}
 var _mistake_durations: Dictionary = {}
@@ -185,13 +187,16 @@ var _geometry := SimGeometry.new(self)
 var _pit := SimPitstop.new(self)
 var _mistakes := SimMistakes.new(self)
 var _overtaking := SimOvertaking.new(self)
+var _defense := SimDefense.new(self)
 var _lane_plan := SimLanePlan.new(self)
 var _guide := SimGuide.new(self)
 var _body := SimBody.new(self)
 
 
 ## Loads a circuit dictionary as returned by CircuitBuilder.build_from_curve.
-## Expected keys: slices, lap_length, slice_spacing, pit_lane_offset,
+## All distances are world px, except authored_lap_length: the curve length
+## before the track scale, which lap pay is balanced on.
+## Expected keys: slices, lap_length, authored_lap_length, slice_spacing, pit_lane_offset,
 ## pit_merge_distance (exit distance after the start line),
 ## pit_entry_distance (before the start line, default 0) and
 ## pit_box_distance (along the lane from the lane start, default 0) and
@@ -206,6 +211,7 @@ func set_circuit(circuit: Dictionary) -> void:
 		if entry is TrackSlice:
 			slices.append(entry as TrackSlice)
 	lap_length = float(circuit.get("lap_length", 0.0))
+	authored_lap_length = float(circuit.get("authored_lap_length", lap_length))
 	slice_spacing = float(circuit.get("slice_spacing", 10.0))
 	pit_lane_offset = float(circuit.get("pit_lane_offset", 54.0))
 	pit_merge_distance = maxf(0.0, float(circuit.get("pit_merge_distance", 180.0)))
@@ -217,8 +223,10 @@ func set_circuit(circuit: Dictionary) -> void:
 	_normalize_pit_geometry()
 	_lap_travel.clear()
 	_overtaking.clear_pass_tracking()
+	_defense.clear()
 	reference_line = circuit.get("reference_line", PackedFloat32Array())
 	_build_racing_line()
+	_lane_plan.cache_track()
 
 
 func set_pit_geometry(pit: Dictionary) -> void:
@@ -266,7 +274,9 @@ func pit_lane_lateral(lane: float) -> float:
 
 
 func _nearest_lap_delta(from_distance: float, to_distance: float) -> float:
-	return _pit._nearest_lap_delta(from_distance, to_distance)
+	if lap_length <= 0.0:
+		return to_distance - from_distance
+	return fposmod(to_distance - from_distance + lap_length * 0.5, lap_length) - lap_length * 0.5
 
 
 func add_kart(kart: Kart) -> void:
@@ -274,6 +284,7 @@ func add_kart(kart: Kart) -> void:
 		return
 	if not karts.has(kart):
 		karts.append(kart)
+		_nearby_cache.clear()
 		_lap_travel[kart] = 0.0
 	if kart.get_parent() == null:
 		add_child(kart)
@@ -283,6 +294,7 @@ func remove_kart(kart: Kart) -> void:
 	if kart == null:
 		return
 	karts.erase(kart)
+	_nearby_cache.clear()
 	_lap_travel.erase(kart)
 	_overtaking.forget_kart(kart)
 	_fuel_queue.erase(kart)
@@ -291,7 +303,7 @@ func remove_kart(kart: Kart) -> void:
 	_pit._free_servers_for_kart(kart)
 	_pass_commit_elapsed.erase(kart)
 	_cap_released.erase(kart)
-	_defense_offsets.erase(kart)
+	_defense.forget_kart(kart)
 	for other in karts:
 		if other == null or other.pass_target != kart:
 			continue
@@ -335,7 +347,7 @@ func set_overtaking_enabled(enabled: bool) -> void:
 	events_enabled = mistakes_enabled and overtaking_enabled
 	if enabled:
 		return
-	_defense_offsets.clear()
+	_defense.clear()
 	_pass_commit_elapsed.clear()
 	_overtaking.clear_pass_tracking()
 	for kart in karts:
@@ -348,7 +360,9 @@ func set_overtaking_enabled(enabled: bool) -> void:
 
 
 func get_slice_at_distance(distance_along_track: float) -> TrackSlice:
-	return _geometry.get_slice_at_distance(distance_along_track)
+	if slices.is_empty() or lap_length <= 0.0 or slice_spacing <= 0.0:
+		return null
+	return slices[int(fposmod(distance_along_track, lap_length) / slice_spacing) % slices.size()]
 
 
 func get_guide_world_pos(kart: Kart) -> Vector2:
@@ -363,15 +377,15 @@ func get_guide_world_pos(kart: Kart) -> Vector2:
 	return guide_position
 
 
+## The returned array is shared until the next step: callers must not change it.
 func get_nearby_karts(kart: Kart, window: int = 4) -> Array[Kart]:
+	if window == CACHED_NEARBY_WINDOW and _nearby_cache.has(kart):
+		return _nearby_cache[kart]
 	var neighbors: Array[Kart] = []
 	if kart == null or window <= 0:
 		return neighbors
-	var ordered: Array[Kart] = []
-	if not _sorted_karts.is_empty() and _sorted_karts.size() == karts.size():
-		ordered.assign(_sorted_karts)
-	else:
-		ordered = _build_sorted_karts()
+	var is_sorted: bool = not _sorted_karts.is_empty() and _sorted_karts.size() == karts.size()
+	var ordered: Array[Kart] = _sorted_karts if is_sorted else _build_sorted_karts()
 	var index: int = ordered.find(kart)
 	if index < 0:
 		return neighbors
@@ -379,6 +393,8 @@ func get_nearby_karts(kart: Kart, window: int = 4) -> Array[Kart]:
 	for step in range(1, window + 1):
 		_append_neighbor(neighbors, ordered[(index + step) % count], kart)
 	_append_neighbor(neighbors, ordered[(index - 1 + count) % count], kart)
+	if is_sorted and window == CACHED_NEARBY_WINDOW:
+		_nearby_cache[kart] = neighbors
 	return neighbors
 
 

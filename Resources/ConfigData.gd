@@ -12,6 +12,13 @@ extends Resource
 @export var pass_bonus_amount: int = 1
 @export var pass_kerb_allowance: float = 8.0
 
+@export var defense_enabled: bool = true
+@export var defense_max_speed_advantage: float = 0.15
+@export var defense_max_shift: float = 20.0
+@export var defense_corner_lead_seconds: float = 0.9
+@export var defense_hold_distance: float = 350.0
+@export var defense_cooldown: float = 4.0
+
 @export var fuel_tank_laps_rental: float = 18.0
 @export var fuel_tank_laps_sport: float = 11.0
 @export var fuel_trigger_threshold: float = 20.0
@@ -23,6 +30,11 @@ extends Resource
 @export var empty_fuel_crawl_factor: float = 0.5
 @export var spawn_gauge_variance: float = 8.0
 @export var light_fuel_speed_bonus: float = 0.03
+@export var slipstream_speed_bonus: float = 0.08
+@export var slipstream_length: float = 120.0
+@export var slipstream_width: float = 16.0
+@export var slipstream_build_time: float = 0.4
+@export var slipstream_fade_time: float = 1.0
 
 @export var tyre_life_laps_rental: float = 14.0
 @export var tyre_life_laps_sport: float = 9.5

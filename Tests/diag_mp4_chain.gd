@@ -4,7 +4,8 @@ const WATCHDOG_SECONDS: float = 240.0
 const SCENARIO_SECONDS: float = 30.0
 const TIME_SCALE: float = 4.0
 const STRAIGHT_COUNT: int = 3
-const STRAIGHT_LENGTH: float = 300.0
+const STRAIGHT_LENGTH: float = 507.0
+const SCENARIO_DISTANCE_SCALE: float = 1.69
 const STRAIGHT_CURVATURE: float = 0.006
 const PASSER_SPEED: float = 300.0
 const SLOW_SPEED: float = 50.0
@@ -178,7 +179,7 @@ func _curv_at(d: float) -> float:
 func _find_straights() -> Array[float]:
 	var result: Array[float] = []
 	var lap: float = _simulator.lap_length
-	var d: float = 200.0
+	var d: float = 338.0
 	while d < lap - STRAIGHT_LENGTH and result.size() < STRAIGHT_COUNT:
 		var straight: bool = true
 		var probe: float = 0.0
@@ -240,9 +241,9 @@ func _run_scenario(scenario: Dictionary, start: float, shift: float) -> void:
 	for kart in _simulator.karts:
 		if kart != _passer and kart != _slow_a and kart != _slow_b:
 			_teleport(kart, start + _simulator.lap_length * 0.5, 0.0, SLOW_SPEED)
-	_teleport(_passer, start + shift, 0.0, PASSER_SPEED)
-	_teleport(_slow_a, start + slow_a.x, slow_a.y, SLOW_SPEED)
-	_teleport(_slow_b, start + slow_b.x, slow_b.y, SLOW_SPEED)
+	_teleport(_passer, start + shift * SCENARIO_DISTANCE_SCALE, 0.0, PASSER_SPEED)
+	_teleport(_slow_a, start + slow_a.x * SCENARIO_DISTANCE_SCALE, slow_a.y, SLOW_SPEED)
+	_teleport(_slow_b, start + slow_b.x * SCENARIO_DISTANCE_SCALE, slow_b.y, SLOW_SPEED)
 	_pin_a = slow_a.y
 	_pin_b = slow_b.y
 	_completed = 0

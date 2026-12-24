@@ -127,7 +127,7 @@ func _deplete_wear(kart: Kart, slice: TrackSlice, delta_time: float) -> void:
 
 
 func _check_pit_entry(kart: Kart) -> void:
-	if _in_pit_entry_window(kart):
+	if _needs_pit_service(kart) and _in_pit_entry_window(kart):
 		_enter_pit_lane(kart)
 
 

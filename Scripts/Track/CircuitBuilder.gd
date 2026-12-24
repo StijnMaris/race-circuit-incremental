@@ -142,9 +142,27 @@ static func build_from_curve(curve: Curve2D, slice_spacing: float = 10.0, defaul
 		if compute_speed_profile:
 			_compute_speed_profile(slices)
 
+	var world_lap_length: float = _apply_world_distances(slices)
 	var pit_lane_offset: float = default_width_right + PIT_LANE_OFFSET_FROM_EDGE
-	var pit_merge_distance: float = minf(lap_length * PIT_MERGE_LAP_FRACTION, PIT_MERGE_MAX_DISTANCE)
-	return {"slices": slices, "lap_length": lap_length, "slice_spacing": actual_step, "pit_lane_offset": pit_lane_offset, "pit_merge_distance": pit_merge_distance}
+	var pit_merge_distance: float = minf(lap_length * PIT_MERGE_LAP_FRACTION, PIT_MERGE_MAX_DISTANCE) * world_lap_length / lap_length
+	return {"slices": slices, "lap_length": world_lap_length, "authored_lap_length": lap_length, "slice_spacing": world_lap_length / float(slice_count), "pit_lane_offset": pit_lane_offset, "pit_merge_distance": pit_merge_distance}
+
+
+static func _apply_world_distances(slices: Array[TrackSlice]) -> float:
+	var slice_count: int = slices.size()
+	var world_lap_length: float = 0.0
+	for slice_index in range(slice_count):
+		world_lap_length += slices[slice_index].center_pos.distance_to(slices[(slice_index + 1) % slice_count].center_pos)
+	var world_step: float = world_lap_length / float(slice_count)
+	for slice_index in range(slice_count):
+		var slice: TrackSlice = slices[slice_index]
+		var previous: TrackSlice = slices[posmod(slice_index - 1, slice_count)]
+		var next: TrackSlice = slices[(slice_index + 1) % slice_count]
+		slice.distance_along_track = float(slice_index) * world_step
+		if world_step > 0.0:
+			slice.lane_stretch_centre = (next.center_pos - previous.center_pos).dot(slice.forward) / (2.0 * world_step)
+			slice.lane_stretch_per_px = (next.normal - previous.normal).dot(slice.forward) / (2.0 * world_step)
+	return world_lap_length
 
 
 static func _classify_corner_zones(slices: Array[TrackSlice]) -> void:

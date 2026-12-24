@@ -9,6 +9,8 @@ const ZONE_BEFORE: float = 350.0
 const ZONE_AFTER: float = 60.0
 const SPAWN_CLASSES: Array[StringName] = [&"JunkKart", &"RentalKart", &"RentalKart", &"SportKart", &"GT4", &"Formula4"]
 
+const INCIDENT_GAP_SECONDS: float = 1.0
+
 var _simulator: RaceSimulator = null
 var _driving: bool = false
 var _accumulator: float = 0.0
@@ -25,6 +27,8 @@ var _prev_states: Dictionary = {}
 var _commit_info: Dictionary = {}
 var _all_kinds: Dictionary = {}
 var _contact_lines: int = 0
+var _last_touch: Dictionary = {}
+var _incidents: Dictionary = {}
 
 
 func _ready() -> void:
@@ -156,6 +160,11 @@ func _measure() -> void:
 			if not touching:
 				_in_contact.erase(key)
 				continue
+			if _sim_time - float(_last_touch.get(key, -INF)) > INCIDENT_GAP_SECONDS:
+				var incident: String = "%s/%s" % [_state_name(int(a.state)), _state_name(int(b.state))]
+				_incidents[incident] = int(_incidents.get(incident, 0)) + 1
+				print("PITPASS incident t=%.1f %s %s d=%.0f lat=%.0f/%.0f" % [_sim_time, key, incident, a.body_distance_along_track, a.body_lateral_offset, b.body_lateral_offset])
+			_last_touch[key] = _sim_time
 			if _in_contact.has(key):
 				continue
 			_in_contact[key] = true
@@ -177,6 +186,7 @@ func _measure() -> void:
 
 
 func _print_summary() -> void:
+	print("PITPASS incidents ", _incidents)
 	print("PITPASS summary sim_seconds=", snappedf(_sim_time, 0.1), " pit_entries=", _pit_entries, " zone_pass_commits=", _zone_pass_starts, " zone_pit_pass_contacts=", _zone_contacts, " all_contacts=", _all_contacts, " kinds=", _contact_kinds)
 	var rows: Array = _all_kinds.keys()
 	rows.sort_custom(func(x: String, y: String) -> bool: return int(_all_kinds[x]) > int(_all_kinds[y]))

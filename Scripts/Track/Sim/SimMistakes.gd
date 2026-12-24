@@ -53,7 +53,7 @@ func _boost_speed_ratio(kart: Kart, slice: TrackSlice) -> float:
 	var safe_speed: float = slice.target_speed * grip_scale * kart.corner_speed_factor * kart.corner_confidence
 	if safe_speed <= 0.0:
 		return 0.0
-	return kart.guide_speed / safe_speed
+	return kart.guide_speed * RaceSimulator.BOOST_RISK_SPEED_SHARE / safe_speed
 
 
 func _boost_risk_chance_per_sec(kart: Kart, slice: TrackSlice) -> float:

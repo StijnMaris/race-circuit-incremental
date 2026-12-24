@@ -13,18 +13,29 @@ const BODY_LATERAL_RATE_MIN: float = 28.0
 const BODY_LATERAL_DEAD_TIME: float = 0.04
 const PLAN_EVERY_TICKS: int = 3
 const BRAKE_SAFETY_GAP: float = 1.0
+const UNREACHABLE_MARGIN: float = 0.001
 const LANE_CHANGE_COST: float = 1.0
 const PREFERRED_LANE_COST: float = 0.3
+const COMFORT_MARGIN: float = 8.0
+const COMFORT_COST: float = 2.0
 
 var sim: RaceSimulator
 var enabled: bool = true
 var plans: Dictionary = {}
 var _tick: int = 0
 var _trajectories: Dictionary = {}
+var _target_speeds := PackedFloat64Array()
+var collect_failure_details: bool = false
 
 
 func _init(owner: RaceSimulator) -> void:
 	sim = owner
+
+
+func cache_track() -> void:
+	_target_speeds.resize(sim.slices.size())
+	for index in range(sim.slices.size()):
+		_target_speeds[index] = sim.slices[index].target_speed
 
 
 func clear() -> void:
@@ -56,8 +67,7 @@ func update_all(ordered: Array[Kart]) -> void:
 
 func plan_for(kart: Kart, ordered: Array[Kart], index: int) -> Dictionary:
 	var horizon: float = horizon_seconds(kart)
-	var own: Dictionary = _trajectory(kart, horizon)
-	var obstacles: Array[Dictionary] = _collect_obstacles(kart, ordered, index, own, horizon)
+	var obstacles: Array[Dictionary] = _collect_obstacles(kart, ordered, index, horizon)
 	var plan: Dictionary = {
 		"obstacles": obstacles,
 		"groups": [],
@@ -79,7 +89,7 @@ func plan_for(kart: Kart, ordered: Array[Kart], index: int) -> Dictionary:
 	if lanes.is_empty():
 		return plan
 	var preferred_v: float = kart.target_v if _is_pass_state(kart) else sim.cruise_line_v(kart, kart.distance_along_track)
-	var solved: Dictionary = _solve(kart, groups, lanes, preferred_v, own)
+	var solved: Dictionary = _solve(kart, groups, lanes, preferred_v)
 	plan["feasible"] = bool(solved["feasible"])
 	if bool(solved["feasible"]):
 		var chosen: PackedFloat32Array = solved["lanes"]
@@ -133,27 +143,34 @@ func _trajectory(kart: Kart, horizon: float) -> Dictionary:
 	speeds.resize(steps + 1)
 	distances[0] = 0.0
 	speeds[0] = kart.guide_speed
-	var top: float = sim._guide._eff_top_speed(kart)
-	var accel: float = sim._guide._eff_accel(kart)
-	var condition: float = sim._guide._fuel_speed_factor(kart) * sim._guide._tyre_speed_factor(kart)
+	var guide: SimGuide = sim._guide
+	var top: float = guide._eff_top_speed(kart)
+	var speed_step: float = guide._eff_accel(kart) * TRAJECTORY_DT
+	var condition: float = guide._fuel_speed_factor(kart) * guide._tyre_speed_factor(kart)
+	var grip_scale: float = guide.corner_grip_scale(kart)
+	var corner_factor: float = kart.corner_speed_factor
+	var confidence: float = kart.corner_confidence
+	var boost: float = kart.boost_multiplier
 	var speed: float = kart.guide_speed
 	var origin: float = kart.body_distance_along_track
+	var lap_length: float = sim.lap_length
+	var spacing: float = sim.slice_spacing
+	var slice_count: int = _target_speeds.size()
+	var travelled: float = 0.0
 	for step in range(1, steps + 1):
 		var probe: float = clampf(speed * RaceSimulator.LOOKAHEAD_TIME_FACTOR, RaceSimulator.LOOKAHEAD_MIN_DISTANCE, RaceSimulator.LOOKAHEAD_MAX_DISTANCE)
-		var target: float = top
-		var probe_slice: TrackSlice = sim.get_slice_at_distance(origin + distances[step - 1] + probe)
-		if probe_slice != null:
-			target = minf(target, sim._guide._corner_speed_limit(kart, probe_slice))
-		target *= condition
-		speed = move_toward(speed, target, accel * TRAJECTORY_DT)
+		var slice_index: int = int(fposmod(origin + travelled + RaceSimulator.GUIDE_LEAD_DISTANCE + probe, lap_length) / spacing) % slice_count
+		var target: float = minf(top, _target_speeds[slice_index] * grip_scale * corner_factor * confidence * boost) * condition
+		speed = move_toward(speed, target, speed_step)
 		speeds[step] = speed
-		distances[step] = distances[step - 1] + speed * TRAJECTORY_DT
+		distances[step] = travelled + speed * TRAJECTORY_DT
+		travelled = distances[step]
 	var result: Dictionary = {"s": distances, "v": speeds}
 	_trajectories[kart] = result
 	return result
 
 
-func _collect_obstacles(kart: Kart, ordered: Array[Kart], index: int, own: Dictionary, horizon: float) -> Array[Dictionary]:
+func _collect_obstacles(kart: Kart, ordered: Array[Kart], index: int, horizon: float) -> Array[Dictionary]:
 	var result: Array[Dictionary] = []
 	var count: int = ordered.size()
 	if count < 2 or sim.lap_length <= 0.0:
@@ -166,8 +183,9 @@ func _collect_obstacles(kart: Kart, ordered: Array[Kart], index: int, own: Dicti
 		if not candidates.has(behind):
 			candidates.append(behind)
 	var half: Vector2 = sim._kart_half_extents(kart)
-	var own_s: PackedFloat32Array = own["s"]
-	var own_v: PackedFloat32Array = own["v"]
+	var own_s := PackedFloat32Array()
+	var own_v := PackedFloat32Array()
+	var look_range: float = maxf(kart.guide_speed, 1.0) * horizon
 	var steps: int = int(ceilf(horizon / TRAJECTORY_DT))
 	for other in candidates:
 		if other == null or other == kart or other.elevation_layer != kart.elevation_layer:
@@ -178,7 +196,13 @@ func _collect_obstacles(kart: Kart, ordered: Array[Kart], index: int, own: Dicti
 		var centre_delta: float = sim._nearest_lap_delta(kart.body_distance_along_track, other.body_distance_along_track)
 		var half_sum: float = half.x + other_half.x
 		var gap: float = centre_delta - half_sum
-		if gap > maxf(kart.guide_speed, 1.0) * horizon:
+		if gap > look_range or gap <= -2.0 * half_sum:
+			continue
+		if own_s.is_empty():
+			var own: Dictionary = _trajectory(kart, horizon)
+			own_s = own["s"]
+			own_v = own["v"]
+		if gap - own_s[steps] > UNREACHABLE_MARGIN:
 			continue
 		var other_traj: Dictionary = _trajectory(other, horizon)
 		var other_s: PackedFloat32Array = other_traj["s"]
@@ -218,7 +242,7 @@ func _predicted_lateral(other: Kart, seconds: float) -> float:
 	var future_distance: float = other.body_distance_along_track + other.guide_speed * seconds
 	var target_v: float = other.target_v
 	if other.state == GameEnums.GuideState.CRUISE:
-		target_v = sim.cruise_line_v(other, future_distance)
+		target_v = sim.cruise_line_v(other, future_distance) + float(sim._defense_offsets.get(other, 0.0))
 	return move_toward(other.body_lateral_offset, target_v, _lateral_rate(other.guide_speed) * maxf(seconds - BODY_LATERAL_DEAD_TIME, 0.0))
 
 
@@ -246,29 +270,49 @@ func _lane_grid(kart: Kart, slice: TrackSlice) -> PackedFloat32Array:
 	return lanes
 
 
-func _lane_free(kart: Kart, group: Dictionary, lane_v: float) -> bool:
-	var first: Dictionary = (group["obstacles"] as Array)[0]
-	var other: Kart = first["kart"]
+func _free_lanes(kart: Kart, group: Dictionary, lanes: PackedFloat32Array, preferred_v: float) -> Array:
+	var obstacles: Array = group["obstacles"]
+	var laterals := PackedFloat64Array()
+	var clearances := PackedFloat64Array()
+	for obstacle: Dictionary in obstacles:
+		laterals.append(obstacle["v"])
+		clearances.append(obstacle["clearance"])
+	var other: Kart = (obstacles[0] as Dictionary)["kart"]
 	var slice: TrackSlice = sim.get_slice_at_distance(other.body_distance_along_track)
+	var bounds := Vector2(-INF, INF)
 	if slice != null:
-		var bounds: Vector2 = sim._overtaking._pass_lane_bounds(slice, kart)
+		bounds = sim._overtaking._pass_lane_bounds(slice, kart)
+	var indices := PackedInt32Array()
+	var preferences := PackedFloat64Array()
+	for lane_index in range(lanes.size()):
+		var lane_v: float = lanes[lane_index]
 		if lane_v < bounds.x or lane_v > bounds.y:
-			return false
-	for obstacle in group["obstacles"]:
-		if absf(lane_v - float(obstacle["v"])) < float(obstacle["clearance"]):
-			return false
-	return true
+			continue
+		var is_free: bool = true
+		var tightest: float = 0.0
+		for obstacle_index in range(laterals.size()):
+			var separation: float = absf(lane_v - laterals[obstacle_index])
+			if separation < clearances[obstacle_index]:
+				is_free = false
+				break
+			tightest = maxf(tightest, clearances[obstacle_index] + COMFORT_MARGIN - separation)
+		if is_free:
+			indices.append(lane_index)
+			preferences.append(absf(lane_v - preferred_v) * PREFERRED_LANE_COST + tightest * COMFORT_COST)
+	return [indices, preferences]
 
 
 func _reach(speed: float, seconds: float) -> float:
 	return _lateral_rate(speed) * maxf(seconds - BODY_LATERAL_DEAD_TIME, 0.0)
 
 
-func _solve(kart: Kart, groups: Array[Dictionary], lanes: PackedFloat32Array, preferred_v: float, _own: Dictionary) -> Dictionary:
+func _solve(kart: Kart, groups: Array[Dictionary], lanes: PackedFloat32Array, preferred_v: float) -> Dictionary:
 	var lane_count: int = lanes.size()
 	var group_count: int = groups.size()
+	var body_v: float = kart.body_lateral_offset
 	var previous_cost := PackedFloat32Array()
 	previous_cost.resize(lane_count)
+	var previous_open := PackedInt32Array()
 	var parents: Array[PackedInt32Array] = []
 	var previous_exit: float = 0.0
 	for group_index in range(group_count):
@@ -276,26 +320,26 @@ func _solve(kart: Kart, groups: Array[Dictionary], lanes: PackedFloat32Array, pr
 		var reach: float = _reach(float(group["speed"]), float(group["enter"]) - previous_exit)
 		var cost := PackedFloat32Array()
 		cost.resize(lane_count)
+		cost.fill(INF)
 		var parent := PackedInt32Array()
 		parent.resize(lane_count)
-		var any_reachable: bool = false
-		for lane_index in range(lane_count):
-			cost[lane_index] = INF
-			parent[lane_index] = -1
+		parent.fill(-1)
+		var open := PackedInt32Array()
+		var free: Array = _free_lanes(kart, group, lanes, preferred_v)
+		var free_indices: PackedInt32Array = free[0]
+		var preferences: PackedFloat64Array = free[1]
+		for free_index in range(free_indices.size()):
+			var lane_index: int = free_indices[free_index]
 			var lane_v: float = lanes[lane_index]
-			if not _lane_free(kart, group, lane_v):
-				continue
-			var preference: float = absf(lane_v - preferred_v) * PREFERRED_LANE_COST
 			if group_index == 0:
-				if absf(lane_v - kart.body_lateral_offset) <= reach + 0.01:
-					cost[lane_index] = absf(lane_v - kart.body_lateral_offset) * LANE_CHANGE_COST + preference
-					any_reachable = true
+				var first_shift: float = absf(lane_v - body_v)
+				if first_shift <= reach + 0.01:
+					cost[lane_index] = first_shift * LANE_CHANGE_COST + preferences[free_index]
+					open.append(lane_index)
 				continue
 			var best: float = INF
 			var best_parent: int = -1
-			for from_index in range(lane_count):
-				if is_inf(previous_cost[from_index]):
-					continue
+			for from_index in previous_open:
 				var shift: float = absf(lane_v - lanes[from_index])
 				if shift > reach + 0.01:
 					continue
@@ -304,13 +348,17 @@ func _solve(kart: Kart, groups: Array[Dictionary], lanes: PackedFloat32Array, pr
 					best = total
 					best_parent = from_index
 			if best_parent >= 0:
-				cost[lane_index] = best + preference
+				cost[lane_index] = best + preferences[free_index]
 				parent[lane_index] = best_parent
-				any_reachable = true
-		if not any_reachable:
-			return {"feasible": false, "failed_group": group_index, "fail": _failure_reason(kart, group, lanes, reach, previous_cost, group_index)}
+				open.append(lane_index)
+		if open.is_empty():
+			var details: Dictionary = {}
+			if collect_failure_details:
+				details = _failure_reason(kart, group, lanes, free_indices, previous_open, reach, group_index)
+			return {"feasible": false, "failed_group": group_index, "fail": details}
 		parents.append(parent)
 		previous_cost = cost
+		previous_open = open
 		previous_exit = float(group["exit"])
 	var best_end: int = 0
 	for lane_index in range(lane_count):
@@ -325,20 +373,15 @@ func _solve(kart: Kart, groups: Array[Dictionary], lanes: PackedFloat32Array, pr
 	return {"feasible": true, "lanes": chosen}
 
 
-func _failure_reason(kart: Kart, group: Dictionary, lanes: PackedFloat32Array, reach: float, previous_cost: PackedFloat32Array, group_index: int) -> Dictionary:
-	var free_count: int = 0
+func _failure_reason(kart: Kart, group: Dictionary, lanes: PackedFloat32Array, free_indices: PackedInt32Array, previous_open: PackedInt32Array, reach: float, group_index: int) -> Dictionary:
 	var need: float = INF
-	for lane_index in range(lanes.size()):
-		if not _lane_free(kart, group, lanes[lane_index]):
-			continue
-		free_count += 1
+	for lane_index in free_indices:
 		if group_index == 0:
 			need = minf(need, absf(lanes[lane_index] - kart.body_lateral_offset))
 			continue
-		for from_index in range(lanes.size()):
-			if not is_inf(previous_cost[from_index]):
-				need = minf(need, absf(lanes[lane_index] - lanes[from_index]))
-	return {"reason": "blocked" if free_count == 0 else "reach", "group": group_index, "obstacles": (group["obstacles"] as Array).size(), "free_lanes": free_count, "need": need, "have": reach}
+		for from_index in previous_open:
+			need = minf(need, absf(lanes[lane_index] - lanes[from_index]))
+	return {"reason": "blocked" if free_indices.is_empty() else "reach", "group": group_index, "obstacles": (group["obstacles"] as Array).size(), "free_lanes": free_indices.size(), "need": need, "have": reach}
 
 
 func _brake_cap(kart: Kart, blocker: Dictionary) -> float:

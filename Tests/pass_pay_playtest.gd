@@ -101,7 +101,7 @@ func _on_pass_bonus_paid(passing: Node2D, passed: Node2D, amount: int) -> void:
 
 func _on_lap_completed(vehicle: Node2D) -> void:
 	_laps += 1
-	var lap_length: float = float(_simulator.get("lap_length"))
+	var lap_length: float = float(_simulator.get("authored_lap_length"))
 	var rate: float = float(_economy.get("configData").get("base_pay_rate_per_px"))
 	var tier: int = int(_economy.get("income_tier"))
 	_expected_base += rate * float(tier) * lap_length
@@ -126,7 +126,7 @@ func _run() -> void:
 	var cfg: Variant = _economy.get("configData")
 	print("PASSPAY configData_present=", cfg != null)
 	if cfg != null:
-		print("PASSPAY config_path=", cfg.resource_path, " base_pay_rate_per_px=", cfg.get("base_pay_rate_per_px"), " income_tier=", _economy.get("income_tier"), " lap_length=", snappedf(float(_simulator.get("lap_length")), 0.01), " pass_bonus_amount=", cfg.get("pass_bonus_amount"))
+		print("PASSPAY config_path=", cfg.resource_path, " base_pay_rate_per_px=", cfg.get("base_pay_rate_per_px"), " income_tier=", _economy.get("income_tier"), " lap_length=", snappedf(float(_simulator.get("authored_lap_length")), 0.01), " pass_bonus_amount=", cfg.get("pass_bonus_amount"))
 	_track.call("_unhandled_input", _key(KEY_F5))
 	print("PASSPAY mistakes_enabled=", _simulator.get("mistakes_enabled"), " overtaking_enabled=", _simulator.get("overtaking_enabled"))
 

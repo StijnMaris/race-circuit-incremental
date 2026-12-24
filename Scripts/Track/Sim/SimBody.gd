@@ -75,9 +75,9 @@ func _step_body(delta_time: float) -> void:
 
 		var local_slice: TrackSlice = sim._nearest_local_slice(kart)
 		if local_slice != null:
-			var relative_position: Vector2 = kart.position - local_slice.center_pos
-			kart.body_lateral_offset = relative_position.dot(local_slice.normal)
-			kart.body_distance_along_track = fposmod(local_slice.distance_along_track + relative_position.dot(local_slice.forward), sim.lap_length) if sim.lap_length > 0.0 else local_slice.distance_along_track + relative_position.dot(local_slice.forward)
+			var track_position: Vector2 = sim._geometry.track_position_near(kart.position, local_slice)
+			kart.body_distance_along_track = track_position.x
+			kart.body_lateral_offset = track_position.y
 			var previous_surface: GameEnums.SurfaceType = kart.surface
 			var new_surface: GameEnums.SurfaceType = GameEnums.SurfaceType.RUNOFF
 			var on_pit_lane: bool = kart.state == GameEnums.GuideState.PIT_EXIT or kart.state == GameEnums.GuideState.PIT_ENTRY or kart.state == GameEnums.GuideState.PIT_STOP
@@ -101,6 +101,9 @@ func _resolve_bumps() -> void:
 			continue
 		for other in sim.get_nearby_karts(kart_a, 5):
 			if other == null:
+				continue
+			var reach: float = sim._geometry._kart_half_extents(kart_a).length() + sim._geometry._kart_half_extents(other).length()
+			if (kart_a.position - other.position).length_squared() >= reach * reach:
 				continue
 			var kart_b_index: int = sim.karts.find(other)
 			if kart_b_index <= kart_a_index:

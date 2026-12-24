@@ -224,7 +224,7 @@ func _run() -> void:
 	risk_kart.set("boost_multiplier", 2.0)
 	var grip_scale: float = sqrt(clampf(float(risk_kart.get("grip")) / 8.0, 0.5, 2.0))
 	var safe_speed: float = sharp_slice.target_speed * grip_scale * float(risk_kart.get("corner_speed_factor")) * float(risk_kart.get("corner_confidence"))
-	risk_kart.set("guide_speed", safe_speed * 1.8)
+	risk_kart.set("guide_speed", safe_speed * 1.8 / RaceSimulator.BOOST_RISK_SPEED_SHARE)
 	var risk_sharp: float = float(simulator.call("_boost_risk_chance_per_sec", risk_kart, sharp_slice))
 	var risk_straight: float = float(simulator.call("_boost_risk_chance_per_sec", risk_kart, straight_slice))
 	print("SMOKE boost desired boosted=", int(desired_boosted), " plain=", int(desired_plain), " risk_sharp=", snappedf(risk_sharp, 0.01), " risk_straight=", snappedf(risk_straight, 0.01))
