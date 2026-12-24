@@ -406,8 +406,8 @@ func roll_driver_traits() -> void:
 	_traits_rolled = true
 
 
-func driver_top_speed_factor() -> float:
-	return (1.0 + (throttle_skill - 1.0) * THROTTLE_TOP_SPEED_SHARE) * (1.0 + (weight_factor() - 1.0) * WEIGHT_TOP_SPEED_SHARE)
+func driver_top_speed_factor(weight: float = weight_factor()) -> float:
+	return (1.0 + (throttle_skill - 1.0) * THROTTLE_TOP_SPEED_SHARE) * (1.0 + (weight - 1.0) * WEIGHT_TOP_SPEED_SHARE)
 
 
 func weight_factor() -> float:

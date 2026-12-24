@@ -175,13 +175,8 @@ func _collect_obstacles(kart: Kart, ordered: Array[Kart], index: int, horizon: f
 	var count: int = ordered.size()
 	if count < 2 or sim.lap_length <= 0.0:
 		return result
-	var candidates: Array[Kart] = []
-	for step in range(1, mini(MAX_OBSTACLES_AHEAD, count - 1) + 1):
-		candidates.append(ordered[(index + step) % count])
-	for step in range(1, mini(MAX_OBSTACLES_BEHIND, count - 1) + 1):
-		var behind: Kart = ordered[(index - step + count) % count]
-		if not candidates.has(behind):
-			candidates.append(behind)
+	var ahead_count: int = mini(MAX_OBSTACLES_AHEAD, count - 1)
+	var behind_count: int = mini(MAX_OBSTACLES_BEHIND, count - 1 - ahead_count)
 	var half_length: float = kart.half_extents.x
 	var own_distance: float = kart.body_distance_along_track
 	var lap_length: float = sim.lap_length
@@ -190,15 +185,15 @@ func _collect_obstacles(kart: Kart, ordered: Array[Kart], index: int, horizon: f
 	var own_v := PackedFloat32Array()
 	var look_range: float = maxf(kart.guide_speed, 1.0) * horizon
 	var steps: int = int(ceilf(horizon / TRAJECTORY_DT))
-	for other in candidates:
-		if other == null or other == kart or other.elevation_layer != kart.elevation_layer:
-			continue
-		if other.state == GameEnums.GuideState.PIT_STOP:
-			continue
+	for candidate in range(ahead_count + behind_count):
+		var offset: int = candidate + 1 if candidate < ahead_count else count - 1 - (candidate - ahead_count)
+		var other: Kart = ordered[(index + offset) % count]
 		var centre_delta: float = fposmod(other.body_distance_along_track - own_distance + half_lap, lap_length) - half_lap
 		var half_sum: float = half_length + other.half_extents.x
 		var gap: float = centre_delta - half_sum
 		if gap > look_range or gap <= -2.0 * half_sum:
+			continue
+		if other.elevation_layer != kart.elevation_layer or other.state == GameEnums.GuideState.PIT_STOP:
 			continue
 		if own_s.is_empty():
 			var own: Dictionary = _trajectory(kart, horizon)
@@ -229,7 +224,8 @@ func _collect_obstacles(kart: Kart, ordered: Array[Kart], index: int, horizon: f
 			"v": _predicted_lateral(other, (enter_time + exit_time) * 0.5),
 			"clearance": sim._overtaking._pass_clearance(kart, other),
 		})
-	result.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a["enter"]) < float(b["enter"]))
+	if result.size() > 1:
+		result.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a["enter"]) < float(b["enter"]))
 	return result
 
 

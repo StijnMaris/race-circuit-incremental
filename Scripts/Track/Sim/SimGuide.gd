@@ -15,8 +15,9 @@ func _init(owner: RaceSimulator) -> void:
 
 func refresh_step_cache(kart: Kart) -> void:
 	sim._geometry._kart_half_extents(kart)
-	kart.step_top_speed = kart.top_speed * kart.speed_multiplier * kart.driver_top_speed_factor()
-	kart.step_acceleration = kart.acceleration * kart.acceleration_multiplier * kart.throttle_skill * kart.weight_factor()
+	var weight: float = kart.weight_factor()
+	kart.step_top_speed = kart.top_speed * kart.speed_multiplier * kart.driver_top_speed_factor(weight)
+	kart.step_acceleration = kart.acceleration * kart.acceleration_multiplier * kart.throttle_skill * weight
 	kart.step_grip_scale = corner_grip_scale(kart)
 	refresh_condition(kart)
 
@@ -48,10 +49,14 @@ func _step_guide(delta_time: float) -> void:
 				kart.pass_target = null
 				kart.chosen_pass_side = 0.0
 			GameEvents.VehicleRecovered.emit(kart)
-		kart.bump_grip_timer = maxf(0.0, kart.bump_grip_timer - delta_time)
-		kart.mistake_timer = maxf(0.0, kart.mistake_timer - delta_time)
-		kart.mistake_cooldown = maxf(0.0, kart.mistake_cooldown - delta_time)
-		kart.pit_merge_timer = maxf(0.0, kart.pit_merge_timer - delta_time)
+		if kart.bump_grip_timer > 0.0:
+			kart.bump_grip_timer = maxf(0.0, kart.bump_grip_timer - delta_time)
+		if kart.mistake_timer > 0.0:
+			kart.mistake_timer = maxf(0.0, kart.mistake_timer - delta_time)
+		if kart.mistake_cooldown > 0.0:
+			kart.mistake_cooldown = maxf(0.0, kart.mistake_cooldown - delta_time)
+		if kart.pit_merge_timer > 0.0:
+			kart.pit_merge_timer = maxf(0.0, kart.pit_merge_timer - delta_time)
 
 		var risk_slice: TrackSlice = sim.get_slice_at_distance(kart.distance_along_track)
 
@@ -65,7 +70,7 @@ func _step_guide(delta_time: float) -> void:
 			var zone: int = risk_slice.corner_zone
 			var prev_zone: int = int(sim._last_corner_zones.get(kart, GameEnums.CornerZone.STRAIGHT))
 			sim._last_corner_zones[kart] = zone
-			if sim.mistakes_enabled and sim._is_racing_state(kart.state) and zone == GameEnums.CornerZone.ENTRY and prev_zone != GameEnums.CornerZone.ENTRY and kart.mistake_cooldown <= 0.0 and not sim._mistake_types.has(kart):
+			if sim.mistakes_enabled and zone == GameEnums.CornerZone.ENTRY and prev_zone != GameEnums.CornerZone.ENTRY and sim._is_racing_state(kart.state) and kart.mistake_cooldown <= 0.0 and not sim._mistake_types.has(kart):
 				var severity_n: float = clampf(risk_slice.corner_severity / 0.02, 0.0, 1.0)
 				var pressure: float = 1.5 if (kart.state == GameEnums.GuideState.FOLLOW or kart.state == GameEnums.GuideState.PASS_COMMIT) else 1.0
 				var mistake_chance: float = clampf((0.04 + 0.30 * severity_n) * (1.15 - kart.consistency) * pressure * kart.corner_confidence, 0.0, 0.35)
@@ -77,8 +82,6 @@ func _step_guide(delta_time: float) -> void:
 			var boost_chance_per_sec: float = sim._boost_risk_chance_per_sec(kart, risk_slice)
 			if boost_chance_per_sec > 0.0 and randf() < boost_chance_per_sec * delta_time:
 				sim._trigger_mistake(kart, sim._roll_boost_mistake_type(kart, risk_slice), risk_slice.corner_zone, false, -1)
-
-		sim.get_guide_world_pos(kart)
 
 		_update_slipstream(kart, delta_time)
 		_update_form(kart, delta_time)
@@ -116,7 +119,7 @@ func _step_guide(delta_time: float) -> void:
 				var lookahead_slice: TrackSlice = sim._geometry._lookahead_slice(kart)
 				kart.target_v = clampf(kart.target_v + float(sim._defense_offsets[kart]), lookahead_slice.usable_min_v, lookahead_slice.usable_max_v)
 
-		if sim._mistakes._active_mistake_type(kart) == int(GameEnums.MistakeType.RUNNING_WIDE) and sim._is_racing_state(kart.state):
+		if not sim._mistake_types.is_empty() and sim._mistakes._active_mistake_type(kart) == int(GameEnums.MistakeType.RUNNING_WIDE) and sim._is_racing_state(kart.state):
 			var wide_slice: TrackSlice = sim.get_slice_at_distance(kart.distance_along_track)
 			if wide_slice != null:
 				var out_sign: float = -signf(wide_slice.curvature) if absf(wide_slice.curvature) > 0.0005 else (1.0 if kart.lateral_offset >= 0.0 else -1.0)

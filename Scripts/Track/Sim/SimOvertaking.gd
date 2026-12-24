@@ -3,6 +3,7 @@ extends RefCounted
 
 const LANE_PREDICT_MAX_SECONDS: float = 3.0
 const PREDICTED_LANE_CLOSE_WEIGHT: float = 0.8
+const PASS_SLACK_MARGIN: float = 0.01
 const SIDE_UNKNOWN: int = 0
 const SIDE_AHEAD: int = 1
 const SIDE_BEHIND: int = 2
@@ -11,6 +12,9 @@ var sim: RaceSimulator
 var prediction_enabled: bool = true
 var _pass_roster: Array[Kart] = []
 var _pass_sides := PackedByteArray()
+var _pass_distances := PackedFloat64Array()
+var _pass_widths := PackedFloat64Array()
+var _pass_slack := PackedFloat64Array()
 var _corner_distances := PackedFloat32Array()
 
 
@@ -233,12 +237,14 @@ func cache_corners() -> void:
 func clear_pass_tracking() -> void:
 	_pass_roster.clear()
 	_pass_sides.clear()
+	_pass_slack.clear()
 
 
 func forget_kart(kart: Kart) -> void:
 	var index: int = _pass_roster.find(kart)
 	if index >= 0:
 		_forget_sides(index, _pass_roster.size())
+		_pass_slack.fill(0.0)
 
 
 func _forget_sides(index: int, count: int) -> void:
@@ -255,6 +261,7 @@ func _match_pass_roster() -> void:
 	var old_count: int = old_roster.size()
 	var count: int = sim.karts.size()
 	_pass_roster = sim.karts.duplicate()
+	_pass_slack.clear()
 	_pass_sides = PackedByteArray()
 	_pass_sides.resize(count * count)
 	var old_indices := PackedInt32Array()
@@ -268,12 +275,13 @@ func _match_pass_roster() -> void:
 				_pass_sides[i * count + j] = old_sides[old_indices[i] * old_count + old_indices[j]]
 
 
+## _pass_slack[i] is how far any gap in row i may still change before it can reach a limit that matters,
+## so a row is only scanned again once its karts have moved that far relative to kart i.
 func _detect_completed_passes() -> void:
 	_match_pass_roster()
 	var karts: Array[Kart] = _pass_roster
 	var lap_length: float = sim.lap_length
 	var half_lap: float = lap_length * 0.5
-	var tracking_range: float = lap_length * 0.25
 	var count: int = karts.size()
 	var distances := PackedFloat64Array()
 	var widths := PackedFloat64Array()
@@ -290,32 +298,71 @@ func _detect_completed_passes() -> void:
 			continue
 		distances[i] = kart.body_distance_along_track
 		widths[i] = 2.0 * kart.half_extents.y
+	var can_skip: bool = _pass_slack.size() == count and _pass_widths == widths
+	var moves := PackedFloat64Array()
+	moves.resize(count)
+	var least_move: float = INF
+	var most_move: float = -INF
+	if can_skip:
+		for i in range(count):
+			var move: float = fposmod(distances[i] - _pass_distances[i] + half_lap, lap_length) - half_lap
+			if is_nan(move):
+				if is_nan(distances[i]) != is_nan(_pass_distances[i]):
+					can_skip = false
+					break
+				continue
+			moves[i] = move
+			least_move = minf(least_move, move)
+			most_move = maxf(most_move, move)
+	if not can_skip:
+		_pass_slack.resize(count)
+		_pass_slack.fill(0.0)
+	_pass_distances = distances
+	_pass_widths = widths
 	for i in range(count):
 		if is_nan(distances[i]):
 			continue
-		var offset: float = distances[i]
-		var row: int = i * count
-		for j in range(i + 1, count):
-			var gap: float = fposmod(distances[j] - offset + half_lap, lap_length) - half_lap
-			var side: int = SIDE_AHEAD if gap > 0.0 else SIDE_BEHIND
-			var previous_side: int = _pass_sides[row + j]
-			var distance: float = absf(gap)
-			if distance > tracking_range:
-				if previous_side != SIDE_UNKNOWN:
-					_pass_sides[row + j] = SIDE_UNKNOWN
+		if can_skip:
+			var slack: float = _pass_slack[i] - maxf(most_move - moves[i], moves[i] - least_move)
+			_pass_slack[i] = slack
+			if slack > PASS_SLACK_MARGIN:
 				continue
-			if previous_side == side or is_nan(gap):
-				continue
-			var complete_gap: float = RaceSimulator.PASS_COMPLETE_LENGTHS * RaceSimulator.KART_LENGTH_WIDTH_FACTOR * maxf(widths[i], widths[j])
-			if distance <= complete_gap:
-				continue
-			_pass_sides[row + j] = side
-			if previous_side == SIDE_UNKNOWN:
-				continue
-			if side == SIDE_AHEAD:
-				GameEvents.OvertakeCompleted.emit(karts[j], karts[i])
-			else:
-				GameEvents.OvertakeCompleted.emit(karts[i], karts[j])
+		_pass_slack[i] = _scan_pass_row(i, distances, widths)
+
+
+func _scan_pass_row(i: int, distances: PackedFloat64Array, widths: PackedFloat64Array) -> float:
+	var lap_length: float = sim.lap_length
+	var half_lap: float = lap_length * 0.5
+	var tracking_range: float = lap_length * 0.25
+	var count: int = distances.size()
+	var offset: float = distances[i]
+	var own_width: float = widths[i]
+	var row: int = i * count
+	var slack: float = INF
+	for j in range(i + 1, count):
+		var gap: float = fposmod(distances[j] - offset + half_lap, lap_length) - half_lap
+		if is_nan(gap):
+			continue
+		var distance: float = absf(gap)
+		var complete_gap: float = RaceSimulator.PASS_COMPLETE_LENGTHS * RaceSimulator.KART_LENGTH_WIDTH_FACTOR * maxf(own_width, widths[j])
+		slack = minf(slack, minf(absf(distance - tracking_range), absf(distance - complete_gap)))
+		if distance > tracking_range:
+			_pass_sides[row + j] = SIDE_UNKNOWN
+			continue
+		if distance <= complete_gap:
+			continue
+		var side: int = SIDE_AHEAD if gap > 0.0 else SIDE_BEHIND
+		var previous_side: int = _pass_sides[row + j]
+		if previous_side == side:
+			continue
+		_pass_sides[row + j] = side
+		if previous_side == SIDE_UNKNOWN:
+			continue
+		if side == SIDE_AHEAD:
+			GameEvents.OvertakeCompleted.emit(_pass_roster[j], _pass_roster[i])
+		else:
+			GameEvents.OvertakeCompleted.emit(_pass_roster[i], _pass_roster[j])
+	return slack
 
 
 func _is_in_pit_state(kart: Kart) -> bool:

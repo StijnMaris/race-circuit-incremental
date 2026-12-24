@@ -6,6 +6,7 @@ extends Node2D
 ## them when this node's transform is identity.
 
 const FIXED_DT: float = 1.0 / 60.0
+const RACING_STATES: int = (1 << GameEnums.GuideState.CRUISE) | (1 << GameEnums.GuideState.FOLLOW) | (1 << GameEnums.GuideState.PASS_SETUP) | (1 << GameEnums.GuideState.PASS_COMMIT) | (1 << GameEnums.GuideState.REJOIN_LINE)
 const MAX_STEPS_PER_FRAME: int = 12
 const CACHED_NEARBY_WINDOW: int = 5
 const REFERENCE_GRIP_STAT: float = 8.0
@@ -640,11 +641,7 @@ func _eff_turn_rate(kart: Kart) -> float:
 
 
 func _is_racing_state(state: int) -> bool:
-	match state:
-		GameEnums.GuideState.CRUISE, GameEnums.GuideState.FOLLOW, GameEnums.GuideState.PASS_SETUP, GameEnums.GuideState.PASS_COMMIT, GameEnums.GuideState.REJOIN_LINE:
-			return true
-		_:
-			return false
+	return (RACING_STATES >> state) & 1 == 1
 
 
 func _is_sport_class(kart: Kart) -> bool:

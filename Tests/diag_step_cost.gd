@@ -4,10 +4,17 @@ const WATCHDOG_SECONDS: float = 400.0
 const FIELD_SIZES: Array[int] = [8, 16, 24]
 const STEPS: int = 1500
 const WARMUP_STEPS: int = 200
+const EVENT_NAMES: Array[StringName] = [&"OvertakeCompleted", &"LapCompleted", &"MistakeOccurred", &"VehicleSpun", &"VehicleBumped", &"VehicleRecovered", &"VehicleWentOffTrack", &"VehicleMergedFromPit"]
 const CLASS_IDS: Array[StringName] = [&"JunkKart", &"RentalKart", &"SportKart", &"MX5", &"GT4", &"Formula4", &"GT3", &"Formula1"]
+
+var _simulator: RaceSimulator
+var _event_hash: int = 0
+var _event_count: int = 0
 
 
 func _ready() -> void:
+	for event_name in EVENT_NAMES:
+		GameEvents.connect(event_name, _on_event.bind(event_name))
 	get_tree().create_timer(WATCHDOG_SECONDS, true, false, true).timeout.connect(func() -> void:
 		print("STEPCOST WATCHDOG TIMEOUT")
 		get_tree().quit()
@@ -30,6 +37,9 @@ func _measure(field_size: int, track_index: int) -> void:
 	main.get_node("MainMenu").call("StartGame")
 	var track: Node = _find(main)
 	var simulator: RaceSimulator = track.get("simulator") as RaceSimulator
+	_simulator = simulator
+	_event_hash = 0
+	_event_count = 0
 	simulator.set_process(false)
 	track.set_process(false)
 	track.call("_apply_track", track_index)
@@ -55,9 +65,18 @@ func _measure(field_size: int, track_index: int) -> void:
 			total_us.append(d - a)
 		for kart in simulator.karts:
 			running = hash([running, kart.position, kart.velocity, kart.heading, kart.guide_speed, kart.lateral_offset, kart.target_v, kart.slipstream, kart.fuel, kart.tyre_condition, int(kart.state)])
-	print("STEPCOST karts=%d track=%d median_us guide=%d body=%d bumps=%d total=%d p95=%d hash=%d" % [simulator.karts.size(), track_index, _percentile(guide_us, 0.5), _percentile(body_us, 0.5), _percentile(bumps_us, 0.5), _percentile(total_us, 0.5), _percentile(total_us, 0.95), running])
+	print("STEPCOST karts=%d track=%d median_us guide=%d body=%d bumps=%d total=%d p95=%d hash=%d%d events=%d" % [simulator.karts.size(), track_index, _percentile(guide_us, 0.5), _percentile(body_us, 0.5), _percentile(bumps_us, 0.5), _percentile(total_us, 0.5), _percentile(total_us, 0.95), running, _event_hash, _event_count])
 	main.free()
 	await get_tree().process_frame
+
+
+func _on_event(a: Variant = null, b: Variant = null, c: Variant = null, d: Variant = null) -> void:
+	_event_count += 1
+	_event_hash = hash([_event_hash, _event_key(a), _event_key(b), _event_key(c), _event_key(d)])
+
+
+func _event_key(value: Variant) -> Variant:
+	return _simulator.karts.find(value) if value is Kart else value
 
 
 func _percentile(values: PackedInt64Array, share: float) -> int:

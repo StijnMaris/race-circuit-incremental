@@ -222,7 +222,7 @@ func _lookahead_slice(kart: Kart, distance_factor: float = 1.0) -> TrackSlice:
 	if kart == null:
 		return null
 	var offset: float = clampf(kart.guide_speed * RaceSimulator.LOOKAHEAD_TIME_FACTOR, RaceSimulator.LOOKAHEAD_MIN_DISTANCE, RaceSimulator.LOOKAHEAD_MAX_DISTANCE)
-	return get_slice_at_distance(kart.distance_along_track + offset * distance_factor)
+	return sim.get_slice_at_distance(kart.distance_along_track + offset * distance_factor)
 
 
 func _lateral_target_slice(kart: Kart) -> TrackSlice:

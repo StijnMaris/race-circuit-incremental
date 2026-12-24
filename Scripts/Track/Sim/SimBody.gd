@@ -54,10 +54,12 @@ func _step_body(delta_time: float) -> void:
 			var desired_speed: float = sim._guide._desired_speed(kart)
 
 			var forward_direction: Vector2 = Vector2.from_angle(kart.heading)
-			var forward_speed: float = kart.velocity.dot(forward_direction)
+			var velocity: Vector2 = kart.velocity
+			var along_speed: float = velocity.dot(forward_direction)
+			var forward_speed: float = along_speed
 			var rate: float = sim._guide._eff_accel(kart) if desired_speed > forward_speed else sim._guide._eff_braking(kart)
 			forward_speed = move_toward(forward_speed, desired_speed, rate * delta_time)
-			var lateral_velocity: Vector2 = kart.velocity - forward_direction * kart.velocity.dot(forward_direction)
+			var lateral_velocity: Vector2 = velocity - forward_direction * along_speed
 			var grip_factor: float = clampf(sim._guide._eff_grip(kart) * delta_time, 0.0, 1.0)
 			if kart.bump_grip_timer > 0.0:
 				grip_factor *= RaceSimulator.BUMP_GRIP_FACTOR
