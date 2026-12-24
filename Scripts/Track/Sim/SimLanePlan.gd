@@ -14,6 +14,7 @@ const BODY_LATERAL_DEAD_TIME: float = 0.04
 const PLAN_EVERY_TICKS: int = 3
 const BRAKE_SAFETY_GAP: float = 1.0
 const UNREACHABLE_MARGIN: float = 0.001
+const SCAN_BLOCK: int = 8
 const LANE_CHANGE_COST: float = 1.0
 const PREFERRED_LANE_COST: float = 0.3
 const COMFORT_MARGIN: float = 8.0
@@ -143,11 +144,10 @@ func _trajectory(kart: Kart, horizon: float) -> Dictionary:
 	speeds.resize(steps + 1)
 	distances[0] = 0.0
 	speeds[0] = kart.guide_speed
-	var guide: SimGuide = sim._guide
-	var top: float = guide._eff_top_speed(kart)
-	var speed_step: float = guide._eff_accel(kart) * TRAJECTORY_DT
-	var condition: float = guide._fuel_speed_factor(kart) * guide._tyre_speed_factor(kart)
-	var grip_scale: float = guide.corner_grip_scale(kart)
+	var top: float = kart.step_top_speed * kart.form_factor * kart.boost_multiplier
+	var speed_step: float = kart.step_acceleration * sim._guide._slipstream_accel_factor(kart) * kart.boost_multiplier * kart.step_tyre_factor * TRAJECTORY_DT
+	var condition: float = kart.step_fuel_factor * kart.step_tyre_factor
+	var grip_scale: float = kart.step_grip_scale
 	var corner_factor: float = kart.corner_speed_factor
 	var confidence: float = kart.corner_confidence * kart.form_factor
 	var boost: float = kart.boost_multiplier
@@ -182,7 +182,10 @@ func _collect_obstacles(kart: Kart, ordered: Array[Kart], index: int, horizon: f
 		var behind: Kart = ordered[(index - step + count) % count]
 		if not candidates.has(behind):
 			candidates.append(behind)
-	var half: Vector2 = sim._kart_half_extents(kart)
+	var half_length: float = kart.half_extents.x
+	var own_distance: float = kart.body_distance_along_track
+	var lap_length: float = sim.lap_length
+	var half_lap: float = lap_length * 0.5
 	var own_s := PackedFloat32Array()
 	var own_v := PackedFloat32Array()
 	var look_range: float = maxf(kart.guide_speed, 1.0) * horizon
@@ -192,9 +195,8 @@ func _collect_obstacles(kart: Kart, ordered: Array[Kart], index: int, horizon: f
 			continue
 		if other.state == GameEnums.GuideState.PIT_STOP:
 			continue
-		var other_half: Vector2 = sim._kart_half_extents(other)
-		var centre_delta: float = sim._nearest_lap_delta(kart.body_distance_along_track, other.body_distance_along_track)
-		var half_sum: float = half.x + other_half.x
+		var centre_delta: float = fposmod(other.body_distance_along_track - own_distance + half_lap, lap_length) - half_lap
+		var half_sum: float = half_length + other.half_extents.x
 		var gap: float = centre_delta - half_sum
 		if gap > look_range or gap <= -2.0 * half_sum:
 			continue
@@ -207,17 +209,10 @@ func _collect_obstacles(kart: Kart, ordered: Array[Kart], index: int, horizon: f
 		var other_traj: Dictionary = _trajectory(other, horizon)
 		var other_s: PackedFloat32Array = other_traj["s"]
 		var other_v: PackedFloat32Array = other_traj["v"]
-		var enter_step: int = -1
-		var exit_step: int = -1
-		for step in range(0, steps + 1):
-			var front_gap: float = centre_delta + other_s[step] - own_s[step] - half_sum
-			if enter_step < 0 and front_gap <= 0.0:
-				enter_step = step
-			if front_gap <= -2.0 * half_sum:
-				exit_step = step
-				break
+		var enter_step: int = _first_step_within(centre_delta, half_sum, other_s, own_s, 0, steps, 0.0)
 		if enter_step < 0:
 			continue
+		var exit_step: int = _first_step_within(centre_delta, half_sum, other_s, own_s, enter_step, steps, -2.0 * half_sum)
 		if exit_step == 0:
 			continue
 		if exit_step < 0:
@@ -236,6 +231,21 @@ func _collect_obstacles(kart: Kart, ordered: Array[Kart], index: int, horizon: f
 		})
 	result.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a["enter"]) < float(b["enter"]))
 	return result
+
+
+## Skips whole blocks that cannot reach the threshold; this relies on travelled distances never decreasing.
+func _first_step_within(centre_delta: float, half_sum: float, other_s: PackedFloat32Array, own_s: PackedFloat32Array, from_step: int, last_step: int, threshold: float) -> int:
+	var step: int = from_step
+	while step <= last_step:
+		var block_end: int = mini(step + SCAN_BLOCK - 1, last_step)
+		if centre_delta + other_s[step] - own_s[block_end] - half_sum > threshold + UNREACHABLE_MARGIN:
+			step = block_end + 1
+			continue
+		while step <= block_end:
+			if centre_delta + other_s[step] - own_s[step] - half_sum <= threshold:
+				return step
+			step += 1
+	return -1
 
 
 func _predicted_lateral(other: Kart, seconds: float) -> float:

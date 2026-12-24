@@ -150,7 +150,11 @@ var config_data: ConfigData
 var events_enabled: bool = true
 var mistakes_enabled: bool = true
 var overtaking_enabled: bool = true
-var kart_width_scale: float = 1.0
+var kart_width_scale: float = 1.0:
+	set(value):
+		kart_width_scale = value
+		for kart in karts:
+			_geometry._kart_half_extents(kart)
 
 var slices: Array[TrackSlice] = []
 var lap_length: float = 0.0
@@ -167,6 +171,7 @@ var karts: Array[Kart] = []
 
 var _accumulator: float = 0.0
 var _sorted_karts: Array[Kart] = []
+var _sorted_source: Array[Kart] = []
 var _nearby_cache: Dictionary = {}
 var _defense_offsets: Dictionary = {}
 var _mistake_types: Dictionary = {}
@@ -295,6 +300,7 @@ func add_kart(kart: Kart) -> void:
 		_lap_travel[kart] = 0.0
 	if kart.get_parent() == null:
 		add_child(kart)
+	_guide.refresh_step_cache(kart)
 
 
 func remove_kart(kart: Kart) -> void:
@@ -412,6 +418,26 @@ func _build_sorted_karts() -> Array[Kart]:
 			sorted_karts.append(kart)
 	sorted_karts.sort_custom(func(kart_a: Kart, kart_b: Kart) -> bool: return kart_a.distance_along_track < kart_b.distance_along_track)
 	return sorted_karts
+
+
+func _refresh_sorted_karts() -> void:
+	if _is_order_current():
+		return
+	_sorted_karts = _build_sorted_karts()
+	_sorted_source = karts.duplicate()
+	_nearby_cache.clear()
+
+
+func _is_order_current() -> bool:
+	if _sorted_source != karts:
+		return false
+	var previous: float = -INF
+	for kart in _sorted_karts:
+		var distance: float = kart.distance_along_track
+		if distance <= previous:
+			return false
+		previous = distance
+	return true
 
 
 func _append_neighbor(neighbors: Array[Kart], other: Kart, kart: Kart) -> void:

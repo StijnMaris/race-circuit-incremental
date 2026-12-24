@@ -6,23 +6,40 @@ const SLIPSTREAM_SEARCH_MARGIN: float = 60.0
 
 var sim: RaceSimulator
 var early_cap_release: bool = true
+var _body_distances := PackedFloat64Array()
 
 
 func _init(owner: RaceSimulator) -> void:
 	sim = owner
 
 
+func refresh_step_cache(kart: Kart) -> void:
+	sim._geometry._kart_half_extents(kart)
+	kart.step_top_speed = kart.top_speed * kart.speed_multiplier * kart.driver_top_speed_factor()
+	kart.step_acceleration = kart.acceleration * kart.acceleration_multiplier * kart.throttle_skill * kart.weight_factor()
+	kart.step_grip_scale = corner_grip_scale(kart)
+	refresh_condition(kart)
+
+
+func refresh_condition(kart: Kart) -> void:
+	kart.step_fuel_factor = _fuel_speed_factor(kart)
+	kart.step_tyre_factor = _tyre_speed_factor(kart)
+
+
 func _step_guide(delta_time: float) -> void:
 	if sim.slices.is_empty() or sim.lap_length <= 0.0:
 		return
 	sim._prune_pit_queues()
-	sim._sorted_karts = sim._build_sorted_karts()
-	sim._nearby_cache.clear()
+	sim._refresh_sorted_karts()
+	for kart in sim.karts:
+		if kart != null:
+			refresh_step_cache(kart)
 	sim._update_overtaking()
+	_collect_body_distances()
 	for kart in sim.karts:
 		if kart == null:
 			continue
-		if sim._mistake_types.has(kart) and kart.mistake_timer <= 0.0:
+		if kart.mistake_timer <= 0.0 and sim._mistake_types.has(kart):
 			sim._mistake_types.erase(kart)
 			sim._mistake_durations.erase(kart)
 			kart.spin_incident_id = -1
@@ -39,9 +56,10 @@ func _step_guide(delta_time: float) -> void:
 		var risk_slice: TrackSlice = sim.get_slice_at_distance(kart.distance_along_track)
 
 		if sim._is_racing_state(kart.state):
-			sim._deplete_wear(kart, risk_slice, delta_time)
+			sim._pit._deplete_wear(kart, risk_slice, delta_time)
+			refresh_condition(kart)
 			_record_stint_speeds(kart, risk_slice)
-			sim._check_pit_entry(kart)
+			sim._pit._check_pit_entry(kart)
 
 		if risk_slice != null:
 			var zone: int = risk_slice.corner_zone
@@ -69,9 +87,6 @@ func _step_guide(delta_time: float) -> void:
 		if not is_pit_state:
 			kart.guide_speed = _guide_speed_holding_lead(kart)
 
-		var lookahead_slice: TrackSlice = sim._lookahead_slice(kart)
-		var lateral_slice: TrackSlice = sim._lateral_target_slice(kart)
-
 		if kart.state == GameEnums.GuideState.PIT_ENTRY:
 			kart.target_v = sim._pit_entry_lateral_at(kart, kart.distance_along_track)
 			kart.guide_speed = move_toward(kart.guide_speed, sim._pit.pit_approach_speed(kart, sim.lane_d(kart.distance_along_track), sim._pit.pit_stop_lane(kart)), _eff_braking(kart) * delta_time)
@@ -92,15 +107,16 @@ func _step_guide(delta_time: float) -> void:
 					kart.state = GameEnums.GuideState.CRUISE
 					GameEvents.VehicleMergedFromPit.emit(kart)
 		elif kart.state == GameEnums.GuideState.CRUISE or kart.state == GameEnums.GuideState.REJOIN_LINE:
-			if lateral_slice != null:
-				kart.target_v = sim.cruise_line_v(kart, kart.distance_along_track)
-				if sim._defense_offsets.has(kart):
-					kart.target_v = clampf(kart.target_v + float(sim._defense_offsets[kart]), lateral_slice.usable_min_v, lateral_slice.usable_max_v)
+			kart.target_v = sim._geometry.cruise_line_v(kart, kart.distance_along_track)
+			if sim._defense_offsets.has(kart):
+				var lateral_slice: TrackSlice = sim._geometry._lateral_target_slice(kart)
+				kart.target_v = clampf(kart.target_v + float(sim._defense_offsets[kart]), lateral_slice.usable_min_v, lateral_slice.usable_max_v)
 		elif kart.state == GameEnums.GuideState.FOLLOW:
-			if lookahead_slice != null and sim._defense_offsets.has(kart):
+			if sim._defense_offsets.has(kart):
+				var lookahead_slice: TrackSlice = sim._geometry._lookahead_slice(kart)
 				kart.target_v = clampf(kart.target_v + float(sim._defense_offsets[kart]), lookahead_slice.usable_min_v, lookahead_slice.usable_max_v)
 
-		if sim._active_mistake_type(kart) == int(GameEnums.MistakeType.RUNNING_WIDE) and sim._is_racing_state(kart.state):
+		if sim._mistakes._active_mistake_type(kart) == int(GameEnums.MistakeType.RUNNING_WIDE) and sim._is_racing_state(kart.state):
 			var wide_slice: TrackSlice = sim.get_slice_at_distance(kart.distance_along_track)
 			if wide_slice != null:
 				var out_sign: float = -signf(wide_slice.curvature) if absf(wide_slice.curvature) > 0.0005 else (1.0 if kart.lateral_offset >= 0.0 else -1.0)
@@ -121,10 +137,10 @@ func _step_guide(delta_time: float) -> void:
 
 		var lateral_speed: float = RaceSimulator.LATERAL_SPEED
 		if kart.state == GameEnums.GuideState.PASS_SETUP and kart.pass_target != null and is_instance_valid(kart.pass_target) and not sim._is_spinning(kart.pass_target):
-			var urgency: float = clampf((RaceSimulator.PASS_SETUP_LATERAL_FAR_GAP - sim._body_gap_ahead(kart, kart.pass_target)) / (RaceSimulator.PASS_SETUP_LATERAL_FAR_GAP - RaceSimulator.COMMIT_DISTANCE), 0.0, 1.0)
+			var urgency: float = clampf((RaceSimulator.PASS_SETUP_LATERAL_FAR_GAP - sim._overtaking._body_gap_ahead(kart, kart.pass_target)) / (RaceSimulator.PASS_SETUP_LATERAL_FAR_GAP - RaceSimulator.COMMIT_DISTANCE), 0.0, 1.0)
 			lateral_speed = lerpf(RaceSimulator.PASS_SETUP_LATERAL_SPEED, RaceSimulator.LATERAL_SPEED, urgency)
 		kart.lateral_offset = move_toward(kart.lateral_offset, kart.target_v, lateral_speed * delta_time)
-		kart.current_slice_index = sim._slice_index_at_distance(kart.distance_along_track)
+		kart.current_slice_index = sim._geometry._slice_index_at_distance(kart.distance_along_track)
 
 
 func _guide_speed_holding_lead(kart: Kart) -> float:
@@ -146,26 +162,30 @@ func _cruise_target_v(kart: Kart, target_slice: TrackSlice) -> float:
 func _desired_speed(kart: Kart) -> float:
 	if kart == null:
 		return 0.0
-	var mistake_type_speed: int = sim._active_mistake_type(kart)
-	if mistake_type_speed == int(GameEnums.MistakeType.SPINOUT):
+	var mistake_type: int = sim._mistakes._active_mistake_type(kart)
+	if mistake_type == int(GameEnums.MistakeType.SPINOUT):
 		return 0.0
-	if kart.state == GameEnums.GuideState.PIT_STOP or kart.state == GameEnums.GuideState.PIT_ENTRY:
+	var state: int = kart.state
+	if state == GameEnums.GuideState.PIT_STOP or state == GameEnums.GuideState.PIT_ENTRY:
 		return sim._pit.pit_body_approach_speed(kart)
-	var desired: float = _eff_top_speed(kart)
-	var is_deep_entry_early: bool = mistake_type_speed == int(GameEnums.MistakeType.DEEP_ENTRY) and kart.mistake_timer > float(sim._mistake_durations.get(kart, 0.0)) - RaceSimulator.DEEP_ENTRY_DELAY
-	var lookahead_slice: TrackSlice = sim._lookahead_slice(kart)
+	var top_speed: float = _eff_top_speed(kart)
+	var desired: float = top_speed
+	var is_deep_entry_early: bool = mistake_type == int(GameEnums.MistakeType.DEEP_ENTRY) and kart.mistake_timer > float(sim._mistake_durations.get(kart, 0.0)) - RaceSimulator.DEEP_ENTRY_DELAY
+	var lookahead_slice: TrackSlice = sim._geometry._lookahead_slice(kart)
+	var braking_limit: float = _braking_speed_limit(kart, lookahead_slice) if lookahead_slice != null else INF
 	if is_deep_entry_early:
-		desired = _eff_top_speed(kart) * 0.97
+		desired = top_speed * 0.97
 	elif lookahead_slice != null:
-		desired = minf(desired, _braking_speed_limit(kart, lookahead_slice))
+		desired = minf(desired, braking_limit)
 	if kart.slipstream > 0.0 and sim.config_data != null:
-		desired = _slipstreamed_speed(kart, desired, lookahead_slice)
-	if (kart.state == GameEnums.GuideState.FOLLOW or kart.state == GameEnums.GuideState.PASS_SETUP or kart.state == GameEnums.GuideState.PASS_COMMIT) and kart.pass_target != null and is_instance_valid(kart.pass_target):
+		desired = _slipstreamed_speed(kart, desired, top_speed, lookahead_slice, braking_limit)
+	if (state == GameEnums.GuideState.FOLLOW or state == GameEnums.GuideState.PASS_SETUP or state == GameEnums.GuideState.PASS_COMMIT) and kart.pass_target != null and is_instance_valid(kart.pass_target):
 		var leader: Kart = kart.pass_target
 		if _follow_cap_applies(kart, leader):
-			var body_gap: float = sim._body_gap_ahead(kart, leader)
+			var overtaking: SimOvertaking = sim._overtaking
+			var body_gap: float = overtaking._body_gap_ahead(kart, leader)
 			var cap_rate: float = RaceSimulator.FOLLOW_CAP_RATE
-			if kart.state != GameEnums.GuideState.FOLLOW and absf(kart.lateral_offset - leader.body_lateral_offset) >= sim._pass_clearance(kart, leader):
+			if state != GameEnums.GuideState.FOLLOW and absf(kart.lateral_offset - leader.body_lateral_offset) >= overtaking._pass_clearance(kart, leader):
 				cap_rate = RaceSimulator.FOLLOW_CAP_LANE_RATE
 			var cap: float = leader.velocity.length() + clampf(body_gap - RaceSimulator.FOLLOW_CAP_MIN_GAP, -RaceSimulator.FOLLOW_CAP_MAX_EXTRA_GAP, RaceSimulator.FOLLOW_CAP_MAX_EXTRA_GAP) * cap_rate
 			desired = minf(desired, maxf(cap, 0.0))
@@ -177,11 +197,11 @@ func _desired_speed(kart: Kart) -> float:
 	return desired
 
 
-func _slipstreamed_speed(kart: Kart, desired: float, lookahead_slice: TrackSlice) -> float:
-	var boosted: float = desired + _eff_top_speed(kart) * sim.config_data.slipstream_speed_bonus * kart.slipstream
+func _slipstreamed_speed(kart: Kart, desired: float, top_speed: float, lookahead_slice: TrackSlice, braking_limit: float) -> float:
+	var boosted: float = desired + top_speed * sim.config_data.slipstream_speed_bonus * kart.slipstream
 	if lookahead_slice != null:
 		var allowance: float = sim.config_data.slipstream_straight_allowance * kart.slipstream * _straightness(lookahead_slice)
-		boosted = minf(boosted, _braking_speed_limit(kart, lookahead_slice) * (1.0 + allowance))
+		boosted = minf(boosted, braking_limit * (1.0 + allowance))
 	return maxf(desired, boosted)
 
 
@@ -240,17 +260,32 @@ func _update_form(kart: Kart, delta_time: float) -> void:
 	kart.form_factor = 1.0 + kart.form * config.driver_form_spread * (1.5 - kart.consistency)
 
 
+func _collect_body_distances() -> void:
+	var karts: Array[Kart] = sim.karts
+	_body_distances.resize(karts.size())
+	for index in range(karts.size()):
+		_body_distances[index] = karts[index].body_distance_along_track if karts[index] != null else NAN
+
+
 func _wake_strength(kart: Kart, config: ConfigData) -> float:
+	var karts: Array[Kart] = sim.karts
+	if _body_distances.size() != karts.size():
+		_collect_body_distances()
 	var strongest: float = 0.0
-	for other in sim.karts:
-		if other == null or other == kart or not sim._is_racing_state(other.state) or sim._is_spinning(other):
+	var lap_length: float = sim.lap_length
+	var half_lap: float = lap_length * 0.5
+	var own_distance: float = kart.body_distance_along_track
+	var search_length: float = config.slipstream_length + SLIPSTREAM_SEARCH_MARGIN
+	for index in range(_body_distances.size()):
+		var centre_delta: float = fposmod(_body_distances[index] - own_distance + half_lap, lap_length) - half_lap
+		if not (centre_delta > 0.0 and centre_delta <= search_length):
 			continue
-		var centre_delta: float = sim._nearest_lap_delta(kart.body_distance_along_track, other.body_distance_along_track)
-		if centre_delta <= 0.0 or centre_delta > config.slipstream_length + SLIPSTREAM_SEARCH_MARGIN:
+		var other: Kart = karts[index]
+		if other == kart or absf(kart.body_lateral_offset - other.body_lateral_offset) > config.slipstream_width:
 			continue
-		if absf(kart.body_lateral_offset - other.body_lateral_offset) > config.slipstream_width:
+		if not sim._is_racing_state(other.state):
 			continue
-		var gap: float = sim._body_gap_ahead(kart, other)
+		var gap: float = sim._overtaking._body_gap_ahead(kart, other)
 		strongest = maxf(strongest, clampf(1.0 - gap / config.slipstream_length, 0.0, 1.0))
 	return strongest
 
@@ -264,13 +299,13 @@ func predicted_speed(kart: Kart, seconds: float) -> float:
 
 
 func _follow_cap_applies(kart: Kart, leader: Kart) -> bool:
-	var body_gap: float = sim._body_gap_ahead(kart, leader)
+	var body_gap: float = sim._overtaking._body_gap_ahead(kart, leader)
 	var body_behind: bool = sim._nearest_lap_delta(kart.body_distance_along_track, leader.body_distance_along_track) > 0.0
 	if body_gap >= RaceSimulator.FOLLOW_CAP_DISTANCE or not body_behind:
 		sim._cap_released.erase(kart)
 		return false
 	var separation: float = absf(kart.body_lateral_offset - leader.body_lateral_offset)
-	var clearance: float = sim._pass_clearance(kart, leader)
+	var clearance: float = sim._overtaking._pass_clearance(kart, leader)
 	var released: bool = bool(sim._cap_released.get(kart, false))
 	if separation >= clearance:
 		released = true
@@ -301,7 +336,7 @@ func corner_grip_scale(kart: Kart) -> float:
 
 
 func _corner_speed_limit(kart: Kart, slice: TrackSlice) -> float:
-	return slice.target_speed * corner_grip_scale(kart) * kart.corner_speed_factor * kart.corner_confidence * kart.form_factor * kart.boost_multiplier
+	return slice.target_speed * kart.step_grip_scale * kart.corner_speed_factor * kart.corner_confidence * kart.form_factor * kart.boost_multiplier
 
 
 func _braking_speed_limit(kart: Kart, lookahead_slice: TrackSlice) -> float:
@@ -316,10 +351,13 @@ func _braking_speed_limit(kart: Kart, lookahead_slice: TrackSlice) -> float:
 
 
 func _record_stint_speeds(kart: Kart, _slice: TrackSlice) -> void:
-	var lookahead_slice: TrackSlice = sim._lookahead_slice(kart)
-	if kart.boost_multiplier > 1.0 or lookahead_slice == null:
+	if kart.boost_multiplier > 1.0:
 		return
-	var in_corner: bool = _corner_speed_limit(kart, lookahead_slice) * _tyre_speed_factor(kart) < _eff_top_speed(kart) * RaceSimulator.STINT_CORNER_SPEED_FRACTION
+	var lookahead_slice: TrackSlice = sim._geometry._lookahead_slice(kart)
+	if lookahead_slice == null:
+		return
+	var top_speed: float = kart.step_top_speed * kart.form_factor * kart.boost_multiplier
+	var in_corner: bool = _corner_speed_limit(kart, lookahead_slice) * kart.step_tyre_factor < top_speed * RaceSimulator.STINT_CORNER_SPEED_FRACTION
 	kart.record_speed_sample(kart.velocity.length(), in_corner)
 
 

@@ -19,6 +19,8 @@ var sim: RaceSimulator
 var enabled: bool = true
 var _duels: Dictionary = {}
 var _cooldowns: Dictionary = {}
+var _pace_serial: int = 0
+var _pace_cache_open: bool = false
 var _fallback_config := ConfigData.new()
 
 
@@ -58,8 +60,28 @@ func speed_advantage(attacker: Kart, leader: Kart) -> float:
 	return maxf(pace_advantage(attacker, leader), closing_advantage)
 
 
+func open_pace_cache() -> void:
+	_pace_serial += 1
+	_pace_cache_open = true
+
+
+func close_pace_cache() -> void:
+	_pace_cache_open = false
+
+
 func pace_advantage(attacker: Kart, leader: Kart) -> float:
-	return _time_ahead(leader, leader) / _time_ahead(attacker, leader) - 1.0
+	if not _pace_cache_open:
+		return _time_ahead(leader, leader) / _time_ahead(attacker, leader) - 1.0
+	var leader_id: int = leader.get_instance_id()
+	if attacker.pace_serial == _pace_serial and attacker.pace_leader_id == leader_id:
+		return attacker.pace_value
+	if leader.own_time_serial != _pace_serial:
+		leader.own_time_ahead = _time_ahead(leader, leader)
+		leader.own_time_serial = _pace_serial
+	attacker.pace_value = leader.own_time_ahead / _time_ahead(attacker, leader) - 1.0
+	attacker.pace_leader_id = leader_id
+	attacker.pace_serial = _pace_serial
+	return attacker.pace_value
 
 
 func _config() -> ConfigData:
@@ -67,19 +89,24 @@ func _config() -> ConfigData:
 
 
 func _time_ahead(kart: Kart, leader: Kart) -> float:
+	var guide: SimGuide = sim._guide
+	var fuel_factor: float = guide._fuel_speed_factor(kart)
+	var tyre_factor: float = guide._tyre_speed_factor(kart)
+	var top_speed: float = guide._eff_top_speed(kart)
+	var grip_scale: float = guide.corner_grip_scale(kart)
+	var corner_factor: float = kart.corner_speed_factor
+	var confidence: float = kart.corner_confidence
+	var form: float = kart.form_factor
+	var boost: float = kart.boost_multiplier
+	var origin: float = leader.distance_along_track
 	var seconds: float = 0.0
 	for sample in range(1, PACE_SAMPLES + 1):
-		var slice: TrackSlice = sim._slice_at_offset(leader, float(sample) * PACE_SAMPLE_SPACING)
-		seconds += PACE_SAMPLE_SPACING / maxf(_free_pace(kart, slice), 1.0)
+		var pace: float = top_speed
+		var slice: TrackSlice = sim.get_slice_at_distance(origin + float(sample) * PACE_SAMPLE_SPACING)
+		if slice != null:
+			pace = minf(pace, slice.target_speed * grip_scale * corner_factor * confidence * form * boost)
+		seconds += PACE_SAMPLE_SPACING / maxf(pace * fuel_factor * tyre_factor, 1.0)
 	return seconds
-
-
-func _free_pace(kart: Kart, corner: TrackSlice) -> float:
-	var guide: SimGuide = sim._guide
-	var pace: float = guide._eff_top_speed(kart)
-	if corner != null:
-		pace = minf(pace, guide._corner_speed_limit(kart, corner))
-	return pace * guide._fuel_speed_factor(kart) * guide._tyre_speed_factor(kart)
 
 
 func _tick_cooldowns() -> void:

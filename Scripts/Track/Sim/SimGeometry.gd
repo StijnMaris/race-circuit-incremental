@@ -9,10 +9,7 @@ func _init(owner: RaceSimulator) -> void:
 
 
 func get_slice_at_distance(distance_along_track: float) -> TrackSlice:
-	var slice_index: int = _slice_index_at_distance(distance_along_track)
-	if slice_index < 0:
-		return null
-	return sim.slices[slice_index]
+	return sim.get_slice_at_distance(distance_along_track)
 
 
 func _kart_width(kart: Kart) -> float:
@@ -30,6 +27,7 @@ func _kart_half_extents(kart: Kart) -> Vector2:
 	var half: Vector2 = Vector2(maxf(length * sim.kart_width_scale, RaceSimulator.MIN_KART_WIDTH), maxf(width * sim.kart_width_scale, RaceSimulator.MIN_KART_WIDTH)) * 0.5
 	if kart != null:
 		kart.half_extents = half
+		kart.half_diagonal = half.length()
 		kart.half_extents_scale = sim.kart_width_scale
 		kart.half_extents_class = kart.vehicle_class
 	return half
@@ -166,7 +164,7 @@ func _closest_points(poly_a: PackedVector2Array, poly_b: PackedVector2Array) -> 
 	return [best_distance, best_a, best_b]
 
 func _pair_width(kart_a: Kart, kart_b: Kart) -> float:
-	return maxf(_kart_width(kart_a), _kart_width(kart_b))
+	return maxf(2.0 * kart_a.half_extents.y, 2.0 * kart_b.half_extents.y)
 
 
 func _slice_at_offset(kart: Kart, extra: float) -> TrackSlice:
@@ -178,22 +176,22 @@ func _slice_at_offset(kart: Kart, extra: float) -> TrackSlice:
 func _nearest_local_slice(kart: Kart) -> TrackSlice:
 	if kart == null or sim.slices.is_empty():
 		return null
-	var center_idx: int = _slice_index_at_distance(kart.body_distance_along_track)
-	if center_idx < 0 or center_idx >= sim.slices.size():
-		center_idx = kart.current_slice_index
-	if center_idx < 0 or center_idx >= sim.slices.size():
-		center_idx = _slice_index_at_distance(kart.distance_along_track)
-	if center_idx < 0 or center_idx >= sim.slices.size():
-		return null
-	var best: TrackSlice = null
-	var best_dist_sq: float = 0.0
 	var slices: Array[TrackSlice] = sim.slices
 	var slice_count: int = slices.size()
+	var center_idx: int = _slice_index_at_distance(kart.body_distance_along_track)
+	if center_idx < 0 or center_idx >= slice_count:
+		center_idx = kart.current_slice_index
+	if center_idx < 0 or center_idx >= slice_count:
+		center_idx = _slice_index_at_distance(kart.distance_along_track)
+	if center_idx < 0 or center_idx >= slice_count:
+		return null
+	var best: TrackSlice = null
+	var best_dist_sq: float = INF
 	var kart_position: Vector2 = kart.position
-	for offset in range(-RaceSimulator.CORRIDOR_SEARCH_RADIUS, RaceSimulator.CORRIDOR_SEARCH_RADIUS + 1):
-		var candidate: TrackSlice = slices[posmod(center_idx + offset, slice_count)]
-		var dist_sq: float = (kart_position - candidate.center_pos).length_squared()
-		if best == null or dist_sq < best_dist_sq:
+	for index in range(center_idx - RaceSimulator.CORRIDOR_SEARCH_RADIUS, center_idx + RaceSimulator.CORRIDOR_SEARCH_RADIUS + 1):
+		var candidate: TrackSlice = slices[posmod(index, slice_count)]
+		var dist_sq: float = kart_position.distance_squared_to(candidate.center_pos)
+		if dist_sq < best_dist_sq:
 			best = candidate
 			best_dist_sq = dist_sq
 	return best
@@ -318,16 +316,22 @@ func _line_point(slice_index: int, offsets: PackedFloat32Array) -> Vector2:
 
 
 func cruise_line_v(kart: Kart, distance_along_track: float) -> float:
-	if kart == null or sim.slices.is_empty() or sim.lap_length <= 0.0 or sim.slice_spacing <= 0.0:
+	var slices: Array[TrackSlice] = sim.slices
+	var lap_length: float = sim.lap_length
+	var spacing: float = sim.slice_spacing
+	if kart == null or slices.is_empty() or lap_length <= 0.0 or spacing <= 0.0:
 		return 0.0
+	var count: int = slices.size()
 	var shared_n: float = _racing_line_n_at(distance_along_track + kart.line_apex_shift())
 	var straight_weight: float = 1.0 - absf(shared_n)
 	var kart_n: float = clampf(kart.line_commitment() * shared_n + kart.line_straight_bias() * straight_weight, -1.0, 1.0)
-	var position: float = fposmod(distance_along_track, sim.lap_length) / sim.slice_spacing
-	var index_a: int = int(position) % sim.slices.size()
-	var index_b: int = (index_a + 1) % sim.slices.size()
-	var blend: float = position - floorf(position)
-	return lerpf(sim.slices[index_a].get_line_v(kart_n), sim.slices[index_b].get_line_v(kart_n), blend)
+	var position: float = fposmod(distance_along_track, lap_length) / spacing
+	var index_a: int = int(position) % count
+	var path_a: Array[float] = slices[index_a].path_v
+	var path_b: Array[float] = slices[(index_a + 1) % count].path_v
+	var side: int = 2 if kart_n >= 0.0 else 0
+	var amount: float = absf(kart_n)
+	return lerpf(lerpf(path_a[1], path_a[side], amount), lerpf(path_b[1], path_b[side], amount), position - floorf(position))
 
 
 func _racing_line_n_at(distance_along_track: float) -> float:

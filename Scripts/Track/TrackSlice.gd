@@ -1,5 +1,8 @@
 class_name TrackSlice extends RefCounted
 
+const LANE_STRETCH_MIN: float = 0.4
+const LANE_STRETCH_MAX: float = 1.8
+
 var index: int = 0
 var distance_along_track: float = 0.0
 var center_pos: Vector2 = Vector2.ZERO
@@ -38,7 +41,7 @@ func get_line_v(n: float) -> float:
 
 ## World px driven at this lateral offset per unit of distance_along_track.
 func lane_stretch(lateral_offset: float) -> float:
-	return clampf(lane_stretch_centre + lane_stretch_per_px * lateral_offset, 0.4, 1.8)
+	return clampf(lane_stretch_centre + lane_stretch_per_px * lateral_offset, LANE_STRETCH_MIN, LANE_STRETCH_MAX)
 
 
 func get_world_pos(lateral_offset: float) -> Vector2:
