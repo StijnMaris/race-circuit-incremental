@@ -158,6 +158,8 @@ func ApplyEffect(upgradeEffect: UpgradeEffect, effectValue: float) -> void:
 			push_warning("UpgradeManager.ApplyEffect: FIELD_CAPACITY effect '%s' targets class '%s', which is only supported globally - effect ignored." % [upgradeEffect.resource_path, upgradeEffect.targetClassId])
 		else:
 			GameEvents.IncreaseFieldCapacity.emit(int(effectValue))
+	elif upgradeEffect.attributeType == GameEnums.AttributeType.CLUB_TRACK:
+		GameEvents.ClubTrackUnlocked.emit()
 	elif upgradeEffect.attributeType >= GameEnums.AttributeType.DRIVER_CONSISTENCY:
 		if isTargeted:
 			push_warning("UpgradeManager.ApplyEffect: driver effect '%s' targets class '%s', which is only supported globally - effect ignored." % [upgradeEffect.resource_path, upgradeEffect.targetClassId])

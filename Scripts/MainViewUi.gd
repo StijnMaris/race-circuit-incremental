@@ -26,8 +26,11 @@ const CHEQUER_TOP_INSET: float = 2.0
 @onready var settings_button: Control = get_node_or_null("SettingsButton") as Control
 
 @onready var upgrades_button: Control = get_node_or_null("UpgradesButton") as Control
+@onready var kart_upgrades_button: Control = get_node_or_null("KartUpgradesButton") as Control
+@onready var track_view_button: Button = get_node_or_null("TrackViewButton") as Button
 
-var _garage_home: Vector2 = Vector2.ZERO
+var _garage_homes: Dictionary = {}
+var _garage_scales: Dictionary = {}
 var track_node: Node = null
 var _hint_label: Label = null
 var _chequer_strip: Control = null
@@ -40,8 +43,9 @@ var _popup_layer: Control = null
 var _money_flash_tween: Tween = null
 
 func _ready() -> void:
-	if upgrades_button != null:
-		_garage_home = upgrades_button.position
+	for garage in _garages():
+		_garage_homes[garage] = garage.position
+		_garage_scales[garage] = garage.scale
 	GameEvents.CurrencyChanged.connect(OnMoneyChanged)
 	GameEvents.LapCompleted.connect(OnLapCompleted)
 	GameEvents.IncomePerLapChanged.connect(OnIncomePerLapChanged)
@@ -64,6 +68,26 @@ func _ready() -> void:
 	GameEvents.PassBonusPaid.connect(OnPassBonusPaid)
 	GameEvents.LapPayPaid.connect(_show_pay)
 	GameEvents.UpgradesMenuVisibilityChanged.connect(OnUpgradesMenuVisibilityChanged)
+	GameEvents.TrackViewChanged.connect(_update_track_view_button)
+	_update_track_view_button()
+	_pin_garage_to_world()
+
+func _garages() -> Array[Control]:
+	var found: Array[Control] = []
+	for garage: Control in [upgrades_button, kart_upgrades_button]:
+		if garage != null:
+			found.append(garage)
+	return found
+
+func _update_track_view_button() -> void:
+	if track_view_button == null or track_node == null:
+		return
+	var has_two_tracks: bool = track_node.kart_track != null and track_node.is_club_open()
+	track_view_button.visible = has_two_tracks and (stats_panel == null or stats_panel.visible)
+	track_view_button.text = "Club track" if track_node.is_viewing_kart_track() else "Kart track"
+
+func OnTrackViewButtonPressed() -> void:
+	track_node.toggle_track_view()
 
 func OnUpgradesMenuVisibilityChanged(is_open: bool) -> void:
 	var hud_visible: bool = not is_open
@@ -79,6 +103,7 @@ func OnUpgradesMenuVisibilityChanged(is_open: bool) -> void:
 		hint_panel.visible = hud_visible
 	if settings_button != null:
 		settings_button.visible = hud_visible
+	_update_track_view_button()
 
 func _build_chequer_strip() -> void:
 	var panel: Control = stats_panel
@@ -119,21 +144,26 @@ func _process(delta: float) -> void:
 	_pin_garage_to_world()
 
 func _pin_garage_to_world() -> void:
-	if upgrades_button == null or track_node == null:
+	if track_node == null:
 		return
 	var world_root := track_node.get("world_root") as Node2D
 	if world_root == null:
 		return
-	upgrades_button.position = world_root.position + _garage_home * world_root.scale
-	upgrades_button.scale = world_root.scale
+	for garage in _garages():
+		garage.position = world_root.position + _garage_homes[garage] * world_root.scale
+		garage.scale = _garage_scales[garage] * world_root.scale
+	if upgrades_button != null:
+		upgrades_button.modulate.a = track_node.get_club_alpha()
+		upgrades_button.visible = upgrades_button.modulate.a > 0.0
+	if kart_upgrades_button != null:
+		kart_upgrades_button.visible = track_node.kart_track != null
 
 func _set_garage_clickable(clickable: bool) -> void:
-	if upgrades_button == null:
-		return
-	upgrades_button.mouse_filter = Control.MOUSE_FILTER_STOP if clickable else Control.MOUSE_FILTER_IGNORE
-	var hover_sign := upgrades_button.get_node_or_null("HoverSign") as Control
-	if hover_sign != null and not clickable:
-		hover_sign.hide()
+	for garage in _garages():
+		garage.mouse_filter = Control.MOUSE_FILTER_STOP if clickable else Control.MOUSE_FILTER_IGNORE
+		var hover_sign := garage.get_node_or_null("HoverSign") as Control
+		if hover_sign != null and not clickable:
+			hover_sign.hide()
 
 func OnMoneyChanged(newMoney: int) -> void:
 	if moneyLabel != null:
@@ -180,13 +210,7 @@ func OnIncomePerLapChanged(amount: int) -> void:
 func _update_car_count() -> void:
 	if carsLabel == null or track_node == null:
 		return
-	var simulator = track_node.get("simulator")
-	if simulator == null:
-		return
-	var karts = simulator.get("karts")
-	if karts == null:
-		return
-	var count: int = (karts as Array).size()
+	var count: int = track_node.get_kart_count()
 	if count != last_car_count:
 		last_car_count = count
 		carsLabel.set_text("Karts: %d" % count)

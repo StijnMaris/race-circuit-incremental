@@ -54,6 +54,11 @@ extends Resource
 @export var topup_floor: float = 50.0
 @export var pit_entry_check_distance: float = 5.0
 
+@export var track_unlock_zoom_time: float = 3.0
+@export var track_view_zoom_time: float = 0.9
+@export var track_reveal_fade_time: float = 0.6
+@export var kart_view_margin: float = 1.18
+
 @export var cinematic_zoom: float = 2.0
 @export var cinematic_enter_time: float = 0.2
 @export var cinematic_exit_time: float = 0.3

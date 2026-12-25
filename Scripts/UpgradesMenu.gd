@@ -602,6 +602,9 @@ func _is_kart_purchase(upgradeData: UpgradeData) -> bool:
 	return false
 
 func _buy_verb(upgradeData: UpgradeData) -> String:
+	for effect in upgradeData.effects:
+		if effect.attributeType == GameEnums.AttributeType.CLUB_TRACK:
+			return "Open track"
 	return "Hire kart" if _is_kart_purchase(upgradeData) else "Fit part"
 
 func _kart_icon_resource() -> Texture2D:
@@ -768,6 +771,9 @@ func _reveal_hint_text(upgradeData: UpgradeData) -> String:
 func _format_effects(upgradeData: UpgradeData) -> String:
 	var parts: Array[String] = []
 	for effect in upgradeData.effects:
+		if effect.attributeType == GameEnums.AttributeType.CLUB_TRACK:
+			parts.append("Opens the club track")
+			continue
 		if effect.attributeType >= GameEnums.AttributeType.DRIVER_CONSISTENCY:
 			parts.append(_format_driver_effect(effect))
 			continue

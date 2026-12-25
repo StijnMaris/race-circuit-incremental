@@ -18,6 +18,9 @@ var _ring: Line2D = null
 var _exit_t: float = 1.0
 var _exit_from_pos: Vector2 = Vector2.ZERO
 var _exit_from_zoom: float = 1.0
+var _exit_time: float = 0.3
+var _exit_is_zoom_shot: bool = false
+var _home_rect: Rect2 = Rect2()
 
 func _cfg_zoom() -> float:
 	if config == null:
@@ -73,12 +76,82 @@ func setup(wr: Node2D, tr: Control, cfg: ConfigData) -> void:
 			points.append(Vector2(cos(a), sin(a)) * radius)
 		_ring.points = points
 		world_root.add_child(_ring)
-	_pos = _screen_centre()
+	_pos = _home_pos()
 
 func _screen_centre() -> Vector2:
 	if track != null:
 		return track.size * 0.5
 	return Vector2(960.0, 540.0)
+
+func _home_pos() -> Vector2:
+	return _home_rect.get_center() if _home_rect.has_area() else _screen_centre()
+
+func _home_zoom() -> float:
+	if not _home_rect.has_area():
+		return 1.0
+	var screen: Vector2 = _screen_centre() * 2.0
+	return minf(screen.x / _home_rect.size.x, screen.y / _home_rect.size.y)
+
+## An empty rect means the whole screen at zoom 1.
+func set_home(view_rect: Rect2, duration: float) -> void:
+	_home_rect = view_rect
+	if _active:
+		return
+	_exit_from_pos = _pos
+	_exit_from_zoom = _zoom
+	_exit_time = maxf(0.01, duration)
+	_exit_is_zoom_shot = true
+	_exit_t = 0.0
+	if duration <= 0.0:
+		snap_home()
+
+func snap_home() -> void:
+	if _active:
+		return
+	_exit_t = 1.0
+	_pos = _home_pos()
+	_zoom = _home_zoom()
+	_apply_view()
+
+func is_travelling() -> bool:
+	return not _active and _exit_t < 1.0
+
+func _travel_home(delta: float) -> void:
+	var home_pos: Vector2 = _home_pos()
+	var home_zoom: float = _home_zoom()
+	_zoom_target = home_zoom
+	if _exit_t < 1.0:
+		_exit_t = minf(1.0, _exit_t + delta / _exit_time)
+	if _exit_t >= 1.0:
+		_pos = home_pos
+		_zoom = home_zoom
+		return
+	var eased: float = smoothstep(0.0, 1.0, _exit_t)
+	if not _exit_is_zoom_shot or is_equal_approx(_exit_from_zoom, home_zoom):
+		_pos = _exit_from_pos.lerp(home_pos, eased)
+		_zoom = lerpf(_exit_from_zoom, home_zoom, eased)
+		return
+	_zoom = _exit_from_zoom * pow(home_zoom / _exit_from_zoom, eased)
+	var remaining: float = (1.0 / _zoom - 1.0 / home_zoom) / (1.0 / _exit_from_zoom - 1.0 / home_zoom)
+	_pos = home_pos.lerp(_exit_from_pos, remaining)
+
+func _apply_view() -> void:
+	if world_root == null:
+		return
+	var centre: Vector2 = _screen_centre()
+	var is_identity: bool = not _active and absf(_zoom - 1.0) < 0.001 and _pos.distance_to(centre) < 0.5
+	if is_identity:
+		world_root.scale = Vector2.ONE
+		world_root.position = Vector2.ZERO
+	else:
+		world_root.scale = Vector2.ONE * _zoom
+		world_root.position = (centre - _pos * _zoom).round()
+
+func _target_space() -> Transform2D:
+	var host := _target.get_parent() as Node2D
+	if host == null:
+		return Transform2D.IDENTITY
+	return world_root.global_transform.affine_inverse() * host.global_transform
 
 func enter(kart: Kart) -> void:
 	if kart == null:
@@ -99,8 +172,10 @@ func exit() -> void:
 	print("Cinematic dwell: %.2f s" % dwell)
 	_active = false
 	_target = null
-	_zoom_target = 1.0
+	_zoom_target = _home_zoom()
 	_exit_t = 0.0
+	_exit_time = _cfg_exit_time()
+	_exit_is_zoom_shot = false
 	_exit_from_pos = _pos
 	_exit_from_zoom = _zoom
 	emit_signal("mode_changed", false, null)
@@ -140,7 +215,8 @@ func reset_to_identity() -> void:
 	_zoom = 1.0
 	_zoom_target = 1.0
 	_exit_t = 1.0
-	_pos = _screen_centre()
+	_home_rect = Rect2()
+	_pos = _home_pos()
 	if world_root != null and is_instance_valid(world_root):
 		world_root.scale = Vector2.ONE
 		world_root.position = Vector2.ZERO
@@ -151,6 +227,8 @@ func is_active() -> bool:
 	return _active
 
 func _simulator() -> RaceSimulator:
+	if _target != null and is_instance_valid(_target) and _target.get_parent() is RaceSimulator:
+		return _target.get_parent() as RaceSimulator
 	if track == null:
 		return null
 	return track.get("simulator") as RaceSimulator
@@ -177,53 +255,35 @@ func _process(delta: float) -> void:
 	if sim != null:
 		time_scale = maxf(sim.time_scale, 0.01)
 
-	var centre: Vector2 = _screen_centre()
-
 	if _active:
 		if _target == null or not is_instance_valid(_target) or sim == null or not sim.karts.has(_target):
 			exit()
 
 	if _active:
 		if not _suspended:
-			_zoom_target = _cfg_zoom()
+			var space: Transform2D = _target_space()
+			_zoom_target = _cfg_zoom() / space.get_scale().x
 			var ramp_time: float = _cfg_enter_time() if _zoom_target > _zoom else _cfg_exit_time()
-			_zoom = move_toward(_zoom, _zoom_target, (1.0 / ramp_time) * delta)
+			var zoom_span: float = maxf(1.0, absf(_zoom_target - _home_zoom()))
+			_zoom = move_toward(_zoom, _zoom_target, (zoom_span / ramp_time) * delta)
 
 			var tau: float = _cfg_smoothing_time() / time_scale
 			var desired: Vector2 = _target.position
-			var vel_len: float = 0.0
-			if _target != null:
-				vel_len = _target.velocity.length()
+			var vel_len: float = _target.velocity.length()
 			var lookahead: float = clampf(vel_len * time_scale * _cfg_lookahead_factor(), 0.0, _cfg_lookahead_max())
-			if vel_len > 0.001 and _target != null:
+			if vel_len > 0.001:
 				desired += _target.velocity.normalized() * lookahead
 			var alpha: float = 1.0 - exp(-delta / tau)
-			_pos = _pos.lerp(desired, alpha)
-	else:
-		if not _suspended:
-			_zoom_target = 1.0
-			if _exit_t < 1.0:
-				_exit_t = minf(1.0, _exit_t + delta / _cfg_exit_time())
-			if _exit_t >= 1.0:
-				_pos = centre
-				_zoom = 1.0
-			else:
-				var eased: float = smoothstep(0.0, 1.0, _exit_t)
-				_pos = _exit_from_pos.lerp(centre, eased)
-				_zoom = lerpf(_exit_from_zoom, 1.0, eased)
+			_pos = _pos.lerp(space * desired, alpha)
+	elif not _suspended:
+		_travel_home(delta)
 
-	var fully_inactive: bool = (not _active) and absf(_zoom - 1.0) < 0.001 and _pos.distance_to(centre) < 0.5
-	if fully_inactive:
-		world_root.scale = Vector2.ONE
-		world_root.position = Vector2.ZERO
-	else:
-		world_root.scale = Vector2.ONE * _zoom
-		world_root.position = (centre - _pos * _zoom).round()
+	_apply_view()
 
 	if _ring != null and is_instance_valid(_ring):
 		if _active and _target != null and is_instance_valid(_target):
 			_ring.visible = true
-			_ring.position = _target.position
+			_ring.transform = _target_space() * Transform2D(0.0, _target.position)
 			var accent: Color = Color.WHITE
 			if _target.vehicle_class != null:
 				accent = _target.vehicle_class.tint_color

@@ -147,13 +147,21 @@ func _load_slot(slot: int) -> void:
 	var data: Dictionary = saved["data"]
 	if not data.is_empty():
 		track.restore_circuit(str(data.get("circuit", "")))
-		_upgrade_manager().restore_levels(data["upgrades"])
+		_upgrade_manager().restore_levels(_with_club_track(data["upgrades"]))
+		track.finish_track_reveal()
 		economy.restore_money(data["money"])
 	active_slot = slot
 	_last_save_msec = Time.get_ticks_msec()
 	if data.is_empty():
 		save_now()
 	main_menu.StartGame()
+
+func _with_club_track(saved_levels: Dictionary) -> Dictionary:
+	var levels: Dictionary = saved_levels.duplicate()
+	for club_car: String in ["BuyNextSuper", "BuyNextMX5", "BuyNextFormula4"]:
+		if int(levels.get(club_car, 0)) > 0:
+			levels["ClubTrack"] = 1
+	return levels
 
 func _upgrade_manager() -> UpgradeManager:
 	return upgrades_menu.upgradeManagerNode as UpgradeManager

@@ -6,6 +6,8 @@ const PIT_SPAWN_INTERVAL: float = 0.7
 const PIT_SPAWN_CLEAR_DISTANCE: float = 40.0
 const TRACK_WORLD_SCALE: float = 5.0 / 3.0
 const KART_SCENE: PackedScene = preload("res://Scenes/Kart.tscn")
+const KART_TRACK_SCENE: PackedScene = preload("res://Scenes/KartTrack.tscn")
+const KART_TRACK_CLASSES: Array[StringName] = [&"JunkKart", &"RentalKart", &"SportKart"]
 const VEHICLE_CLASS_PATHS: Array = [
 	"res://Resources/Vehicles/JunkKart.tres",
 	"res://Resources/Vehicles/RentalKart.tres",
@@ -22,6 +24,8 @@ const VEHICLE_CLASS_PATHS: Array = [
 ]
 
 const DEFAULT_SPAWN_CLASS: StringName = &"JunkKart"
+
+static var force_nested_tracks: bool = false
 
 @export var trackPathFollow2D: PathFollow2D
 @export var configData: ConfigData
@@ -56,7 +60,11 @@ var _generic_pit_exit_distance: float = 180.0
 var _applied_pit: Dictionary = {}
 var _pending_pit_spawn_classes: Array[StringName] = []
 var _field_capacity: int = 8
-var _pit_spawn_cooldown: float = 0.0
+var _pit_spawn_cooldowns: Dictionary = {}
+var kart_track: KartTrack = null
+var _club_open: bool = true
+var _club_alpha: float = 1.0
+var _viewing_kart_track: bool = false
 var track_path: Path2D
 var vehicle_classes: Array[VehicleClassData] = []
 
@@ -151,6 +159,10 @@ func _ready() -> void:
 	add_child(cinematic_camera)
 	cinematic_camera.setup(world_root, self, configData)
 
+	if force_nested_tracks or get_tree().current_scene == get_parent():
+		_build_kart_track()
+
+	GameEvents.ClubTrackUnlocked.connect(_on_club_track_unlocked)
 	GameEvents.DriverTrained.connect(_on_driver_trained)
 	GameEvents.IncreaseCarAmount.connect(OnIncreaseCarAmount)
 	GameEvents.IncreaseCarAmountForClass.connect(OnIncreaseCarAmountForClass)
@@ -169,9 +181,119 @@ func _ready() -> void:
 	_field_capacity = int(configData.field_cap_base)
 	_spawn_kart(true)
 
+func _build_kart_track() -> void:
+	kart_track = KART_TRACK_SCENE.instantiate() as KartTrack
+	world_root.add_child(kart_track)
+	var widest_body: float = 0.0
+	for class_id in KART_TRACK_CLASSES:
+		widest_body = maxf(widest_body, _preset_for_class(class_id).body_width)
+	kart_track.setup(configData, simulator.training, widest_body)
+	var pit_tap_ring := PitTapRing.new()
+	add_child(pit_tap_ring)
+	pit_tap_ring.setup(kart_track.simulator, Callable(self, "_menu_visible"))
+	_club_open = false
+	_set_club_alpha(0.0)
+	set_track_view(true, 0.0)
+
+
+func _set_club_alpha(alpha: float) -> void:
+	_club_alpha = alpha
+	for item: CanvasItem in [world_track_image, simulator]:
+		item.modulate.a = alpha
+		item.visible = alpha > 0.0
+
+
+func _update_club_reveal(delta: float) -> void:
+	if not _club_open or _club_alpha >= 1.0 or _upgrades_menu_visible():
+		return
+	_set_club_alpha(minf(1.0, _club_alpha + delta / maxf(0.01, configData.track_reveal_fade_time)))
+
+
+func _on_club_track_unlocked() -> void:
+	if _club_open:
+		return
+	_club_open = true
+	if cinematic_camera.is_active():
+		cinematic_camera.exit()
+	set_track_view(false, configData.track_unlock_zoom_time)
+
+
+func finish_track_reveal() -> void:
+	if not _club_open:
+		return
+	_set_club_alpha(1.0)
+	cinematic_camera.snap_home()
+
+
+func is_club_open() -> bool:
+	return _club_open
+
+
+func get_club_alpha() -> float:
+	return _club_alpha
+
+
+func is_viewing_kart_track() -> bool:
+	return _viewing_kart_track
+
+
+func set_track_view(show_kart_track: bool, duration: float) -> void:
+	if kart_track == null:
+		return
+	_viewing_kart_track = show_kart_track
+	var view := Rect2()
+	if show_kart_track:
+		var drawn: Rect2 = kart_track.view_rect()
+		view = Rect2(drawn.get_center() - drawn.size * 0.5 * configData.kart_view_margin, drawn.size * configData.kart_view_margin)
+	cinematic_camera.set_home(view, duration)
+	GameEvents.TrackViewChanged.emit()
+
+
+func toggle_track_view() -> void:
+	_change_track_view(not _viewing_kart_track)
+
+
+func _change_track_view(show_kart_track: bool) -> void:
+	if not _club_open or show_kart_track == _viewing_kart_track:
+		return
+	if cinematic_camera.is_active():
+		cinematic_camera.exit()
+	set_track_view(show_kart_track, configData.track_view_zoom_time)
+
+
+func get_kart_count() -> int:
+	return _all_karts().size()
+
+
+func _simulators() -> Array[RaceSimulator]:
+	var found: Array[RaceSimulator] = []
+	if kart_track != null:
+		found.append(kart_track.simulator)
+	if simulator != null:
+		found.append(simulator)
+	return found
+
+
+func _all_karts() -> Array[Kart]:
+	var found: Array[Kart] = []
+	for sim in _simulators():
+		found.append_array(sim.karts)
+	return found
+
+
+func _simulator_for_class(class_id: StringName) -> RaceSimulator:
+	var is_kart_class: bool = class_id == &"" or KART_TRACK_CLASSES.has(class_id)
+	return kart_track.simulator if kart_track != null and is_kart_class else simulator
+
+
+func _viewed_simulator() -> RaceSimulator:
+	return kart_track.simulator if _viewing_kart_track else simulator
+
+
 func _process(delta: float) -> void:
-	if _pit_spawn_cooldown > 0.0:
-		_pit_spawn_cooldown = maxf(0.0, _pit_spawn_cooldown - delta)
+	for sim in _pit_spawn_cooldowns:
+		_pit_spawn_cooldowns[sim] = maxf(0.0, float(_pit_spawn_cooldowns[sim]) - delta)
+	_update_club_reveal(delta)
 	_sync_pit_geometry()
 	_try_spawn_pending()
 	_update_boost(delta)
@@ -234,9 +356,8 @@ func _update_boost(delta: float) -> void:
 		var ramp_time: float = spool_time if target > _current_boost_multiplier else release_time
 		var rate: float = (max_multiplier - 1.0) / ramp_time
 		_current_boost_multiplier = move_toward(_current_boost_multiplier, target, rate * delta)
-	if simulator != null:
-		for kart in simulator.karts:
-			kart.boost_multiplier = _current_boost_multiplier
+	for kart in _all_karts():
+		kart.boost_multiplier = _current_boost_multiplier
 
 
 func _upgrades_menu_visible() -> bool:
@@ -261,25 +382,34 @@ func _queue_pit_spawn(classId: StringName = &"") -> void:
 
 
 func _try_spawn_pending() -> void:
-	if _pending_pit_spawn_classes.is_empty() or _pit_spawn_cooldown > 0.0 or _upgrades_menu_visible():
+	if _pending_pit_spawn_classes.is_empty() or _upgrades_menu_visible():
 		return
-	if simulator != null and simulator.karts.size() >= _field_capacity:
-		return
-	if not _pit_exit_clear():
-		return
-	var class_id: StringName = _pending_pit_spawn_classes.pop_front()
-	_spawn_kart(true, class_id)
-	_pit_spawn_cooldown = PIT_SPAWN_INTERVAL
+	for sim in _simulators():
+		_try_spawn_on(sim)
 
 
-func _pit_exit_clear() -> bool:
-	if simulator == null:
-		return true
-	var spawn_slice: TrackSlice = simulator.get_slice_at_distance(simulator.pit_box_distance_along_track())
+func _try_spawn_on(sim: RaceSimulator) -> void:
+	if float(_pit_spawn_cooldowns.get(sim, 0.0)) > 0.0 or sim.karts.size() >= _field_capacity:
+		return
+	if sim == simulator and not _club_open:
+		return
+	for index in range(_pending_pit_spawn_classes.size()):
+		var class_id: StringName = _pending_pit_spawn_classes[index]
+		if _simulator_for_class(class_id) != sim:
+			continue
+		if _pit_exit_clear(sim):
+			_pending_pit_spawn_classes.remove_at(index)
+			_spawn_kart(true, class_id)
+			_pit_spawn_cooldowns[sim] = PIT_SPAWN_INTERVAL
+		return
+
+
+func _pit_exit_clear(sim: RaceSimulator) -> bool:
+	var spawn_slice: TrackSlice = sim.get_slice_at_distance(sim.pit_box_distance_along_track())
 	if spawn_slice == null:
 		return true
-	var spawn_pos: Vector2 = spawn_slice.get_world_pos(simulator.pit_box_offset)
-	for kart in simulator.karts:
+	var spawn_pos: Vector2 = spawn_slice.get_world_pos(sim.pit_box_offset)
+	for kart in sim.karts:
 		if kart != null and kart.position.distance_to(spawn_pos) < PIT_SPAWN_CLEAR_DISTANCE:
 			return false
 	return true
@@ -299,26 +429,32 @@ func _unhandled_input(event: InputEvent) -> void:
 			debug_drawer.visible = !debug_drawer.visible
 			if debug_drawer.visible:
 				debug_drawer.queue_redraw()
+			if kart_track != null:
+				kart_track.debug_drawer.visible = debug_drawer.visible
+				kart_track.debug_drawer.queue_redraw()
+				debug_drawer.modulate.a = 1.0 if _club_open else 0.0
 	elif key_event.keycode == KEY_F2:
 		if simulator != null:
 			_speed_step = (_speed_step + 1) % 3
-			match _speed_step:
-				0:
-					simulator.time_scale = 1.0
-				1:
-					simulator.time_scale = 2.0
-				2:
-					simulator.time_scale = 4.0
+			for sim in _simulators():
+				sim.time_scale = pow(2.0, float(_speed_step))
 			prints("Sim speed: ", simulator.time_scale, "x")
 	elif key_event.keycode == KEY_F5:
 		if simulator != null:
-			simulator.set_mistakes_enabled(not simulator.mistakes_enabled)
+			var mistakes_on: bool = not simulator.mistakes_enabled
+			for sim in _simulators():
+				sim.set_mistakes_enabled(mistakes_on)
 			prints("Mistakes: ", "on" if simulator.mistakes_enabled else "off")
 	elif key_event.keycode == KEY_F6:
 		if simulator != null:
-			simulator.set_overtaking_enabled(not simulator.overtaking_enabled)
+			var overtaking_on: bool = not simulator.overtaking_enabled
+			for sim in _simulators():
+				sim.set_overtaking_enabled(overtaking_on)
 			prints("Overtaking: ", "on" if simulator.overtaking_enabled else "off")
 	elif key_event.keycode == KEY_F3:
+		if kart_track != null:
+			prints("F3 is off: a random track does not fit around the kart track")
+			return
 		if cinematic_camera != null:
 			if cinematic_camera.is_active():
 				cinematic_camera.exit()
@@ -328,11 +464,12 @@ func _unhandled_input(event: InputEvent) -> void:
 			_apply_circuit(_build_current_authored_circuit(), false)
 			_reset_karts_on_current_circuit()
 	elif key_event.keycode == KEY_C:
-		if not _menu_visible() and simulator != null and simulator.karts.size() > 0:
-			if cinematic_camera != null and cinematic_camera.is_active():
+		if not _menu_visible() and simulator != null and cinematic_camera != null:
+			var viewed: RaceSimulator = _viewed_simulator()
+			if cinematic_camera.is_active():
 				cinematic_camera.exit()
-			elif cinematic_camera != null:
-				cinematic_camera.enter(simulator.karts[0])
+			elif viewed.karts.size() > 0:
+				cinematic_camera.enter(viewed.karts[0])
 
 
 func _input(event: InputEvent) -> void:
@@ -352,6 +489,9 @@ func _input(event: InputEvent) -> void:
 	var mouse_event := event as InputEventMouseButton
 	if mouse_event == null:
 		return
+	if mouse_event.pressed and mouse_event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+		_change_track_view(mouse_event.button_index == MOUSE_BUTTON_WHEEL_UP)
+		return
 	if mouse_event.button_index != MOUSE_BUTTON_LEFT or not mouse_event.pressed:
 		return
 	if world_root == null:
@@ -364,15 +504,16 @@ func _input(event: InputEvent) -> void:
 		radius = float(configData.cinematic_pick_radius)
 	var best_kart: Kart = null
 	var best_dist: float = INF
-	var karts: Array = simulator.karts
-	for i in range(karts.size()):
-		var kart := karts[i] as Kart
-		if kart == null or not is_instance_valid(kart):
-			continue
-		var d: float = world_pos.distance_to(kart.position)
-		if d <= radius and d < best_dist:
-			best_dist = d
-			best_kart = kart
+	for sim in _simulators():
+		var space: Transform2D = kart_track.transform if kart_track != null and sim == kart_track.simulator else Transform2D.IDENTITY
+		var pick_radius: float = radius * space.get_scale().x
+		for kart in sim.karts:
+			if kart == null or not is_instance_valid(kart):
+				continue
+			var d: float = world_pos.distance_to(space * kart.position)
+			if d <= pick_radius and d < best_dist:
+				best_dist = d
+				best_kart = kart
 	if best_kart != null:
 		if cinematic_camera == null:
 			return
@@ -398,6 +539,7 @@ func _spawn_kart(from_pit: bool, class_id: StringName = &"") -> Kart:
 	var preset: VehicleClassData = null
 	if class_id == &"":
 		class_id = DEFAULT_SPAWN_CLASS
+	var sim: RaceSimulator = _simulator_for_class(class_id)
 	preset = _preset_for_class(class_id)
 	if preset == null and not vehicle_classes.is_empty():
 		preset = vehicle_classes[0]
@@ -405,16 +547,16 @@ func _spawn_kart(from_pit: bool, class_id: StringName = &"") -> Kart:
 		kart.apply_vehicle_class(preset)
 		_apply_global_speed_to(kart)
 	if from_pit:
-		kart.distance_along_track = simulator.pit_box_distance_along_track()
-		kart.lateral_offset = simulator.pit_box_offset
+		kart.distance_along_track = sim.pit_box_distance_along_track()
+		kart.lateral_offset = sim.pit_box_offset
 		kart.target_v = kart.lateral_offset
 		kart.state = GameEnums.GuideState.PIT_EXIT
 	else:
-		kart.distance_along_track = -50.0 * float(simulator.karts.size())
+		kart.distance_along_track = -50.0 * float(sim.karts.size())
 		kart.state = GameEnums.GuideState.CRUISE
-	_place_kart_at_guide(kart)
+	_place_kart_at_guide(kart, sim)
 	kart.z_index = 2
-	simulator.add_kart(kart)
+	sim.add_kart(kart)
 	_apply_car_scale(kart)
 	if preset != null:
 		# Kart._ready() re-applies raw class stats on entering the tree, wiping the global speed set above, so redo it.
@@ -435,10 +577,10 @@ func _preset_for_class(class_id: StringName) -> VehicleClassData:
 	return null
 
 
-func _place_kart_at_guide(kart: Kart) -> void:
-	if simulator == null or kart == null:
+func _place_kart_at_guide(kart: Kart, sim: RaceSimulator) -> void:
+	if sim == null or kart == null:
 		return
-	var slice := simulator.get_slice_at_distance(kart.distance_along_track)
+	var slice := sim.get_slice_at_distance(kart.distance_along_track)
 	if slice == null:
 		return
 	kart.position = slice.get_world_pos(kart.lateral_offset)
@@ -447,7 +589,7 @@ func _place_kart_at_guide(kart: Kart) -> void:
 	kart.velocity = Vector2.ZERO
 	kart.guide_world_pos = kart.position
 	kart.current_slice_index = slice.index
-	kart.body_distance_along_track = fposmod(kart.distance_along_track, simulator.lap_length) if simulator.lap_length > 0.0 else kart.distance_along_track
+	kart.body_distance_along_track = fposmod(kart.distance_along_track, sim.lap_length) if sim.lap_length > 0.0 else kart.distance_along_track
 	kart.body_lateral_offset = kart.lateral_offset
 
 
@@ -551,7 +693,7 @@ func _reset_karts_on_current_circuit() -> void:
 		kart.laps_completed = 0
 		kart.velocity = Vector2.ZERO
 		kart.reset_gauges()
-		_place_kart_at_guide(kart)
+		_place_kart_at_guide(kart, simulator)
 
 
 func _current_car_scale() -> float:
@@ -573,7 +715,8 @@ func _apply_car_scale(kart: Kart) -> void:
 	var class_scale: float = 1.0
 	if kart.vehicle_class != null:
 		class_scale = kart.vehicle_class.visual_scale
-	kart.sprite.scale = Vector2.ONE * _current_car_scale() * class_scale
+	var on_kart_track: bool = kart_track != null and kart.get_parent() == kart_track.simulator
+	kart.sprite.scale = Vector2.ONE * (kart_track.car_scale if on_kart_track else _current_car_scale()) * class_scale
 
 
 func _apply_current_car_scale_to_all() -> void:
@@ -634,52 +777,40 @@ func get_pending_spawn_count() -> int:
 
 func OnIncreaseCarBaseSpeed(amount: float) -> void:
 	_base_speed_bonus += amount
-	if simulator == null:
-		return
-	for kart in simulator.karts:
+	for kart in _all_karts():
 		_apply_global_speed_to(kart)
 
 
 func OnIncreaseCarSpeedMultipier(amount: float) -> void:
 	_global_speed_multiplier *= (1.0 + amount)
-	if simulator == null:
-		return
-	for kart in simulator.karts:
+	for kart in _all_karts():
 		_apply_global_speed_to(kart)
 
 
 func OnIncreaseClassSpeedMultiplier(amount: float, classId: StringName) -> void:
 	_class_speed_multipliers[classId] = float(_class_speed_multipliers.get(classId, 1.0)) * (1.0 + amount)
-	if simulator == null:
-		return
-	for kart in simulator.karts:
+	for kart in _all_karts():
 		if kart != null and kart.vehicle_class != null and kart.vehicle_class.class_id == classId:
 			_apply_class_pace_to(kart)
 
 
 func OnIncreaseClassAccelerationMultiplier(amount: float, classId: StringName) -> void:
 	_class_acceleration_multipliers[classId] = float(_class_acceleration_multipliers.get(classId, 1.0)) * (1.0 + amount)
-	if simulator == null:
-		return
-	for kart in simulator.karts:
+	for kart in _all_karts():
 		if kart != null and kart.vehicle_class != null and kart.vehicle_class.class_id == classId:
 			_apply_class_pace_to(kart)
 
 
 func OnIncreaseClassBrakingMultiplier(amount: float, classId: StringName) -> void:
 	_class_braking_multipliers[classId] = float(_class_braking_multipliers.get(classId, 1.0)) * (1.0 + amount)
-	if simulator == null:
-		return
-	for kart in simulator.karts:
+	for kart in _all_karts():
 		if kart != null and kart.vehicle_class != null and kart.vehicle_class.class_id == classId:
 			_apply_class_pace_to(kart)
 
 
 func OnIncreaseClassGripMultiplier(amount: float, classId: StringName) -> void:
 	_class_grip_multipliers[classId] = float(_class_grip_multipliers.get(classId, 1.0)) * (1.0 + amount)
-	if simulator == null:
-		return
-	for kart in simulator.karts:
+	for kart in _all_karts():
 		if kart != null and kart.vehicle_class != null and kart.vehicle_class.class_id == classId:
 			_apply_class_pace_to(kart)
 
@@ -695,27 +826,24 @@ func _on_driver_trained(attribute: GameEnums.AttributeType, amount: float) -> vo
 	if simulator == null:
 		return
 	simulator.training.add(attribute, amount)
-	for kart in simulator.karts:
+	for kart in _all_karts():
 		if kart != null:
 			kart.apply_training(simulator.training)
 
 
 func _on_pit_bays_added(service_bit: int, delta: int) -> void:
-	if simulator == null:
-		return
-	simulator.add_pit_bays(service_bit, delta)
+	for sim in _simulators():
+		sim.add_pit_bays(service_bit, delta)
 
 
 func _on_pit_multi_bays_added(delta: int) -> void:
-	if simulator == null:
-		return
-	simulator.add_multi_bays(delta)
+	for sim in _simulators():
+		sim.add_multi_bays(delta)
 
 
 func _on_pit_service_time_multiplied(service_bit: int, factor: float) -> void:
-	if simulator == null:
-		return
-	simulator.multiply_pit_service_time(service_bit, factor)
+	for sim in _simulators():
+		sim.multiply_pit_service_time(service_bit, factor)
 
 
 func OnBoostButtonDown() -> void:
@@ -727,7 +855,7 @@ func OnBoostButtonUp() -> void:
 
 
 func OnSwitchTrackButtonPressed() -> void:
-	if trackNames.is_empty() or trackTextures.is_empty() or trackCurves.is_empty():
+	if kart_track != null or trackNames.is_empty() or trackTextures.is_empty() or trackCurves.is_empty():
 		return
 	_apply_track((_current_track_index + 1) % trackNames.size())
 	GameEvents.CircuitSwitched.emit()
@@ -740,6 +868,8 @@ func get_circuit_name() -> String:
 
 
 func restore_circuit(circuit_name: String) -> void:
+	if kart_track != null:
+		return
 	var track_index: int = trackNames.find(circuit_name)
 	if track_index < 0:
 		push_warning("Track.restore_circuit: unknown circuit '%s' - keeping the default." % circuit_name)

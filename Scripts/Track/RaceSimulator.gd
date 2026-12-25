@@ -1,9 +1,9 @@
 class_name RaceSimulator
 extends Node2D
 
-## Fixed-step race simulation. This node must sit at the origin with an identity transform:
-## slice positions are world-space and karts are its children, so kart.position only matches
-## them when this node's transform is identity.
+## Fixed-step race simulation. This node must sit at its parent's origin with an identity
+## transform: slice positions are in the parent's space and karts are its children, so
+## kart.position only matches them when this node's own transform is identity.
 
 const FIXED_DT: float = 1.0 / 60.0
 const RACING_STATES: int = (1 << GameEnums.GuideState.CRUISE) | (1 << GameEnums.GuideState.FOLLOW) | (1 << GameEnums.GuideState.PASS_SETUP) | (1 << GameEnums.GuideState.PASS_COMMIT) | (1 << GameEnums.GuideState.REJOIN_LINE)
@@ -161,6 +161,7 @@ var kart_width_scale: float = 1.0:
 var slices: Array[TrackSlice] = []
 var lap_length: float = 0.0
 var authored_lap_length: float = 0.0
+var lap_pay_multiplier: float = 1.0
 var slice_spacing: float = 10.0
 var pit_lane_offset: float = 54.0
 var pit_merge_distance: float = 180.0

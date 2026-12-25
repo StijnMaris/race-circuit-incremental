@@ -25,10 +25,17 @@ func _base_pay_rate() -> float:
 func OnCircuitLapLengthChanged(lap_length: float) -> void:
 	_circuit_lap_length = maxf(0.0, lap_length)
 
+func _paid_lap_length(vehicle: Node2D) -> float:
+	var simulator: RaceSimulator = vehicle.get_parent() as RaceSimulator if vehicle != null else null
+	if simulator == null:
+		return _circuit_lap_length
+	return simulator.authored_lap_length * simulator.lap_pay_multiplier
+
 func OnLapCompleted(vehicle: Node2D) -> void:
-	if _circuit_lap_length <= 0.0:
+	var lap_length: float = _paid_lap_length(vehicle)
+	if lap_length <= 0.0:
 		return
-	var earned: float = _base_pay_rate() * _circuit_lap_length + _base_pay_balance
+	var earned: float = _base_pay_rate() * lap_length + _base_pay_balance
 	var paid: int = int(floor(earned))
 	_base_pay_balance = earned - float(paid)
 	if paid > 0:
