@@ -1326,7 +1326,278 @@ description = "Raises the circuit's field capacity to 20 karts"
 icon = ExtResource("3_75htk")
 metadata/_custom_type_script = "uid://csf5u7gwwqn03"
 
+[sub_resource type="Resource" id="drvfx_school"]
+script = ExtResource("3_7p76q")
+attributeType = 12
+operationType = 1
+valuePerLevel = 25.0
+
+[sub_resource type="Resource" id="drv_school"]
+script = ExtResource("2_32kba")
+saveID = &"DriverSchool"
+displayName = "Driver School"
+effects = Array[ExtResource("3_7p76q")]([SubResource("drvfx_school")])
+baseCost = 80
+maxLevel = 1
+prerequisites = Array[ExtResource("2_32kba")]([SubResource("Resource_bpay2")])
+description = "Fewer corner mistakes"
+icon = ExtResource("3_32kba")
+
+[sub_resource type="Resource" id="drvfx_fit"]
+script = ExtResource("3_7p76q")
+attributeType = 13
+valuePerLevel = 15.0
+
+[sub_resource type="Resource" id="drv_fit"]
+script = ExtResource("2_32kba")
+saveID = &"DriverFitness"
+displayName = "Fitness Training"
+effects = Array[ExtResource("3_7p76q")]([SubResource("drvfx_fit")])
+baseCost = 100
+maxLevel = 1
+prerequisites = Array[ExtResource("2_32kba")]([SubResource("drv_school")])
+description = "Quicker off corners, mostly light karts"
+icon = ExtResource("3_gd61q")
+
+[sub_resource type="Resource" id="drvfx_throttle"]
+script = ExtResource("3_7p76q")
+attributeType = 14
+operationType = 1
+valuePerLevel = 4.0
+
+[sub_resource type="Resource" id="drv_throttle"]
+script = ExtResource("2_32kba")
+saveID = &"DriverThrottle"
+displayName = "Throttle Application"
+effects = Array[ExtResource("3_7p76q")]([SubResource("drvfx_throttle")])
+baseCost = 150
+maxLevel = 1
+prerequisites = Array[ExtResource("2_32kba")]([SubResource("drv_fit")])
+description = "Stronger corner exits"
+icon = ExtResource("3_gd61q")
+
+[sub_resource type="Resource" id="drvfx_corner"]
+script = ExtResource("3_7p76q")
+attributeType = 15
+operationType = 1
+valuePerLevel = 6.0
+
+[sub_resource type="Resource" id="drv_corner"]
+script = ExtResource("2_32kba")
+saveID = &"DriverCornering"
+displayName = "Cornering Training"
+effects = Array[ExtResource("3_7p76q")]([SubResource("drvfx_corner")])
+baseCost = 600
+maxLevel = 1
+prerequisites = Array[ExtResource("2_32kba")]([SubResource("drv_throttle")])
+description = "Faster through corners"
+icon = ExtResource("3_gd61q")
+
+[sub_resource type="Resource" id="drvfx_brake"]
+script = ExtResource("3_7p76q")
+attributeType = 16
+operationType = 1
+valuePerLevel = 15.0
+
+[sub_resource type="Resource" id="drv_brake"]
+script = ExtResource("2_32kba")
+saveID = &"DriverBraking"
+displayName = "Braking Point Practice"
+effects = Array[ExtResource("3_7p76q")]([SubResource("drvfx_brake")])
+baseCost = 400
+maxLevel = 1
+prerequisites = Array[ExtResource("2_32kba")]([SubResource("drv_corner")])
+description = "Later braking into corners"
+icon = ExtResource("3_gd61q")
+
+[sub_resource type="Resource" id="drvfx_weight"]
+script = ExtResource("3_7p76q")
+attributeType = 17
+operationType = 1
+valuePerLevel = 40.0
+
+[sub_resource type="Resource" id="drv_weight"]
+script = ExtResource("2_32kba")
+saveID = &"DriverWeightTransfer"
+displayName = "Weight Transfer"
+effects = Array[ExtResource("3_7p76q")]([SubResource("drvfx_weight")])
+baseCost = 150
+maxLevel = 1
+prerequisites = Array[ExtResource("2_32kba")]([SubResource("drv_school")])
+description = "Fewer spins"
+icon = ExtResource("3_32kba")
+
+[sub_resource type="Resource" id="drvfx_trail"]
+script = ExtResource("3_7p76q")
+attributeType = 18
+operationType = 1
+valuePerLevel = 40.0
+
+[sub_resource type="Resource" id="drv_trail"]
+script = ExtResource("2_32kba")
+saveID = &"DriverTrailBraking"
+displayName = "Trail Braking"
+effects = Array[ExtResource("3_7p76q")]([SubResource("drvfx_trail")])
+baseCost = 250
+maxLevel = 1
+prerequisites = Array[ExtResource("2_32kba")]([SubResource("drv_weight")])
+description = "Cleaner corner entry"
+icon = ExtResource("3_32kba")
+
+[sub_resource type="Resource" id="drvfx_aware"]
+script = ExtResource("3_7p76q")
+attributeType = 19
+operationType = 1
+valuePerLevel = 40.0
+
+[sub_resource type="Resource" id="drv_aware"]
+script = ExtResource("2_32kba")
+saveID = &"DriverAwareness"
+displayName = "Awareness"
+effects = Array[ExtResource("3_7p76q")]([SubResource("drvfx_aware")])
+baseCost = 350
+maxLevel = 1
+prerequisites = Array[ExtResource("2_32kba")]([SubResource("drv_trail")])
+description = "Fewer pile-ups"
+icon = ExtResource("3_32kba")
+
+[sub_resource type="Resource" id="drvfx_recover"]
+script = ExtResource("3_7p76q")
+attributeType = 20
+operationType = 1
+valuePerLevel = 30.0
+
+[sub_resource type="Resource" id="drv_recover"]
+script = ExtResource("2_32kba")
+saveID = &"DriverRecovery"
+displayName = "Quick Recovery"
+effects = Array[ExtResource("3_7p76q")]([SubResource("drvfx_recover")])
+baseCost = 500
+maxLevel = 1
+prerequisites = Array[ExtResource("2_32kba")]([SubResource("drv_aware")])
+description = "Spun karts leave sooner"
+icon = ExtResource("3_32kba")
+
+[sub_resource type="Resource" id="drvfx_slip"]
+script = ExtResource("3_7p76q")
+attributeType = 21
+operationType = 1
+valuePerLevel = 20.0
+
+[sub_resource type="Resource" id="drv_slip"]
+script = ExtResource("2_32kba")
+saveID = &"DriverSlipstream"
+displayName = "Slipstream Training"
+effects = Array[ExtResource("3_7p76q")]([SubResource("drvfx_slip")])
+baseCost = 150
+maxLevel = 1
+prerequisites = Array[ExtResource("2_32kba")]([SubResource("drv_school")])
+description = "Tow picked up from further back"
+icon = ExtResource("3_75htk")
+
+[sub_resource type="Resource" id="drvfx_overtake"]
+script = ExtResource("3_7p76q")
+attributeType = 22
+operationType = 1
+valuePerLevel = 40.0
+
+[sub_resource type="Resource" id="drv_overtake"]
+script = ExtResource("2_32kba")
+saveID = &"DriverOvertaking"
+displayName = "Overtaking Lessons"
+effects = Array[ExtResource("3_7p76q")]([SubResource("drvfx_overtake")])
+baseCost = 300
+maxLevel = 1
+prerequisites = Array[ExtResource("2_32kba")]([SubResource("drv_slip")])
+description = "Passes started from further back"
+icon = ExtResource("3_75htk")
+
+[sub_resource type="Resource" id="drvfx_sling"]
+script = ExtResource("3_7p76q")
+attributeType = 23
+operationType = 1
+valuePerLevel = 25.0
+
+[sub_resource type="Resource" id="drv_sling"]
+script = ExtResource("2_32kba")
+saveID = &"DriverSlingshot"
+displayName = "Slingshot"
+effects = Array[ExtResource("3_7p76q")]([SubResource("drvfx_sling")])
+baseCost = 500
+maxLevel = 1
+prerequisites = Array[ExtResource("2_32kba")]([SubResource("drv_overtake")])
+description = "Faster runs up to a pass"
+icon = ExtResource("3_75htk")
+
+[sub_resource type="Resource" id="drvfx_tyre"]
+script = ExtResource("3_7p76q")
+attributeType = 24
+operationType = 1
+valuePerLevel = 20.0
+
+[sub_resource type="Resource" id="drv_tyre"]
+script = ExtResource("2_32kba")
+saveID = &"DriverTyres"
+displayName = "Tire Management"
+effects = Array[ExtResource("3_7p76q")]([SubResource("drvfx_tyre")])
+baseCost = 120
+maxLevel = 1
+prerequisites = Array[ExtResource("2_32kba")]([SubResource("drv_school")])
+description = "Longer stints"
+icon = ExtResource("3_32kba")
+
+[sub_resource type="Resource" id="drvfx_fuel"]
+script = ExtResource("3_7p76q")
+attributeType = 25
+operationType = 1
+valuePerLevel = 20.0
+
+[sub_resource type="Resource" id="drv_fuel"]
+script = ExtResource("2_32kba")
+saveID = &"DriverFuel"
+displayName = "Fuel Management"
+effects = Array[ExtResource("3_7p76q")]([SubResource("drvfx_fuel")])
+baseCost = 200
+maxLevel = 1
+prerequisites = Array[ExtResource("2_32kba")]([SubResource("drv_tyre")])
+description = "Fewer fuel stops"
+icon = ExtResource("3_32kba")
+
+[sub_resource type="Resource" id="drvfx_pit"]
+script = ExtResource("3_7p76q")
+attributeType = 26
+operationType = 1
+valuePerLevel = 15.0
+
+[sub_resource type="Resource" id="drv_pit"]
+script = ExtResource("2_32kba")
+saveID = &"DriverPitLane"
+displayName = "Pit Lane Practice"
+effects = Array[ExtResource("3_7p76q")]([SubResource("drvfx_pit")])
+baseCost = 300
+maxLevel = 1
+prerequisites = Array[ExtResource("2_32kba")]([SubResource("drv_fuel")])
+description = "Quicker through the pits"
+icon = ExtResource("3_75htk")
+
+[sub_resource type="Resource" id="drvfx_pro"]
+script = ExtResource("3_7p76q")
+attributeType = 12
+operationType = 1
+valuePerLevel = 25.0
+
+[sub_resource type="Resource" id="drv_pro"]
+script = ExtResource("2_32kba")
+saveID = &"DriverProCoaching"
+displayName = "Pro Coaching"
+effects = Array[ExtResource("3_7p76q")]([SubResource("drvfx_pro")])
+baseCost = 1500
+maxLevel = 1
+prerequisites = Array[ExtResource("2_32kba")]([SubResource("drv_brake"), SubResource("drv_recover")])
+description = "Fewest mistakes, steadier pace"
+icon = ExtResource("3_32kba")
+
 [resource]
 script = ExtResource("1_ei8lx")
-upgrades = Array[ExtResource("2_32kba")]([SubResource("Resource_buyj2"), SubResource("Resource_buyr2"), SubResource("Resource_buys2"), SubResource("Resource_buysu2"), SubResource("Resource_buymx2"), SubResource("Resource_buys2k2"), SubResource("Resource_buyg4_2"), SubResource("Resource_buyg3_2"), SubResource("Resource_buyf4_2"), SubResource("Resource_buyf2_2"), SubResource("Resource_buym2"), SubResource("Resource_buyf1_2"), SubResource("Resource_rpw3"), SubResource("Resource_rcn3"), SubResource("Resource_spw3"), SubResource("Resource_mxpw3"), SubResource("Resource_mxcn3"), SubResource("Resource_scn3"), SubResource("Resource_suw3"), SubResource("Resource_scn3b"), SubResource("Resource_g4pw3"), SubResource("Resource_g4cn3"), SubResource("Resource_g3pw3"), SubResource("Resource_g3cn3"), SubResource("Resource_f4pw3"), SubResource("Resource_f4cn3"), SubResource("Resource_mpw3"), SubResource("Resource_mcn3"), SubResource("Resource_s2kpw3"), SubResource("Resource_s2kcn3"), SubResource("Resource_f2pw3"), SubResource("Resource_f2cn3"), SubResource("Resource_f1pw3"), SubResource("Resource_f1cn3"), SubResource("Resource_jpw3"), SubResource("Resource_jcn3"), SubResource("Resource_bpay2"), SubResource("Resource_pfb2_2"), SubResource("Resource_pfs_2"), SubResource("Resource_pfb3_2"), SubResource("Resource_ptb2_2"), SubResource("Resource_pts_2"), SubResource("Resource_ptb3_2"), SubResource("Resource_pmb_2"), SubResource("Resource_vc12_2"), SubResource("Resource_vc16_2"), SubResource("Resource_vc20_2")])
+upgrades = Array[ExtResource("2_32kba")]([SubResource("Resource_buyj2"), SubResource("Resource_buyr2"), SubResource("Resource_buys2"), SubResource("Resource_buysu2"), SubResource("Resource_buymx2"), SubResource("Resource_buys2k2"), SubResource("Resource_buyg4_2"), SubResource("Resource_buyg3_2"), SubResource("Resource_buyf4_2"), SubResource("Resource_buyf2_2"), SubResource("Resource_buym2"), SubResource("Resource_buyf1_2"), SubResource("Resource_rpw3"), SubResource("Resource_rcn3"), SubResource("Resource_spw3"), SubResource("Resource_mxpw3"), SubResource("Resource_mxcn3"), SubResource("Resource_scn3"), SubResource("Resource_suw3"), SubResource("Resource_scn3b"), SubResource("Resource_g4pw3"), SubResource("Resource_g4cn3"), SubResource("Resource_g3pw3"), SubResource("Resource_g3cn3"), SubResource("Resource_f4pw3"), SubResource("Resource_f4cn3"), SubResource("Resource_mpw3"), SubResource("Resource_mcn3"), SubResource("Resource_s2kpw3"), SubResource("Resource_s2kcn3"), SubResource("Resource_f2pw3"), SubResource("Resource_f2cn3"), SubResource("Resource_f1pw3"), SubResource("Resource_f1cn3"), SubResource("Resource_jpw3"), SubResource("Resource_jcn3"), SubResource("Resource_bpay2"), SubResource("Resource_pfb2_2"), SubResource("Resource_pfs_2"), SubResource("Resource_pfb3_2"), SubResource("Resource_ptb2_2"), SubResource("Resource_pts_2"), SubResource("Resource_ptb3_2"), SubResource("Resource_pmb_2"), SubResource("Resource_vc12_2"), SubResource("Resource_vc16_2"), SubResource("Resource_vc20_2"), SubResource("drv_school"), SubResource("drv_fit"), SubResource("drv_throttle"), SubResource("drv_corner"), SubResource("drv_brake"), SubResource("drv_weight"), SubResource("drv_trail"), SubResource("drv_aware"), SubResource("drv_recover"), SubResource("drv_slip"), SubResource("drv_overtake"), SubResource("drv_sling"), SubResource("drv_tyre"), SubResource("drv_fuel"), SubResource("drv_pit"), SubResource("drv_pro")])
 metadata/_custom_type_script = "uid://d1y0lsc7p8q0c"

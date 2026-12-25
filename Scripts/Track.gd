@@ -151,6 +151,7 @@ func _ready() -> void:
 	add_child(cinematic_camera)
 	cinematic_camera.setup(world_root, self, configData)
 
+	GameEvents.DriverTrained.connect(_on_driver_trained)
 	GameEvents.IncreaseCarAmount.connect(OnIncreaseCarAmount)
 	GameEvents.IncreaseCarAmountForClass.connect(OnIncreaseCarAmountForClass)
 	GameEvents.IncreaseFieldCapacity.connect(OnIncreaseFieldCapacity)
@@ -422,6 +423,7 @@ func _spawn_kart(from_pit: bool, class_id: StringName = &"") -> Kart:
 	# apply_vehicle_class rolls spawn-variance fuel, so reset gauges after the final call above.
 	kart.reset_gauges()
 	_apply_class_pace_to(kart)
+	kart.apply_training(simulator.training)
 	kart.boost_multiplier = _current_boost_multiplier
 	return kart
 
@@ -687,6 +689,15 @@ func _on_kart_lap_completed(vehicle: Node2D) -> void:
 	if kart != null:
 		# Emit the delta (1), not kart.laps_completed: main's laps counter adds the argument, so the total would grow 1, 3, 6, 10...
 		LapComplete.emit(1)
+
+
+func _on_driver_trained(attribute: GameEnums.AttributeType, amount: float) -> void:
+	if simulator == null:
+		return
+	simulator.training.add(attribute, amount)
+	for kart in simulator.karts:
+		if kart != null:
+			kart.apply_training(simulator.training)
 
 
 func _on_pit_bays_added(service_bit: int, delta: int) -> void:

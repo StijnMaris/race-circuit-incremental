@@ -768,6 +768,9 @@ func _reveal_hint_text(upgradeData: UpgradeData) -> String:
 func _format_effects(upgradeData: UpgradeData) -> String:
 	var parts: Array[String] = []
 	for effect in upgradeData.effects:
+		if effect.attributeType >= GameEnums.AttributeType.DRIVER_CONSISTENCY:
+			parts.append(_format_driver_effect(effect))
+			continue
 		var attrName: String = "Speed"
 		match effect.attributeType:
 			GameEnums.AttributeType.CAR_SPEED:
@@ -796,6 +799,43 @@ func _format_effects(upgradeData: UpgradeData) -> String:
 				text = "+%s%% %s per level" % [_format_number(effect.valuePerLevel * 100.0), attrName]
 		parts.append(text)
 	return ", ".join(parts)
+
+func _format_driver_effect(effect: UpgradeEffect) -> String:
+	var template: String = ""
+	match effect.attributeType:
+		GameEnums.AttributeType.DRIVER_CONSISTENCY:
+			template = "Consistency %s%% closer to perfect"
+		GameEnums.AttributeType.DRIVER_WEIGHT:
+			template = "Drivers %s kg lighter"
+		GameEnums.AttributeType.DRIVER_THROTTLE:
+			template = "+%s%% throttle skill"
+		GameEnums.AttributeType.DRIVER_CORNER_SPEED:
+			template = "+%s%% corner speed"
+		GameEnums.AttributeType.DRIVER_BRAKING_POINT:
+			template = "Brakes %s%% later"
+		GameEnums.AttributeType.DRIVER_SLIDE_CONTROL:
+			template = "%s%% fewer slides and spins"
+		GameEnums.AttributeType.DRIVER_BRAKE_CONTROL:
+			template = "%s%% fewer locked brakes and deep entries"
+		GameEnums.AttributeType.DRIVER_AWARENESS:
+			template = "%s%% lower chance of joining a spin"
+		GameEnums.AttributeType.DRIVER_SPIN_RECOVERY:
+			template = "Spins %s%% shorter"
+		GameEnums.AttributeType.DRIVER_SLIPSTREAM:
+			template = "+%s%% slipstream skill"
+		GameEnums.AttributeType.DRIVER_AGGRESSION:
+			template = "Tries passes from %s%% further back"
+		GameEnums.AttributeType.DRIVER_SLINGSHOT:
+			template = "+%s%% speed gain in a tow"
+		GameEnums.AttributeType.DRIVER_TYRE_CARE:
+			template = "Tyres last %s%% longer"
+		GameEnums.AttributeType.DRIVER_FUEL_SAVING:
+			template = "A tank lasts %s%% longer"
+		GameEnums.AttributeType.DRIVER_PIT_LANE:
+			template = "+%s%% pit lane speed"
+		_:
+			return ""
+	return template % _format_number(effect.valuePerLevel)
 
 func _format_number(value: float) -> String:
 	if value == snappedf(value, 1.0):

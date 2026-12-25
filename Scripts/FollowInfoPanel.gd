@@ -53,7 +53,7 @@ func _refresh() -> void:
 	_set_gauge(tyre_bar, _target.tyre_condition)
 
 func _driver_text(kart: Kart) -> String:
-	return "Corners  %+d%%\nThrottle  %+d%%\nLate braking  %+d%%\nTyre care  %+d%%\nSlipstream  %+d%%\nConsistency  %d%%\nWeight  %d kg\nForm  %+.1f%%" % [_percent(kart.corner_confidence - 1.0), _percent(kart.throttle_skill - 1.0), _percent(1.0 - kart.braking_point), _percent(kart.tyre_care - 1.0), _percent(kart.slipstream_skill - 1.0), _percent(kart.consistency), roundi(kart.driver_weight), (kart.form_factor - 1.0) * 100.0]
+	return "Corners  %+d%%\nThrottle  %+d%%\nLate braking  %+d%%\nTyre care  %+d%%\nSlipstream  %+d%%\nConsistency  %d%%\nAggression  %d%%\nWeight  %d kg\nForm  %+.1f%%" % [_percent(kart.corner_skill() - 1.0), _percent(kart.throttle_skill - 1.0), _percent(1.0 - kart.braking_point), _percent(kart.tyre_care - 1.0), _percent(kart.slipstream_skill - 1.0), _percent(kart.consistency), _percent(kart.aggression), roundi(kart.driver_weight), (kart.form_factor - 1.0) * 100.0]
 
 func _percent(fraction: float) -> int:
 	return roundi(fraction * 100.0)

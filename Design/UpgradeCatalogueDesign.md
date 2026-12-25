@@ -47,7 +47,7 @@ next one confounds it.
 | Fuel endurance | Tank size per class (2 tiles, per-class). Efficiency deferred — enters only if tank alone can't fix the observed fuel bottleneck | Stage 3, behind trigger below |
 | Tyre endurance | Tyre durability per class (2 tiles, per-class). Worn-grip retention deferred — enters only if durability alone can't fix observed wide/smoky worn laps | Stage 3, behind trigger below |
 | Pit operations | **Pit branch** (global, one-shot), shape decided in `Design/PitstopDesign.md`: Fuel column (Second fuel rig → Fast fuel crew → Third fuel rig), Tyres column (Second tyre crew → Quick tyre change → Third tyre crew), plus the **Multi-service bay** keystone requiring both speed nodes | Stage 3, behind trigger below |
-| Driver/staff | Deferred — background variety only, no purchasable screens until the lite version works | Behind its existing trigger |
+| Driver/staff | **Driver branch** (team-wide, one-shot, 16 tiles): see `Design/DriverUpgradesDesign.md` (decided 2026-12-25). Still no driver screens | Now |
 | Track surface/layout | Deferred (corner width, runoff, surface grip) — global when it enters | Behind generator triggers |
 | Meta | Deferred (offline rate, automation, prestige perks) | Behind circuit/prestige triggers |
 

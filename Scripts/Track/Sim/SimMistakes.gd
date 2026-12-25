@@ -90,6 +90,8 @@ func _roll_boost_mistake_type(kart: Kart, slice: TrackSlice) -> int:
 func _trigger_mistake(kart: Kart, mistake_type: int, zone: int, is_chain: bool, incident_id: int) -> void:
 	if kart == null or mistake_type == int(GameEnums.MistakeType.NONE):
 		return
+	if not is_chain and sim.training.avoids_mistake(mistake_type):
+		return
 	var duration: float = RaceSimulator.DEEP_ENTRY_DURATION
 	match mistake_type:
 		GameEnums.MistakeType.DEEP_ENTRY:
@@ -101,7 +103,7 @@ func _trigger_mistake(kart: Kart, mistake_type: int, zone: int, is_chain: bool, 
 		GameEnums.MistakeType.RUNNING_WIDE:
 			duration = RaceSimulator.RUNNING_WIDE_DURATION
 		GameEnums.MistakeType.SPINOUT:
-			duration = RaceSimulator.SPIN_DURATION
+			duration = RaceSimulator.SPIN_DURATION * sim.training.spin_time
 	sim._mistake_types[kart] = mistake_type
 	sim._mistake_durations[kart] = duration
 	kart.mistake_timer = duration

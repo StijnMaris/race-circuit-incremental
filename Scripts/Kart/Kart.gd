@@ -153,6 +153,7 @@ var pending_skid_segments: Array = []
 @onready var sprite: Sprite2D = $Sprite2D
 
 var _traits_rolled: bool = false
+var _rolled_traits: Dictionary = {}
 var _uses_kart_art: bool = false
 var _sprite_scale: Vector2 = Vector2.ONE
 var _effect_pool: EffectPool = null
@@ -403,7 +404,37 @@ func roll_driver_traits() -> void:
 	form = randf_range(-1.0, 1.0)
 	form_target = form
 	form_timer = 0.0
+	_rolled_traits = {
+		&"corner_confidence": corner_confidence,
+		&"aggression": aggression,
+		&"consistency": consistency,
+		&"throttle_skill": throttle_skill,
+		&"braking_point": braking_point,
+		&"tyre_care": tyre_care,
+		&"slipstream_skill": slipstream_skill,
+		&"driver_weight": driver_weight,
+	}
 	_traits_rolled = true
+
+
+func apply_training(training: DriverTraining) -> void:
+	if not _traits_rolled:
+		return
+	consistency = 1.0 - (1.0 - float(_rolled_traits[&"consistency"])) * training.consistency_gap
+	aggression = 1.0 - (1.0 - float(_rolled_traits[&"aggression"])) * training.aggression_gap
+	driver_weight = float(_rolled_traits[&"driver_weight"]) + training.weight_change
+	throttle_skill = float(_rolled_traits[&"throttle_skill"]) + training.throttle_bonus
+	braking_point = float(_rolled_traits[&"braking_point"]) * training.braking_point
+	tyre_care = float(_rolled_traits[&"tyre_care"]) * training.tyre_care
+	slipstream_skill = float(_rolled_traits[&"slipstream_skill"]) * training.slipstream_skill
+	if vehicle_class != null:
+		corner_speed_factor = vehicle_class.corner_speed_factor * training.corner_speed
+
+
+func corner_skill() -> float:
+	if vehicle_class == null:
+		return corner_confidence
+	return corner_confidence * corner_speed_factor / vehicle_class.corner_speed_factor
 
 
 func driver_top_speed_factor(weight: float = weight_factor()) -> float:

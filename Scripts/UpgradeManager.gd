@@ -158,6 +158,11 @@ func ApplyEffect(upgradeEffect: UpgradeEffect, effectValue: float) -> void:
 			push_warning("UpgradeManager.ApplyEffect: FIELD_CAPACITY effect '%s' targets class '%s', which is only supported globally - effect ignored." % [upgradeEffect.resource_path, upgradeEffect.targetClassId])
 		else:
 			GameEvents.IncreaseFieldCapacity.emit(int(effectValue))
+	elif upgradeEffect.attributeType >= GameEnums.AttributeType.DRIVER_CONSISTENCY:
+		if isTargeted:
+			push_warning("UpgradeManager.ApplyEffect: driver effect '%s' targets class '%s', which is only supported globally - effect ignored." % [upgradeEffect.resource_path, upgradeEffect.targetClassId])
+		else:
+			GameEvents.DriverTrained.emit(upgradeEffect.attributeType, effectValue / 100.0 if isPercentStyle else effectValue)
 
 func _effect_fraction(upgradeEffect: UpgradeEffect) -> float:
 	match upgradeEffect.operationType:

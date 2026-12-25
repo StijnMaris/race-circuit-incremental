@@ -23,7 +23,7 @@ func _step_body(delta_time: float) -> void:
 		if mistake_type_body == int(GameEnums.MistakeType.SPINOUT):
 			var spin_slice: TrackSlice = sim._geometry._nearest_local_slice(kart)
 			var spin_dir: float = signf(spin_slice.curvature) if spin_slice != null and absf(spin_slice.curvature) > 0.0005 else 1.0
-			kart.heading += RaceSimulator.SPIN_ROTATION_SPEED * spin_dir * delta_time
+			kart.heading += RaceSimulator.SPIN_ROTATION_SPEED / sim.training.spin_time * spin_dir * delta_time
 			kart.velocity = kart.velocity.move_toward(Vector2.ZERO, RaceSimulator.SPIN_DRAG * delta_time)
 		else:
 			var turn_factor: float = 1.0
@@ -135,7 +135,7 @@ func _resolve_bumps() -> void:
 				if spinning_a != spinning_b:
 					var wreck_kart: Kart = kart_a if spinning_a else kart_b
 					var other_kart: Kart = kart_b if spinning_a else kart_a
-					var chain_chance: float = clampf(RaceSimulator.CHAIN_SPIN_CHANCE * (1.2 - other_kart.consistency) * clampf(other_kart.velocity.length() / 200.0, 0.4, 1.6), 0.05, 0.45)
+					var chain_chance: float = clampf(RaceSimulator.CHAIN_SPIN_CHANCE * (1.2 - other_kart.consistency) * clampf(other_kart.velocity.length() / 200.0, 0.4, 1.6), 0.05, 0.45) * (1.0 - sim.training.chain_avoid)
 					if randf() < chain_chance:
 						var chain_incident_id: int = wreck_kart.spin_incident_id
 						var chain_count: int = int(sim._spin_incident_counts.get(chain_incident_id, 1))

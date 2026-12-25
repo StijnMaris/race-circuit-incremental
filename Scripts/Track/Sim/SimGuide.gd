@@ -210,7 +210,7 @@ func _desired_speed(kart: Kart) -> float:
 
 
 func _slipstreamed_speed(kart: Kart, desired: float, top_speed: float, lookahead_slice: TrackSlice, braking_limit: float) -> float:
-	var boosted: float = desired + top_speed * sim.config_data.slipstream_speed_bonus * kart.slipstream
+	var boosted: float = desired + top_speed * sim.config_data.slipstream_speed_bonus * sim.training.tow_gain * kart.slipstream
 	if lookahead_slice != null:
 		var allowance: float = sim.config_data.slipstream_straight_allowance * kart.slipstream * _straightness(lookahead_slice)
 		boosted = minf(boosted, braking_limit * (1.0 + allowance))

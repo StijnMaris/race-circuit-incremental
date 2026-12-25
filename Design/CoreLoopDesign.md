@@ -161,7 +161,7 @@ Prototype assumptions for the first tests (defaults to test, **not** final):
 ## Alternatives considered
 
 - Show pays alone, on today's identical field — rejected as the *first* test: passes may be too rare/messy on the ellipse, giving a false negative. Retained as stage 2 once a mixed field exists.
-- Full race-card / driver management as the spine (buy and train driver traits) — rejected for now: spreadsheet risk, payoff delayed by laps, drifts toward team-owner fantasy. Traits stay background variety until the lite version works.
+- Full race-card / driver management as the spine (buy and train driver traits) — rejected for now: spreadsheet risk, payoff delayed by laps, drifts toward team-owner fantasy. Traits stay background variety until the lite version works. (2026-12-25: team-wide driver upgrades are now allowed, see [DriverUpgradesDesign.md](DriverUpgradesDesign.md); driver screens stay rejected.)
 - Build the place first (track features, capacity, circuit move as the main purchase) — rejected for now: highest scope risk, and any balance done on the ellipse is redone for corner-complex circuits. Revisit triggers in Proposal.
 - Repair bills for crashes — rejected for the first tests only: charging the owner for AI mistakes punishes watching priority #2 (visible mistakes). Cost is lost earning time; a bill can return if time-loss is invisible.
 - Player-called pitstops (call each kart in, manage fuel/tyres) — rejected: pitstops were always meant automatic; calling pits turns an incremental watch-and-buy game into pit-wall babysitting, worst at 4× speed and with 8–16 karts.

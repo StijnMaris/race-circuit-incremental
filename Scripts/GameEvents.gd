@@ -23,6 +23,8 @@ signal IncreaseClassAccelerationMultiplier(amount: float, classId: StringName)
 signal IncreaseClassBrakingMultiplier(amount: float, classId: StringName)
 signal IncreaseClassGripMultiplier(amount: float, classId: StringName)
 
+signal DriverTrained(attribute: GameEnums.AttributeType, amount: float)
+
 signal PitBaysAdded(service_bit: int, delta: int)
 signal PitMultiBaysAdded(delta: int)
 signal PitServiceTimeMultiplied(service_bit: int, factor: float)
