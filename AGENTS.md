@@ -63,9 +63,15 @@ When writing or modifying GDScript, follow the official Godot conventions so the
 
 ## Token budget
 
+- Read and search files with the `read` and `grep` tools, not `Get-Content` or `Select-String` in the shell. This includes files in a worktree: never dump source files through the shell, use `read` with offset/limit and `grep`.
+- Optimization and other wide tasks: measure first (time each part), then read only the functions that turn out slow. Never read several whole `Scripts/Track/Sim/*.gd` files up front.
+- Change code with `edit`. Do not write PowerShell scripts that rewrite source files.
+- Diffs: run `git diff --stat` first, then diff one file at a time.
+- Shell output: cap it, e.g. with `| Select-Object -Last 50`.
+- Test scripts longer than about 20 lines: save them to a file and run the file instead of sending them inline.
 - Screenshots: crop to the area being checked and shrink to about 1000 px wide before reading them (a full-size PNG stays in the chat and is re-sent every turn). Read a before/after pair only when the comparison itself is the point.
 - Godot output: always cap it, e.g. `& "C:\Godot\Godot_v4.8-rc1_win64.exe" --headless --path . res://Tests/smoke_test.tscn 2>&1 | Select-Object -Last 50`. Test harnesses should print a short summary at the end rather than a line per episode or frame; if a filter like `Select-String` still matches hundreds of lines, add `| Select-Object -Last 50` after it.
-- Big scripts: `Scripts/Track/RaceSimulator.gd` (~960 lines; most logic lives in `Scripts/Track/Sim/`, see Architecture) and `Scripts/Track.gd` (~800 lines) are never read whole. Search for the function first (e.g. `Select-String -Path Scripts/Track/RaceSimulator.gd -Pattern '^func _update_overtaking'`), then read only that range with offset/limit. Do not re-read a range you already read this session unless the file changed.
+- Big scripts: `Scripts/Track/RaceSimulator.gd` (~960 lines; most logic lives in `Scripts/Track/Sim/`, see Architecture) and `Scripts/Track.gd` (~800 lines) are never read whole. Search for the function first (e.g. `grep` for `^func _update_overtaking` in `Scripts/Track/RaceSimulator.gd`), then read only that range with offset/limit. Do not re-read a range you already read this session unless the file changed.
 - Logs and diagnostic output (e.g. `diag_out.log`, temp `passdiag*.txt` files): read the last lines or search them for what you need; never read them whole.
 - Fresh sessions: a new session costs ~20k tokens to start, while every turn of a long chat re-reads its whole history. So keep going in the same session by default, including from one plan task to the next. Suggest a new session only when the chat has grown long (roughly 80-100k+ tokens of context, e.g. after reading several big files, screenshots or long logs) or when moving to unrelated work. When you do, say why in one line; the plan file's checkboxes carry the progress over.
 

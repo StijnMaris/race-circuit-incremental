@@ -21,19 +21,14 @@ Lane file ownership:
 
 ### Lane A, in order (each one waits for the one above)
 
-1. **A2 (DONE 2026-12-20)**: deleted 36 unused forwarders from `RaceSimulator` (112 -> 76 functions); details in `TODO-Done.md`.
-2. **A3 (DONE 2026-12-22)**: `corner_speed_factor` tuned against the Mugello solo lap-time ladder; Formula 4 1.10->0.95, Formula 2 1.12->1.30, GT3 1.00->1.05, MP4/4 1.15->1.17; all 12 classes within 2.4% of target. Details in `TODO-Done.md`.
-3. **A4 (CODE DONE 2026-12-22; user playtest 2026-12-23: still bunches up)**: Overtaking follow-up pass, including the pass-stall re-check and the PASS_COMMIT follow cap. Detail: "Overtaking follow-up pass".
-3b. **A4b (READY, after A4)**: Overtaking bunch-up follow-up — user confirmed 2026-12-23 that cars still bunch up / brake oddly behind each other in game. Detail: "Overtaking bunch-up follow-up".
-5. **A5 (DONE 2026-12-20)**: pit-entry overtaking bug fixed with a pass lockout for karts that need to pit; details in `TODO-Done.md`.
-6. **A6 (after A5)**: Multi-car avoidance while overtaking. Detail: "Multi-car avoidance while overtaking".
-7. **A7 (after A6)**: Predict the slower car ahead. Detail: "Look into predicting the slower car ahead".
-8. **A8 (after A7)**: Kerb effect and depth-based runoff. Detail: "Off-track details".
+1. **A4b (READY, after A4)**: Overtaking bunch-up follow-up — user confirmed 2026-12-23 that cars still bunch up / brake oddly behind each other in game. Detail: "Overtaking bunch-up follow-up".
+2. **A6 (after A5)**: Multi-car avoidance while overtaking. Detail: "Multi-car avoidance while overtaking".
+3. **A7 (after A6)**: Predict the slower car ahead. Detail: "Look into predicting the slower car ahead".
+4. **A8 (after A7)**: Kerb effect and depth-based runoff. Detail: "Off-track details".
 
 ### After racing line (B1) is done
 
-- **D1**: Generator variety redesign (not ovals, start/finish on the longest straight, pit building). Runs in parallel with C1. Detail: "Procedural generator variety redesign".
-- **C1 (DONE 2026-12-23)**: Clean-pass pay, Stage 2. C0 decided (per-distance base pay). Detail: "Core loop stage 2: clean-pass pay" (the Stage 2 item under Core-loop follow-ups is the same task).
+- **D1**: Generator variety redesign (not ovals, start/finish on the longest straight, pit building). Detail: "Procedural generator variety redesign".
 
 ### Stage 3 (start only after A4, C1 and D1)
 
@@ -62,7 +57,6 @@ Needs your eyes (the agent builds and measures headless first, then you confirm 
 Agent can finish and verify alone (headless numbers or paper):
 - **E2** `TuningNotes.md` tidy.
 - **A7** predicting the leader (`diag_pass_stuck`, `diag_slowdowns`).
-- **C1** clean-pass pay (done 2026-12-23).
 - **S1** slot model (paper); **S2** fuel and tyre data model; **S3** automatic pit visits; **S4** pit stations (queue and dwell numbers); **S5** fuel/tyre/pit-ops upgrades.
 - **L1** pace-part measurement, balance loop, catalogue baselines refresh.
 - Deferred design items (show race, circuit-move rules, prestige, save/offline, drafting, lap accuracy, collision toggle, upgrade to AI difficulty mapping).
@@ -72,11 +66,9 @@ Agent can finish and verify alone (headless numbers or paper):
 
 ## After racing line (don't touch CircuitBuilder/CircuitGenerator/Economy yet)
 - [ ] Procedural generator variety redesign: replace the ellipse base loop (heading-segment complex stitching or random star-shaped control polygon) so layouts aren't all ovals; place start/finish on the longest straight instead of fixed east Î¸=0; place the garage/pit building beside the start straight with randomized side/offset per layout and have it follow F3 layout switches (from HybridRubberLeashExecutionPlan future improvements). Status 2026-12-17: `CircuitGenerator.gd` now uses 4-7 corner complexes + low-order harmonic wobble on an ellipse base, and F3 switching exists; still open: layouts remain ellipse-based (no star-shaped/heading-segment base), start/finish not placed on the longest straight, no garage/pit building, and garage not following F3.
-- [x] (done 2026-12-23, every on-track overtake pays) Core loop stage 2: clean-pass pay â€” `OvertakeCompleted` is already emitted, but Economy only pays per lap today. Status 2026-12-16: confirmed still per-lap only (`Economy.gd` `OnTrackLapComplete`); no pass bonus, anti-farm rule, or popup-rate measurement yet.
 
 ## AI & Driving (needs a design decision first)
 - [ ] Upgrade â†’ AI difficulty mapping: map upgrades to driver traits/class mix, not just the equal global speed bonus (`Track.gd` _apply_global_speed_to + OnIncreaseCarBaseSpeed/OnIncreaseCarSpeedMultipier today). Status 2026-12-16: per-class pace multipliers now coexist with the global bonus (both applied in `Track.gd`); the traits/class-mix design mapping is still open.
-- [x] Overtaking follow-up pass (agent part done 2026-12-22; user in-game feel check still open). Also folded in here from the corner-speed item: (5) re-check pass stalls with `diag_pass_stuck`; the 2026-12-20 run showed Rental/Sport commits still falling behind; (6) keep the follow speed cap in PASS_COMMIT while the passer's body is behind and not sideways clear (rear contacts at commit start). Status 2026-12-19: passing works much better (body-based decisions, per-pair lane bounds + `ConfigData.pass_kerb_allowance`, no pace bonus, follow cap also in PASS_COMMIT until sideways clear), but something still feels off â€” cars brake/bunch up oddly behind each other (user, not pinned down). Known leads: (1) commits often fall back behind (20 fell_behind vs 15 passes per 150 s), (2) remaining rear hits where `_body_gap_ahead` says 13-18 px but collision boxes touch (GT behind Rental; car length used for the gap vs collision box, or yaw in corners â€” unmeasured), (3) GT can wait long in PASS_SETUP, (4) reviewer finding: `remove_kart` does not clear other karts' `pass_target`. Measure with `Tests/diag_pass_stuck.tscn` (mistakes off). A4 result 2026-12-22 (Mugello, 150 s, mistakes off): OvertakeCompleted 19 -> 24, fell_behind 20 -> 3, commit->SETUP lane_blocked churn 22 -> 0, contact starts 11 (all side) -> 6 (5 side in PASS_COMMIT, 1 rear in PASS_SETUP), max PASS_SETUP wait GT4 9.4 -> 3.3 s. Changes: `_body_gap_ahead` curvature scaling, `_is_lane_blocked` / `_lane_clear_of_others` only block/widen for third karts the passer is closing on, PASS_COMMIT lane_blocked demote only when no planned lane, fell_behind threshold COMMIT_DISTANCE, FOLLOW_CAP_MIN_GAP 4 -> 8, `remove_kart` clears pass references. Lead 2 cause measured: `_body_gap_ahead` used centerline arc distance (on a bend Euclidean lane distance is about centre_delta * (1 + curvature * body_lateral)); the 4 px follow-cap gap plus box corners/yaw clipped on bends. Feel check in game still needed (verification split).
 
 - [ ] Simulation speed at 4x with 16+ cars: still about 35 ms a frame (numbers in `Design/TuningNotes.md`, "Simulation speed"). Decide on a lower catch-up limit (`MAX_STEPS_PER_FRAME`), then cut the step cost further.
 - [ ] Overtaking bunch-up follow-up (user playtest 2026-12-23: cars still bunch up / brake oddly behind each other; A4 numbers improved but the feel issue remains). First pin down what triggers it in game (which classes/pairs, straight or corner entry, boost held, lapping slower cars, or watching from the pit straight), ideally with a screenshot or a few lines of context. Leads to measure with `Tests/diag_pass_stuck.tscn` (mistakes off) and `Tests/diag_slowdowns.tscn`: (1) the follow cap now starts braking only inside FOLLOW_CAP_DISTANCE 70 px and caps desired speed to leader body speed + gap error; a fast car closing at 120+ px/s needs 130+ px to brake from 238 to 115 (Formula 4 vs Sport Kart rear contact in PASS_SETUP at t=1.08 on the A4 run), so followers may brake late/hard; consider starting the cap earlier or predicting closing speed; (2) PASS_SETUP / PASS_COMMIT side switches and fell_behind aborts (A4 run: 3 side switches in PASS_COMMIT, 2 fell_behind in PASS_SETUP, 1 SETUP->FOLLOW `other`) may read as sudden braking; (3) the guide runs about 54 px ahead of the body along track, so lane / clearance targets jump at corner entry and the body follows late (A4 contacts still show 5 side starts in PASS_COMMIT); (4) PIT_ENTRY queue contacts (diag_pit_pass: 33 PIT_ENTRY/PIT_ENTRY frames) may also look like bunching near the pits. A4 baseline numbers are in `TODO-Done.md` (OvertakeCompleted 24, 6 contact starts, 3 fell_behind). Update 2026-12-23 (branch racing-logic): root cause found and fixed, track distance was in units of about 1.7 px (see "Distance units" in `Design/TuningNotes.md`); the px numbers above are in old units. Next: (a) user feel check, (b) keep a passing kart on its racing line until it is close enough to need the lane (it now weaves from 150-250 px back), (c) use the lane planner `brake_cap`, which nothing reads yet.
@@ -100,7 +92,6 @@ Agent can finish and verify alone (headless numbers or paper):
 
 Stage order (each test measured before the next is tuned):
 
-- [x] (done 2026-12-23) Stage 2 â€” clean-pass pay test: modest base + bonus on finished passes; measure income split (base vs pass bonus), passes/min by class pair, popup rate at 1Ã—/4Ã—, and anti-farm behaviour (incl. the max-paid-passes rule). Status 2026-12-16: not built â€” `OvertakeCompleted` fires but Economy pays per lap only.
 - [ ] Stage 3 â€” automatic servicing, separate tracks: fuel gauge (by speed/class) and tyre wear (by slip/cornering/off-track/aggression) with visible grip degradation (earlier braking, wide lines, smoke, mistakes). Status 2026-12-16: not started â€” no fuel gauge or tyre wear in code.
 - [ ] Automatic pit visits: fuel only / tyres only / both, opportunistic top-up rule for the healthier system, empty-fuel behaviour, rejoin via pit exit; count visits by type
 - [ ] Separate pit stations: start small (1 fuel rig + 1 tyre station, 3â€“4 karts); measure queue/retry laps per station, dwell/laps missed, share of field in pits, fresh-vs-worn lap-time drift; settle station layout/capacity without lane gridlock
