@@ -14,11 +14,12 @@ func _init(owner: RaceSimulator) -> void:
 
 
 func refresh_step_cache(kart: Kart) -> void:
-	sim._geometry._kart_half_extents(kart)
+	if kart.half_extents_scale != sim.kart_width_scale or kart.half_extents_class != kart.vehicle_class:
+		sim._geometry._kart_half_extents(kart)
 	var weight: float = kart.weight_factor()
 	kart.step_top_speed = kart.top_speed * kart.speed_multiplier * kart.driver_top_speed_factor(weight)
 	kart.step_acceleration = kart.acceleration * kart.acceleration_multiplier * kart.throttle_skill * weight
-	kart.step_grip_scale = corner_grip_scale(kart)
+	kart.step_grip_scale = sqrt(clampf(kart.grip * kart.grip_multiplier / RaceSimulator.REFERENCE_GRIP_STAT, 0.5, 2.0))
 	refresh_condition(kart)
 
 
@@ -175,13 +176,14 @@ func _cruise_target_v(kart: Kart, target_slice: TrackSlice) -> float:
 func _desired_speed(kart: Kart) -> float:
 	if kart == null:
 		return 0.0
-	var mistake_type: int = sim._mistakes._active_mistake_type(kart)
+	var mistake_type: int = GameEnums.MistakeType.NONE if sim._mistake_types.is_empty() else sim._mistakes._active_mistake_type(kart)
 	if mistake_type == int(GameEnums.MistakeType.SPINOUT):
 		return 0.0
 	var state: int = kart.state
 	if state == GameEnums.GuideState.PIT_STOP or state == GameEnums.GuideState.PIT_ENTRY:
 		return sim._pit.pit_body_approach_speed(kart)
-	var top_speed: float = _eff_top_speed(kart)
+	var config: ConfigData = sim.config_data
+	var top_speed: float = kart.step_top_speed * kart.form_factor * kart.boost_multiplier
 	var desired: float = top_speed
 	var is_deep_entry_early: bool = mistake_type == int(GameEnums.MistakeType.DEEP_ENTRY) and kart.mistake_timer > float(sim._mistake_durations.get(kart, 0.0)) - RaceSimulator.DEEP_ENTRY_DELAY
 	var lookahead_slice: TrackSlice = sim._geometry._lookahead_slice(kart)
@@ -190,7 +192,7 @@ func _desired_speed(kart: Kart) -> float:
 		desired = top_speed * 0.97
 	elif lookahead_slice != null:
 		desired = minf(desired, braking_limit)
-	if kart.slipstream > 0.0 and sim.config_data != null:
+	if kart.slipstream > 0.0 and config != null:
 		desired = _slipstreamed_speed(kart, desired, top_speed, lookahead_slice, braking_limit)
 	if (state == GameEnums.GuideState.FOLLOW or state == GameEnums.GuideState.PASS_SETUP or state == GameEnums.GuideState.PASS_COMMIT) and kart.pass_target != null and is_instance_valid(kart.pass_target):
 		var leader: Kart = kart.pass_target
@@ -204,9 +206,10 @@ func _desired_speed(kart: Kart) -> float:
 			desired = minf(desired, maxf(cap, 0.0))
 	if kart.surface == GameEnums.SurfaceType.RUNOFF:
 		desired *= RaceSimulator.RUNOFF_SPEED_FACTOR
-	desired *= _fuel_speed_factor(kart) * _tyre_speed_factor(kart)
+	refresh_condition(kart)
+	desired *= kart.step_fuel_factor * kart.step_tyre_factor
 	if kart.tyre_condition <= 0.0:
-		desired *= sim.config_data.blown_tyre_crawl_factor if sim.config_data != null else RaceSimulator.DEFAULT_BLOWN_TYRE_CRAWL_FACTOR
+		desired *= config.blown_tyre_crawl_factor if config != null else RaceSimulator.DEFAULT_BLOWN_TYRE_CRAWL_FACTOR
 	return desired
 
 

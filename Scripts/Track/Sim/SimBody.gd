@@ -61,7 +61,7 @@ func _step_body(delta_time: float) -> void:
 			var velocity: Vector2 = kart.velocity
 			var along_speed: float = velocity.dot(forward_direction)
 			var forward_speed: float = along_speed
-			var rate: float = guide._eff_accel(kart) if desired_speed > forward_speed else guide._eff_braking(kart)
+			var rate: float = kart.step_acceleration * guide._slipstream_accel_factor(kart) * kart.boost_multiplier * kart.step_tyre_factor if desired_speed > forward_speed else kart.braking * kart.braking_multiplier
 			forward_speed = move_toward(forward_speed, desired_speed, rate * delta_time)
 			var lateral_velocity: Vector2 = velocity - forward_direction * along_speed
 			var grip_factor: float = clampf(kart.grip * kart.grip_multiplier * delta_time, 0.0, 1.0)

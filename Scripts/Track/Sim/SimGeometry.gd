@@ -322,7 +322,9 @@ func cruise_line_v(kart: Kart, distance_along_track: float) -> float:
 	if kart == null or slices.is_empty() or lap_length <= 0.0 or spacing <= 0.0:
 		return 0.0
 	var count: int = slices.size()
-	var shared_n: float = _racing_line_n_at(distance_along_track + kart.line_apex_shift())
+	var apex_position: float = fposmod(distance_along_track + kart.line_apex_shift(), lap_length) / spacing
+	var apex_index: int = int(apex_position) % count
+	var shared_n: float = lerpf(slices[apex_index].racing_line_n, slices[(apex_index + 1) % count].racing_line_n, apex_position - floorf(apex_position))
 	var straight_weight: float = 1.0 - absf(shared_n)
 	var kart_n: float = clampf(kart.line_commitment() * shared_n + kart.line_straight_bias() * straight_weight, -1.0, 1.0)
 	var position: float = fposmod(distance_along_track, lap_length) / spacing
@@ -332,13 +334,6 @@ func cruise_line_v(kart: Kart, distance_along_track: float) -> float:
 	var side: int = 2 if kart_n >= 0.0 else 0
 	var amount: float = absf(kart_n)
 	return lerpf(lerpf(path_a[1], path_a[side], amount), lerpf(path_b[1], path_b[side], amount), position - floorf(position))
-
-
-func _racing_line_n_at(distance_along_track: float) -> float:
-	var position: float = fposmod(distance_along_track, sim.lap_length) / sim.slice_spacing
-	var index_a: int = int(position) % sim.slices.size()
-	var index_b: int = (index_a + 1) % sim.slices.size()
-	return lerpf(sim.slices[index_a].racing_line_n, sim.slices[index_b].racing_line_n, position - floorf(position))
 
 
 func _world_pos_at(distance_along_track: float, lateral_offset: float) -> Vector2:
