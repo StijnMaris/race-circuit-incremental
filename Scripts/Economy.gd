@@ -40,6 +40,11 @@ func AddMoney(amount: int) -> void:
 	currentMoney += amount
 	GameEvents.CurrencyChanged.emit(currentMoney)
 
+func restore_money(amount: int) -> void:
+	currentMoney = maxi(0, amount)
+	_base_pay_balance = 0.0
+	GameEvents.CurrencyChanged.emit(currentMoney)
+
 func OnIncomePerLapChanged(new_income_tier: int) -> void:
 	income_tier = maxi(1, new_income_tier)
 

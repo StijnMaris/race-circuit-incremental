@@ -57,6 +57,35 @@ func Purchase(upgradeData: UpgradeData) -> void:
 		var effectValue: float = upgradeEffect.valuePerLevel * levelDelta
 		ApplyEffect(upgradeEffect, effectValue)
 
+func export_levels() -> Dictionary:
+	var saved: Dictionary = {}
+	for upgradeData in upgradeDatabase.upgrades:
+		if int(levels[upgradeData]) > 0:
+			saved[String(upgradeData.saveID)] = int(levels[upgradeData])
+	return saved
+
+func restore_levels(saved: Dictionary) -> void:
+	var unknown: Dictionary = saved.duplicate()
+	for upgradeData in upgradeDatabase.upgrades:
+		var save_id := String(upgradeData.saveID)
+		if not saved.has(save_id):
+			continue
+		unknown.erase(save_id)
+		levels[upgradeData] = clampi(int(saved[save_id]), 0, upgradeData.maxLevel)
+		for level in int(levels[upgradeData]):
+			for upgradeEffect in upgradeData.effects:
+				ApplyEffect(upgradeEffect, upgradeEffect.valuePerLevel)
+	for save_id in unknown:
+		push_warning("UpgradeManager.restore_levels: unknown upgrade '%s' in save - skipped." % save_id)
+
+func bought_kart_count() -> int:
+	var count: int = 0
+	for upgradeData in upgradeDatabase.upgrades:
+		for upgradeEffect in upgradeData.effects:
+			if upgradeEffect.attributeType == GameEnums.AttributeType.CAR_AMOUNT:
+				count += int(upgradeEffect.valuePerLevel) * int(levels[upgradeData])
+	return count
+
 func ApplyEffect(upgradeEffect: UpgradeEffect, effectValue: float) -> void:
 	var isTargeted: bool = upgradeEffect.targetClassId != &""
 	var isPercentStyle: bool = upgradeEffect.operationType != GameEnums.OperationType.FLAT_ADD

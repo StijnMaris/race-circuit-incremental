@@ -10,6 +10,8 @@
 [ext_resource type="PackedScene" path="res://Scenes/MainMenu.tscn" id="8_mainmenu"]
 [ext_resource type="PackedScene" path="res://Scenes/CreditsMenu.tscn" id="9_credits"]
 [ext_resource type="PackedScene" path="res://Scenes/AudioManager.tscn" id="10_audio"]
+[ext_resource type="PackedScene" path="res://Scenes/SaveSlotsMenu.tscn" id="11_slots"]
+[ext_resource type="Script" path="res://Scripts/SaveManager.gd" id="12_save"]
 
 [sub_resource type="Animation" id="Animation_272bh"]
 resource_name = "Mine"
@@ -62,8 +64,19 @@ layout_mode = 1
 visible = false
 layout_mode = 1
 
+[node name="SaveSlotsMenu" parent="." instance=ExtResource("11_slots")]
+visible = false
+layout_mode = 1
+
 [node name="MainMenu" parent="." instance=ExtResource("8_mainmenu")]
 layout_mode = 1
+
+[node name="SaveManager" type="Node" parent="." node_paths=PackedStringArray("economy", "track", "upgrades_menu", "main_menu")]
+script = ExtResource("12_save")
+economy = NodePath("../Economy")
+track = NodePath("../Track")
+upgrades_menu = NodePath("../UpgradesMenu")
+main_menu = NodePath("../MainMenu")
 
 [connection signal="LapComplete" from="Track" to="." method="_on_path_2d_lap_complete"]
 [connection signal="LapComplete" from="Track" to="Economy" method="OnTrackLapComplete"]

@@ -719,6 +719,21 @@ func OnSwitchTrackButtonPressed() -> void:
 	if trackNames.is_empty() or trackTextures.is_empty() or trackCurves.is_empty():
 		return
 	_apply_track((_current_track_index + 1) % trackNames.size())
+	GameEvents.CircuitSwitched.emit()
+
+
+func get_circuit_name() -> String:
+	if _current_track_index >= trackNames.size():
+		return ""
+	return trackNames[_current_track_index]
+
+
+func restore_circuit(circuit_name: String) -> void:
+	var track_index: int = trackNames.find(circuit_name)
+	if track_index < 0:
+		push_warning("Track.restore_circuit: unknown circuit '%s' - keeping the default." % circuit_name)
+	elif track_index != _current_track_index:
+		_apply_track(track_index)
 
 
 func _apply_track(track_index: int) -> void:

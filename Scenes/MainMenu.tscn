@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" path="res://Scripts/MainMenu.gd" id="1_menu"]
 
-[node name="MainMenu" type="Control" node_paths=PackedStringArray("dimmer", "topKerb", "bottomKerb", "playButton", "settingsButton", "creditsButton", "quitButton", "hintLabel")]
+[node name="MainMenu" type="Control" node_paths=PackedStringArray("dimmer", "topKerb", "bottomKerb", "playButton", "settingsButton", "creditsButton", "quitButton", "hintLabel", "changeSaveButton")]
 process_mode = 3
 z_index = 20
 z_as_relative = false
@@ -21,6 +21,7 @@ settingsButton = NodePath("CenterVBox/MenuCard/CardVBox/SettingsButton")
 creditsButton = NodePath("CenterVBox/MenuCard/CardVBox/CreditsButton")
 quitButton = NodePath("CenterVBox/MenuCard/CardVBox/QuitButton")
 hintLabel = NodePath("CenterVBox/HintLabel")
+changeSaveButton = NodePath("CenterVBox/MenuCard/CardVBox/ChangeSaveButton")
 
 [node name="Dimmer" type="ColorRect" parent="."]
 layout_mode = 1
@@ -107,6 +108,12 @@ custom_minimum_size = Vector2(0, 50)
 layout_mode = 2
 theme_type_variation = &"PrimaryButton"
 text = "Play"
+
+[node name="ChangeSaveButton" type="Button" parent="CenterVBox/MenuCard/CardVBox"]
+visible = false
+custom_minimum_size = Vector2(0, 50)
+layout_mode = 2
+text = "Change Save"
 
 [node name="SettingsButton" type="Button" parent="CenterVBox/MenuCard/CardVBox"]
 custom_minimum_size = Vector2(0, 50)

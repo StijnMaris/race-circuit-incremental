@@ -1,6 +1,6 @@
 extends Control
 
-const OVERLAY_NAMES: Array[String] = ["UpgradesMenu", "SettingsMenu", "CreditsMenu"]
+const OVERLAY_NAMES: Array[String] = ["UpgradesMenu", "SettingsMenu", "CreditsMenu", "SaveSlotsMenu"]
 
 @export var dimmer: ColorRect
 @export var topKerb: TextureRect
@@ -10,6 +10,7 @@ const OVERLAY_NAMES: Array[String] = ["UpgradesMenu", "SettingsMenu", "CreditsMe
 @export var creditsButton: Button
 @export var quitButton: Button
 @export var hintLabel: Label
+@export var changeSaveButton: Button
 
 var _game_started: bool = false
 var _settings_opened_from_menu: bool = false
@@ -23,7 +24,15 @@ var _credits_prev_process_mode: Node.ProcessMode = Node.PROCESS_MODE_INHERIT
 func _ready() -> void:
 	process_mode = PROCESS_MODE_ALWAYS
 	if playButton != null:
-		playButton.pressed.connect(StartGame)
+		playButton.pressed.connect(_on_play_pressed)
+	if changeSaveButton != null:
+		changeSaveButton.pressed.connect(_on_change_save_pressed)
+		changeSaveButton.visible = false
+	var slots_menu: Control = _get_slots_menu()
+	if slots_menu != null:
+		slots_menu.visibility_changed.connect(_on_slots_menu_visibility_changed)
+		slots_menu.slot_chosen.connect(_on_slot_chosen)
+		slots_menu.active_slot_lost.connect(_on_active_slot_lost)
 	if settingsButton != null:
 		settingsButton.pressed.connect(_on_settings_pressed)
 	var settings_menu: Control = _get_settings_menu()
@@ -95,9 +104,58 @@ func OpenMenu() -> void:
 		playButton.text = "Resume"
 	if hintLabel != null:
 		hintLabel.visible = true
+	var save_manager: SaveManager = _get_save_manager()
+	if changeSaveButton != null:
+		changeSaveButton.visible = save_manager != null and save_manager.is_enabled()
+
+func _on_play_pressed() -> void:
+	var save_manager: SaveManager = _get_save_manager()
+	if _game_started or save_manager == null or not save_manager.is_enabled() or _get_slots_menu() == null:
+		StartGame()
+		return
+	_open_slots_menu()
+
+func _on_change_save_pressed() -> void:
+	_get_save_manager().save_now()
+	_open_slots_menu()
 
 func _on_quit_pressed() -> void:
+	var save_manager: SaveManager = _get_save_manager()
+	if save_manager != null:
+		save_manager.save_now()
 	get_tree().quit()
+
+func _get_save_manager() -> SaveManager:
+	var parent_node: Node = get_parent()
+	if parent_node == null:
+		return null
+	return parent_node.get_node_or_null("SaveManager") as SaveManager
+
+func _get_slots_menu() -> Control:
+	var parent_node: Node = get_parent()
+	if parent_node == null:
+		return null
+	return parent_node.get_node_or_null("SaveSlotsMenu") as Control
+
+func _open_slots_menu() -> void:
+	visible = false
+	_get_slots_menu().open()
+
+func _on_slots_menu_visibility_changed() -> void:
+	if not _get_slots_menu().visible:
+		visible = true
+
+func _on_slot_chosen(slot: int) -> void:
+	_get_save_manager().pick_slot(slot)
+
+func _on_active_slot_lost() -> void:
+	_game_started = false
+	if playButton != null:
+		playButton.text = "Play"
+	if changeSaveButton != null:
+		changeSaveButton.visible = false
+	if hintLabel != null:
+		hintLabel.visible = false
 
 func _get_settings_menu() -> Control:
 	var parent_node: Node = get_parent()
