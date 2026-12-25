@@ -27,8 +27,7 @@ const CHEQUER_TOP_INSET: float = 2.0
 
 @onready var upgrades_button: Control = get_node_or_null("UpgradesButton") as Control
 
-var _upgrades_button_was_visible: bool = true
-var _upgrades_button_hidden_by_follow: bool = false
+var _garage_home: Vector2 = Vector2.ZERO
 var track_node: Node = null
 var _hint_label: Label = null
 var _chequer_strip: Control = null
@@ -41,6 +40,8 @@ var _popup_layer: Control = null
 var _money_flash_tween: Tween = null
 
 func _ready() -> void:
+	if upgrades_button != null:
+		_garage_home = upgrades_button.position
 	GameEvents.CurrencyChanged.connect(OnMoneyChanged)
 	GameEvents.LapCompleted.connect(OnLapCompleted)
 	GameEvents.IncomePerLapChanged.connect(OnIncomePerLapChanged)
@@ -114,6 +115,24 @@ func _process(delta: float) -> void:
 		poll_time = 0.0
 		_update_car_count()
 	_update_boost_meter()
+	_pin_garage_to_world()
+
+func _pin_garage_to_world() -> void:
+	if upgrades_button == null or track_node == null:
+		return
+	var world_root := track_node.get("world_root") as Node2D
+	if world_root == null:
+		return
+	upgrades_button.position = world_root.position + _garage_home * world_root.scale
+	upgrades_button.scale = world_root.scale
+
+func _set_garage_clickable(clickable: bool) -> void:
+	if upgrades_button == null:
+		return
+	upgrades_button.mouse_filter = Control.MOUSE_FILTER_STOP if clickable else Control.MOUSE_FILTER_IGNORE
+	var hover_sign := upgrades_button.get_node_or_null("HoverSign") as Control
+	if hover_sign != null and not clickable:
+		hover_sign.hide()
 
 func OnMoneyChanged(newMoney: int) -> void:
 	if moneyLabel != null:
@@ -187,15 +206,7 @@ func _update_boost_meter() -> void:
 			boostValueLabel.set_text(text)
 
 func _on_cinematic_mode_changed(active: bool, focus: Variant) -> void:
-	if upgrades_button != null:
-		if active:
-			if not _upgrades_button_hidden_by_follow:
-				_upgrades_button_was_visible = upgrades_button.visible
-				_upgrades_button_hidden_by_follow = true
-			upgrades_button.visible = false
-		elif _upgrades_button_hidden_by_follow:
-			upgrades_button.visible = _upgrades_button_was_visible
-			_upgrades_button_hidden_by_follow = false
+	_set_garage_clickable(not active)
 	if follow_info_panel != null:
 		follow_info_panel.set_target(focus as Kart if active else null)
 	if active:

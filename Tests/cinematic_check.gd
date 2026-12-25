@@ -244,7 +244,8 @@ func _run() -> void:
 	var image_scale: Vector2 = track_image.get_global_transform().get_scale() if track_image != null else Vector2.ZERO
 	_check("mugello_image_zooms", track_image != null and image_scale.is_equal_approx(Vector2(zoom, zoom)), "image_global_scale=%s expected=%s" % [image_scale, zoom])
 	var garage_button: Control = ui.get_node_or_null("UpgradesButton") as Control if ui != null else null
-	_check("garage_button_hidden_while_following", garage_button != null and not garage_button.visible, "button=%s visible=%s" % [garage_button, garage_button.visible if garage_button != null else "null"])
+	_check("garage_shown_while_following", garage_button != null and garage_button.visible and garage_button.scale.is_equal_approx(world_root.scale), "button=%s" % garage_button)
+	_check("garage_not_clickable_while_following", garage_button != null and garage_button.mouse_filter == Control.MOUSE_FILTER_IGNORE, "button=%s" % garage_button)
 
 	if garage != null:
 		garage.set("visible", true)
@@ -291,7 +292,7 @@ func _run() -> void:
 	if _is_active(cam):
 		cam.call("exit")
 		await get_tree().create_timer(0.7).timeout
-	_check("garage_button_restored", garage_button != null and garage_button.visible, "button=%s visible=%s" % [garage_button, garage_button.visible if garage_button != null else "null"])
+	_check("garage_button_restored", garage_button != null and garage_button.visible and garage_button.mouse_filter == Control.MOUSE_FILTER_STOP, "button=%s" % garage_button)
 
 	var switch_target: Kart = (simulator.get("karts") as Array)[0] as Kart if (simulator.get("karts") as Array).size() > 0 else null
 	_check("track_switch_target_found", switch_target != null, "no kart")
