@@ -131,6 +131,11 @@ func _ready() -> void:
 	world_root.add_child(simulator)
 	simulator.config_data = configData
 
+	var temp_pit_lane := TempPitLane.new()
+	world_root.add_child(temp_pit_lane)
+	world_root.move_child(temp_pit_lane, 0)
+	temp_pit_lane.setup(simulator, func() -> bool: return _current_track_index == 0 and not _procedural_active)
+
 	var pit_tap_ring := PitTapRing.new()
 	add_child(pit_tap_ring)
 	pit_tap_ring.setup(simulator, Callable(self, "_menu_visible"))
