@@ -33,6 +33,7 @@ signal CheatBuyAllCars
 signal VehicleMergedFromPit(vehicle: Node2D)
 signal PitTapResolved(vehicle: Node2D, perfect: bool)
 signal LapCompleted(vehicle: Node2D)
+signal LapPayPaid(vehicle: Node2D, amount: int)
 signal CircuitLapLengthChanged(lap_length: float)
 signal CircuitSwitched
 signal OvertakeCompleted(passing_vehicle: Node2D, passed_vehicle: Node2D)

@@ -194,7 +194,6 @@ var _pit_servers: Array = []
 var _pit_tap_kart: Kart = null
 var _pit_tap_elapsed: float = 0.0
 var _pit_tap_open: bool = false
-var _lap_travel: Dictionary = {}
 var reference_line: PackedFloat32Array = PackedFloat32Array()
 var _geometry := SimGeometry.new(self)
 var _pit := SimPitstop.new(self)
@@ -234,7 +233,6 @@ func set_circuit(circuit: Dictionary) -> void:
 	pit_entry_ramp_length = float(circuit.get("pit_entry_ramp_length", 0.0))
 	pit_exit_ramp_length = float(circuit.get("pit_exit_ramp_length", 0.0))
 	_normalize_pit_geometry()
-	_lap_travel.clear()
 	_overtaking.clear_pass_tracking()
 	_defense.clear()
 	reference_line = circuit.get("reference_line", PackedFloat32Array())
@@ -299,7 +297,6 @@ func add_kart(kart: Kart) -> void:
 	if not karts.has(kart):
 		karts.append(kart)
 		_nearby_cache.clear()
-		_lap_travel[kart] = 0.0
 	if kart.get_parent() == null:
 		add_child(kart)
 	_guide.refresh_step_cache(kart)
@@ -310,7 +307,6 @@ func remove_kart(kart: Kart) -> void:
 		return
 	karts.erase(kart)
 	_nearby_cache.clear()
-	_lap_travel.erase(kart)
 	_overtaking.forget_kart(kart)
 	_fuel_queue.erase(kart)
 	_tyre_queue.erase(kart)

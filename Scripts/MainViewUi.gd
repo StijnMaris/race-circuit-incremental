@@ -62,6 +62,7 @@ func _ready() -> void:
 	_build_chequer_strip()
 	_build_popup_layer()
 	GameEvents.PassBonusPaid.connect(OnPassBonusPaid)
+	GameEvents.LapPayPaid.connect(_show_pay)
 	GameEvents.UpgradesMenuVisibilityChanged.connect(OnUpgradesMenuVisibilityChanged)
 
 func OnUpgradesMenuVisibilityChanged(is_open: bool) -> void:
@@ -139,11 +140,14 @@ func OnMoneyChanged(newMoney: int) -> void:
 		moneyLabel.set_text("Earnings: $%d" % newMoney)
 
 func OnPassBonusPaid(passing_vehicle: Node2D, _passed_vehicle: Node2D, amount: int) -> void:
+	_show_pay(passing_vehicle, amount)
+
+func _show_pay(vehicle: Node2D, amount: int) -> void:
 	_flash_money_label()
 	if _popup_layer == null or not _popup_layer.visible:
 		return
 	var popup := PassPayPopup.new()
-	popup.setup(passing_vehicle, amount)
+	popup.setup(vehicle, amount)
 	_popup_layer.add_child(popup)
 
 func _build_popup_layer() -> void:
