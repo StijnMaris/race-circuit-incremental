@@ -493,6 +493,15 @@ Context moved out of the harness comments in `Tests/*.gd`. Output lines are shor
 - What paid: skip predictions for karts that cannot be reached or are already behind, work out the reactive passing lane only when the planner has none, test `_needs_pit_service` before the pit window, share one `get_nearby_karts` list per step, cache half extents on the kart.
 - `SimLanePlan.cache_track` copies slice target speeds: call it again if `target_speed` is ever changed after `set_circuit`.
 - Check any change here with `Tests/diag_state_hash.tscn` (`--fixed-fps 60`; hashes must match the old build when behaviour should not change) and `Tests/diag_perf.tscn` (windowed).
+- **Second pass (2026-12-25)**, same machine, average ms per frame, two alternated runs, before -> after: 8 cars 1x 3.0 -> 2.4, 2x 3.6 -> 2.6, 4x 6.2 -> 3.0; 16 cars 1x 5.0 -> 2.7, 2x 12.9 -> 3.6, 4x 84 -> 6.7. The step itself (`Tests/diag_step_cost.tscn`, 8/16/24 cars on 3 tracks) is 2.07 to 2.30 times faster with identical positions, states and events.
+- **Floor**: an empty scene costs about 1.8 ms a frame here and the game with the simulation off about 1.96 ms (`Tests/diag_frame_floor.tscn`), so 1x frames cannot get twice as fast by changing game code.
+- `Kart.step_*` and `half_extents` are worked out once per kart at the start of `_step_guide`. Fuel and tyre factors are refreshed again after wear and in `_desired_speed`.
+- `SimDefense.pace_advantage` is remembered per attacker and leader only while `_update_overtaking` runs, because its inputs do not change there.
+- `SimOvertaking._detect_completed_passes` skips a kart's row until its karts could have moved far enough to cross a limit.
+- The sorted kart list and the nearby lists are kept until the order or the field changes. They do not watch `elevation_layer`: clear `_nearby_cache` if that ever changes during a race.
+- `UpgradesMenu.OnMoneyChanged` does not refresh the tree while the menu is closed; opening it refreshes. Before, every lap and overtake payout rebuilt the whole tree.
+- Keep the order of multiplications in these functions: regrouping changes the last bits and the state hashes stop matching.
+- Tests without their own `seed()` differ from run to run, and `diag_pit_visits` measures for a fixed real time, so compare builds only with a forced seed and a fixed tick count.
 
 ## Slipstream (ConfigData.slipstream_*, SimGuide)
 
