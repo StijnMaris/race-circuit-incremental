@@ -51,8 +51,8 @@ func _exit_ramp_length_for_gap(gap: float) -> float:
 	return pit_ramp_length(gap, sim.pit_merge_distance)
 
 
-func pit_lane_lateral(lane: float) -> float:
-	var box_t: float = clampf(1.0 - absf(lane - sim.pit_box_distance) / RaceSimulator.PIT_BOX_SLIDE_DISTANCE, 0.0, 1.0)
+func pit_lane_lateral(lane: float, stop_lane: float) -> float:
+	var box_t: float = clampf(1.0 - absf(lane - stop_lane) / RaceSimulator.PIT_BOX_SLIDE_DISTANCE, 0.0, 1.0)
 	return lerpf(sim.pit_lane_offset, sim.pit_box_offset, box_t)
 
 
@@ -65,7 +65,7 @@ func _nearest_lap_delta(from_distance: float, to_distance: float) -> float:
 func _pit_entry_lateral_at(kart: Kart, distance: float) -> float:
 	var lane: float = lane_d(distance)
 	if lane <= pit_lane_length():
-		return pit_lane_lateral(lane)
+		return pit_lane_lateral(lane, pit_stop_lane(kart))
 	var line_v: float = sim.cruise_line_v(kart, distance)
 	if sim.lap_length <= 0.0:
 		return line_v
@@ -93,7 +93,7 @@ func _pit_exit_lateral_at(kart: Kart, distance: float) -> float:
 	var ramp_length: float = _exit_ramp_length_for_gap(absf(sim.pit_lane_offset - line_v))
 	var ramp_start_lane: float = lane_length - ramp_length
 	if lane <= ramp_start_lane:
-		return pit_lane_lateral(lane)
+		return pit_lane_lateral(lane, pit_stop_lane(kart))
 	var ramp_t: float = clampf((lane - ramp_start_lane) / maxf(ramp_length, 1.0), 0.0, 1.0)
 	return lerpf(sim.pit_lane_offset, line_v, ramp_t)
 

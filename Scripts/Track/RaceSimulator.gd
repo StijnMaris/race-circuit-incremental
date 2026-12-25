@@ -283,8 +283,8 @@ func lane_d(distance: float) -> float:
 
 
 
-func pit_lane_lateral(lane: float) -> float:
-	return _pit.pit_lane_lateral(lane)
+func pit_lane_lateral(lane: float, stop_lane: float) -> float:
+	return _pit.pit_lane_lateral(lane, stop_lane)
 
 
 func _nearest_lap_delta(from_distance: float, to_distance: float) -> float:

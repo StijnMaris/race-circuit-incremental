@@ -55,7 +55,7 @@ func _draw_pit_slots() -> void:
 	for slot in range(simulator._pit.pit_capacity()):
 		var lane: float = simulator.pit_box_distance - float(slot) * RaceSimulator.PIT_QUEUE_SPACING
 		var distance: float = simulator.pit_lane_start() + lane
-		var lateral: float = simulator.pit_lane_lateral(lane)
+		var lateral: float = simulator.pit_lane_lateral(lane, lane)
 		var occupant: Kart = _kart_in_pit_slot(slot)
 		var color: Color = PIT_FREE_COLOR
 		if occupant != null:
@@ -321,7 +321,7 @@ func _draw() -> void:
 		if lane_slice == null:
 			break
 		var lane_line_v: float = lane_slice.get_line_v(lane_slice.racing_line_n)
-		var lane_lateral: float = simulator.pit_lane_lateral(simulator.lane_d(lane_distance))
+		var lane_lateral: float = simulator.pit_lane_lateral(simulator.lane_d(lane_distance), simulator.pit_box_distance)
 		if lane_step < entry_ramp_span:
 			var entry_t: float = clampf(lane_step / maxf(entry_ramp_span, 1.0), 0.0, 1.0)
 			lane_lateral = lerpf(lane_line_v, simulator.pit_lane_offset, entry_t)

@@ -19,8 +19,8 @@ const SIGN_SHADOW_SIZE: int = 2
 const SIGN_SHADOW_OFFSET := Vector2(2.0, 2.0)
 const HINT_PLATE_ALPHA: float = 0.85
 
-const PIT_SPRITE_PATH := "res://Content/Art/mugello pit pixel.png"
-const PIT_CROP := Rect2(146.0, 127.0, 354.0, 293.0)
+const PIT_SPRITE_PATH := "res://Content/Art/pitbuilding.png"
+const PIT_CROP := Rect2(76.0, 213.0, 384.0, 320.0)
 
 
 static func kerb_dash_texture() -> Texture2D:
