@@ -9,6 +9,7 @@
 [ext_resource type="Theme" path="res://Resources/UI/RaceTheme.tres" id="6_theme"]
 [ext_resource type="PackedScene" path="res://Scenes/MainMenu.tscn" id="8_mainmenu"]
 [ext_resource type="PackedScene" path="res://Scenes/CreditsMenu.tscn" id="9_credits"]
+[ext_resource type="PackedScene" path="res://Scenes/AudioManager.tscn" id="10_audio"]
 
 [sub_resource type="Animation" id="Animation_272bh"]
 resource_name = "Mine"
@@ -35,6 +36,8 @@ theme = ExtResource("6_theme")
 script = ExtResource("1_lquwl")
 upgrades = NodePath("UpgradesMenu")
 settingsMenu = NodePath("SettingsMenu")
+
+[node name="AudioManager" parent="." instance=ExtResource("10_audio")]
 
 [node name="Economy" parent="." unique_id=35274439 instance=ExtResource("2_1bvp3")]
 

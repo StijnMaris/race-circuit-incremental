@@ -1,0 +1,91 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://Scripts/AudioManager.gd" id="1_manager"]
+[ext_resource type="Script" path="res://Resources/SoundCue.gd" id="2_cue"]
+[ext_resource type="AudioStream" path="res://Content/Audio/ui_hover.wav" id="3_hover"]
+[ext_resource type="AudioStream" path="res://Content/Audio/ui_click.wav" id="4_click"]
+[ext_resource type="AudioStream" path="res://Content/Audio/upgrade_bought.wav" id="5_bought"]
+[ext_resource type="AudioStream" path="res://Content/Audio/lap_payout.wav" id="6_payout"]
+[ext_resource type="AudioStream" path="res://Content/Audio/overtake.wav" id="7_overtake"]
+[ext_resource type="AudioStream" path="res://Content/Audio/perfect_pit.wav" id="8_pit"]
+[ext_resource type="AudioStream" path="res://Content/Audio/bump.wav" id="9_bump"]
+[ext_resource type="AudioStream" path="res://Content/Audio/spin.wav" id="10_spin"]
+[ext_resource type="AudioStream" path="res://Content/Audio/off_track.wav" id="11_off"]
+[ext_resource type="AudioStream" path="res://Content/Audio/music_space_city.ogg" id="12_music"]
+
+[sub_resource type="Resource" id="Cue_hover"]
+script = ExtResource("2_cue")
+stream = ExtResource("3_hover")
+volume_db = -26.0
+min_interval = 0.04
+
+[sub_resource type="Resource" id="Cue_click"]
+script = ExtResource("2_cue")
+stream = ExtResource("4_click")
+volume_db = -18.0
+
+[sub_resource type="Resource" id="Cue_bought"]
+script = ExtResource("2_cue")
+stream = ExtResource("5_bought")
+volume_db = -15.0
+min_interval = 0.1
+
+[sub_resource type="Resource" id="Cue_payout"]
+script = ExtResource("2_cue")
+stream = ExtResource("6_payout")
+volume_db = -28.0
+pitch_variation = 0.03
+min_interval = 1.0
+
+[sub_resource type="Resource" id="Cue_overtake"]
+script = ExtResource("2_cue")
+stream = ExtResource("7_overtake")
+volume_db = -22.0
+pitch_variation = 0.05
+min_interval = 0.8
+
+[sub_resource type="Resource" id="Cue_pit"]
+script = ExtResource("2_cue")
+stream = ExtResource("8_pit")
+volume_db = -14.0
+min_interval = 0.1
+
+[sub_resource type="Resource" id="Cue_bump"]
+script = ExtResource("2_cue")
+stream = ExtResource("9_bump")
+volume_db = -14.0
+pitch_variation = 0.15
+min_interval = 0.25
+
+[sub_resource type="Resource" id="Cue_spin"]
+script = ExtResource("2_cue")
+stream = ExtResource("10_spin")
+volume_db = -21.0
+pitch_variation = 0.1
+min_interval = 0.6
+
+[sub_resource type="Resource" id="Cue_off"]
+script = ExtResource("2_cue")
+stream = ExtResource("11_off")
+volume_db = -20.0
+pitch_variation = 0.12
+min_interval = 0.6
+
+[node name="AudioManager" type="Node" node_paths=PackedStringArray("music_player")]
+process_mode = 3
+script = ExtResource("1_manager")
+music_player = NodePath("MusicPlayer")
+ui_hover = SubResource("Cue_hover")
+ui_click = SubResource("Cue_click")
+upgrade_bought = SubResource("Cue_bought")
+lap_payout = SubResource("Cue_payout")
+overtake = SubResource("Cue_overtake")
+perfect_pit = SubResource("Cue_pit")
+bump = SubResource("Cue_bump")
+spin = SubResource("Cue_spin")
+off_track = SubResource("Cue_off")
+
+[node name="MusicPlayer" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("12_music")
+volume_db = -19.0
+bus = &"Music"

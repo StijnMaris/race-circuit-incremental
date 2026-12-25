@@ -435,9 +435,22 @@ Corner pins for the shared racing line, found from the centre-line shape alone (
 - **_on_settings_pressed**: switching the SettingsMenu panel root to PROCESS_MODE_ALWAYS is enough because children use INHERIT, so the whole settings UI (sliders, dropdowns, close button, Esc) works while the tree is paused behind it. If the settings panel could not run while paused, the player would be stuck on a dead screen.
 - **_on_settings_menu_visibility_changed**: restores SettingsMenu's previous process_mode, so a hidden SettingsMenu never keeps PROCESS_MODE_ALWAYS and can never eat input after it is closed.
 - **SettingsMenu**: display mode, window size, vsync and Master / Music / SFX volumes. Every change is applied to DisplayServer / AudioServer straight away and saved to `user://settings.cfg`; `_ready()` re-applies the saved file. The race keeps running behind this panel (no pause). The MODE_* constants are the OptionButton index order of the display mode dropdown.
-- **MASTER_BUS / MUSIC_BUS / SFX_BUS**: the project has no audio yet, so `_ensure_audio_buses` creates the Music and SFX buses at runtime (sending to Master) so volume changes drive real buses.
+- **MASTER_BUS / MUSIC_BUS / SFX_BUS**: the buses live in `default_bus_layout.tres`; `_ensure_audio_buses` only recreates Music and SFX if that file is missing.
 - **_is_loading**: sets the UI without saving the loaded values straight back to disk.
 - **_on_display_mode_selected**: leaving fullscreen re-applies the chosen windowed resolution.
+
+## Scripts/AudioManager.gd
+
+- **Swapping a sound**: open `Scenes/AudioManager.tscn`, select the root and change the `stream` of a cue in the Inspector. Volume, pitch variation and minimum time between repeats sit on the same cue (`Resources/SoundCue.gd`).
+- **Generated files**: `Content/Audio/*.wav` come from `Tools/GenerateSounds.gd` (run Godot with `--headless --path . -s res://Tools/GenerateSounds.gd`, then `--import`). Running it overwrites the sound effects, so give hand-picked replacements a different name.
+- **Sound style**: soft and minimal (sine tones, muffled noise, slow fade-ins). A first 8-bit set with square waves was rejected as "a bit much". Keep new sounds free of square waves and bright noise.
+- **Music**: synthwave / electronic is the chosen direction. Source and licence are in `Content/Audio/SOURCES.md`. The player volume puts the track at about -33 dB average, so match that when swapping (a louder file needs a lower `volume_db`).
+- **Music loop**: a replacement track needs its loop option turned on in the Import tab for a gapless loop. The `finished` signal restarts it either way, with a small gap.
+- **min_interval**: keeps a 20-car field from stacking sounds. The lap payout is the quietest cue with a long interval because it is by far the most common event.
+- **Garage open**: race cues are silent because the garage covers the track; lap payout and UI cues still play.
+- **Missed pit tap**: silent on purpose (`Design/PitTapExecutionPlan.md`). The same signal also fires when the player never tapped.
+- **silent_ui group**: buttons in it get no hover or click sound. Used by the full-screen boost button in `Scenes/track.tscn`.
+- **Test**: `Tests/audio_check.tscn` compares race events with cues played, with 20 karts at 4x speed.
 
 ## Scripts/MainViewUi.gd
 

@@ -55,7 +55,7 @@ trackPitEntryRampLength = [-1.0, -1.0, -1.0]
 trackPitExitRampLength = [160.0, -1.0, -1.0]
 retro_mode = false
 retro_scale = 2
-[node name="TextureButton" type="TextureButton" parent="." unique_id=373790927]
+[node name="TextureButton" type="TextureButton" parent="." unique_id=373790927 groups=["silent_ui"]]
 layout_mode = 0
 offset_right = 1920.0
 offset_bottom = 1080.0
