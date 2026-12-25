@@ -6,7 +6,7 @@
 script = ExtResource("1_vehicle")
 class_id = &"JunkKart"
 display_name = "Junk Kart"
-top_speed = 60.0
+top_speed = 80.0
 acceleration = 85.0
 braking = 70.0
 grip = 4.0
