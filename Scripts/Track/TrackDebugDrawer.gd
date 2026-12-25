@@ -7,6 +7,12 @@ const PIT_SLOT_WIDTH: float = 18.0
 const PIT_FREE_COLOR: Color = Color(0.8, 0.8, 0.8, 0.9)
 const PIT_WAITING_COLOR: Color = Color(1.0, 0.6, 0.2, 1.0)
 const PIT_ACTIVE_COLOR: Color = Color(0.4, 1.0, 0.4, 1.0)
+const SPEED_LABEL_OFFSET: Vector2 = Vector2(20.0, 4.0)
+const SPEED_LABEL_FONT_SIZE: int = 14
+const SLIPSTREAM_LABEL_MIN: float = 0.01
+const TOW_GAIN_MIN: float = 0.1
+const TOW_GAIN_COLOR: Color = Color(0.4, 1.0, 0.4, 1.0)
+const TOW_BLOCKED_COLOR: Color = Color(1.0, 0.6, 0.2, 1.0)
 var visual_half_width: float = 0.0
 
 
@@ -85,6 +91,25 @@ func _draw_pit_bay_list(origin: Vector2) -> void:
 				status += " %s %.1fs" % [service_name, float(remaining[service_bit])]
 			color = PIT_ACTIVE_COLOR
 		draw_string(font, origin + Vector2(0.0, float(index) * 12.0), "%s %d: %s" % [type_name, int(type_counts[type_name]), status], HORIZONTAL_ALIGNMENT_LEFT, -1, 10, color)
+
+
+func _draw_speed_labels() -> void:
+	for kart in simulator.karts:
+		if kart == null or not is_instance_valid(kart):
+			continue
+		var origin: Vector2 = kart.position + SPEED_LABEL_OFFSET
+		_draw_outlined_text(origin, "%.0f / %.0f" % [kart.velocity.length(), simulator._guide.current_top_speed(kart)], Color.WHITE)
+		if kart.slipstream < SLIPSTREAM_LABEL_MIN:
+			continue
+		var gain: float = simulator._guide.slipstream_speed_gain(kart)
+		var tow_color: Color = TOW_GAIN_COLOR if gain >= TOW_GAIN_MIN or simulator._guide.is_accelerating(kart) else TOW_BLOCKED_COLOR
+		_draw_outlined_text(origin + Vector2(0.0, SPEED_LABEL_FONT_SIZE), "TOW %.0f%% %+.1f" % [kart.slipstream * 100.0, gain], tow_color)
+
+
+func _draw_outlined_text(origin: Vector2, text: String, color: Color) -> void:
+	var font: Font = ThemeDB.fallback_font
+	draw_string_outline(font, origin, text, HORIZONTAL_ALIGNMENT_LEFT, -1, SPEED_LABEL_FONT_SIZE, 4, Color.BLACK)
+	draw_string(font, origin, text, HORIZONTAL_ALIGNMENT_LEFT, -1, SPEED_LABEL_FONT_SIZE, color)
 
 
 func _draw_lane_plans() -> void:
@@ -393,3 +418,5 @@ func _draw() -> void:
 		if gap > simulator.lap_length * 0.5:
 			gap = -simulator._distance_gap_ahead(leader, kart)
 		draw_string(gap_font, kart.position + Vector2(-26.0, -16.0), "%s gap %dpx" % [state_label, int(round(gap))], HORIZONTAL_ALIGNMENT_LEFT, -1, 10, pass_color)
+
+	_draw_speed_labels()

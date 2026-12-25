@@ -44,6 +44,7 @@ func _run() -> void:
 	_simulator = _track.get("simulator")
 	_simulator.call("set_mistakes_enabled", false)
 	_simulator.call("set_overtaking_enabled", false)
+	(_simulator.get("config_data") as ConfigData).driver_form_spread = 0.0
 	var targets: Array[float] = []
 	for s in _simulator.get("slices"):
 		targets.append(float(s.get("target_speed")))
@@ -69,7 +70,9 @@ func _run_class(class_id: StringName, probe_high: bool) -> Dictionary:
 	var kart: Node = _track.call("_spawn_kart", false, class_id)
 	if kart == null:
 		return {"factor": 0.0, "lap_time": -1.0, "corner_mean": 0.0, "min": 0.0, "max": 0.0}
-	kart.set("corner_confidence", 1.0)
+	for driver_trait in [&"corner_confidence", &"throttle_skill", &"braking_point", &"tyre_care"]:
+		kart.set(driver_trait, 1.0)
+	kart.set("driver_weight", Kart.AVERAGE_DRIVER_WEIGHT)
 	var factor: float = float(kart.get("corner_speed_factor"))
 	if probe_high:
 		kart.set("corner_speed_factor", factor * PROBE_SCALE)

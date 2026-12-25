@@ -31,10 +31,16 @@ extends Resource
 @export var spawn_gauge_variance: float = 8.0
 @export var light_fuel_speed_bonus: float = 0.03
 @export var slipstream_speed_bonus: float = 0.08
+@export var slipstream_accel_bonus: float = 0.25
+@export var slipstream_straight_allowance: float = 0.08
 @export var slipstream_length: float = 220.0
 @export var slipstream_width: float = 16.0
 @export var slipstream_build_time: float = 0.4
 @export var slipstream_fade_time: float = 1.0
+
+@export var driver_form_spread: float = 0.04
+@export var driver_form_min_time: float = 45.0
+@export var driver_form_max_time: float = 90.0
 
 @export var tyre_life_laps_rental: float = 14.0
 @export var tyre_life_laps_sport: float = 9.5

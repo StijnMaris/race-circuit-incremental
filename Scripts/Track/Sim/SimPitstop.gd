@@ -122,7 +122,7 @@ func _deplete_wear(kart: Kart, slice: TrackSlice, delta_time: float) -> void:
 	kart.fuel = clampf(kart.fuel - (100.0 / fuel_span) * travelled, 0.0, 100.0)
 	var curvature: float = absf(slice.curvature) if slice != null else 0.0
 	var tyre_span: float = maxf(tyre_laps * sim.lap_length, 0.001)
-	var tyre_wear: float = (100.0 / tyre_span) * travelled * (1.0 + curvature * 10.0)
+	var tyre_wear: float = (100.0 / tyre_span) * travelled * (1.0 + curvature * 10.0) / kart.tyre_care
 	kart.tyre_condition = clampf(kart.tyre_condition - tyre_wear, 0.0, 100.0)
 
 

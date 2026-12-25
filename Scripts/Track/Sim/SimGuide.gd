@@ -63,6 +63,7 @@ func _step_guide(delta_time: float) -> void:
 		sim.get_guide_world_pos(kart)
 
 		_update_slipstream(kart, delta_time)
+		_update_form(kart, delta_time)
 
 		var is_pit_state: bool = kart.state == GameEnums.GuideState.PIT_ENTRY or kart.state == GameEnums.GuideState.PIT_STOP
 		if not is_pit_state:
@@ -156,7 +157,7 @@ func _desired_speed(kart: Kart) -> float:
 	if is_deep_entry_early:
 		desired = _eff_top_speed(kart) * 0.97
 	elif lookahead_slice != null:
-		desired = minf(desired, _corner_speed_limit(kart, lookahead_slice))
+		desired = minf(desired, _braking_speed_limit(kart, lookahead_slice))
 	if kart.slipstream > 0.0 and sim.config_data != null:
 		desired = _slipstreamed_speed(kart, desired, lookahead_slice)
 	if (kart.state == GameEnums.GuideState.FOLLOW or kart.state == GameEnums.GuideState.PASS_SETUP or kart.state == GameEnums.GuideState.PASS_COMMIT) and kart.pass_target != null and is_instance_valid(kart.pass_target):
@@ -179,8 +180,40 @@ func _desired_speed(kart: Kart) -> float:
 func _slipstreamed_speed(kart: Kart, desired: float, lookahead_slice: TrackSlice) -> float:
 	var boosted: float = desired + _eff_top_speed(kart) * sim.config_data.slipstream_speed_bonus * kart.slipstream
 	if lookahead_slice != null:
-		boosted = minf(boosted, _corner_speed_limit(kart, lookahead_slice))
+		var allowance: float = sim.config_data.slipstream_straight_allowance * kart.slipstream * _straightness(lookahead_slice)
+		boosted = minf(boosted, _braking_speed_limit(kart, lookahead_slice) * (1.0 + allowance))
 	return maxf(desired, boosted)
+
+
+func _straightness(slice: TrackSlice) -> float:
+	return 1.0 - clampf(slice.corner_severity / SimDefense.CORNER_SEVERITY_MIN, 0.0, 1.0)
+
+
+func _slipstream_accel_factor(kart: Kart) -> float:
+	if sim.config_data == null:
+		return 1.0
+	return 1.0 + sim.config_data.slipstream_accel_bonus * kart.slipstream
+
+
+func is_accelerating(kart: Kart) -> bool:
+	return kart.velocity.length() < _desired_speed(kart) - 1.0
+
+
+func current_top_speed(kart: Kart) -> float:
+	return _eff_top_speed(kart) * _fuel_speed_factor(kart) * _tyre_speed_factor(kart)
+
+
+func slipstream_speed_gain(kart: Kart) -> float:
+	if kart.slipstream <= 0.0:
+		return 0.0
+	var strength: float = kart.slipstream
+	var cap_released: Dictionary = sim._cap_released.duplicate()
+	var towed_speed: float = _desired_speed(kart)
+	kart.slipstream = 0.0
+	var solo_speed: float = _desired_speed(kart)
+	kart.slipstream = strength
+	sim._cap_released = cap_released
+	return towed_speed - solo_speed
 
 
 func _update_slipstream(kart: Kart, delta_time: float) -> void:
@@ -188,9 +221,23 @@ func _update_slipstream(kart: Kart, delta_time: float) -> void:
 	if config == null or not sim._is_racing_state(kart.state):
 		kart.slipstream = 0.0
 		return
-	var wake: float = _wake_strength(kart, config)
+	var wake: float = minf(_wake_strength(kart, config) * kart.slipstream_skill, 1.0)
 	var fade_time: float = config.slipstream_build_time if wake > kart.slipstream else config.slipstream_fade_time
 	kart.slipstream = move_toward(kart.slipstream, wake, delta_time / maxf(fade_time, 0.01))
+
+
+func _update_form(kart: Kart, delta_time: float) -> void:
+	var config: ConfigData = sim.config_data
+	if config == null or config.driver_form_spread <= 0.0:
+		kart.form_factor = 1.0
+		return
+	kart.form_timer -= delta_time
+	if kart.form_timer <= 0.0:
+		kart.form_timer = randf_range(config.driver_form_min_time, config.driver_form_max_time)
+		kart.form_target = randf_range(-1.0, 1.0)
+		kart.form_rate = absf(kart.form_target - kart.form) / maxf(kart.form_timer, 0.01)
+	kart.form = move_toward(kart.form, kart.form_target, kart.form_rate * delta_time)
+	kart.form_factor = 1.0 + kart.form * config.driver_form_spread * (1.5 - kart.consistency)
 
 
 func _wake_strength(kart: Kart, config: ConfigData) -> float:
@@ -254,7 +301,18 @@ func corner_grip_scale(kart: Kart) -> float:
 
 
 func _corner_speed_limit(kart: Kart, slice: TrackSlice) -> float:
-	return slice.target_speed * corner_grip_scale(kart) * kart.corner_speed_factor * kart.corner_confidence * kart.boost_multiplier
+	return slice.target_speed * corner_grip_scale(kart) * kart.corner_speed_factor * kart.corner_confidence * kart.form_factor * kart.boost_multiplier
+
+
+func _braking_speed_limit(kart: Kart, lookahead_slice: TrackSlice) -> float:
+	var limit: float = _corner_speed_limit(kart, lookahead_slice)
+	if is_equal_approx(kart.braking_point, 1.0):
+		return limit
+	var braking_slice: TrackSlice = sim._geometry._lookahead_slice(kart, kart.braking_point)
+	if braking_slice == null:
+		return limit
+	var braking_limit: float = _corner_speed_limit(kart, braking_slice)
+	return maxf(limit, braking_limit) if kart.braking_point < 1.0 else minf(limit, braking_limit)
 
 
 func _record_stint_speeds(kart: Kart, _slice: TrackSlice) -> void:
@@ -278,11 +336,11 @@ func _tyre_speed_factor(kart: Kart) -> float:
 
 
 func _eff_top_speed(kart: Kart) -> float:
-	return kart.top_speed * kart.speed_multiplier * kart.boost_multiplier
+	return kart.top_speed * kart.speed_multiplier * kart.driver_top_speed_factor() * kart.form_factor * kart.boost_multiplier
 
 
 func _eff_accel(kart: Kart) -> float:
-	return kart.acceleration * kart.acceleration_multiplier * kart.boost_multiplier * _tyre_speed_factor(kart)
+	return kart.acceleration * kart.acceleration_multiplier * kart.throttle_skill * kart.weight_factor() * _slipstream_accel_factor(kart) * kart.boost_multiplier * _tyre_speed_factor(kart)
 
 
 func _eff_braking(kart: Kart) -> float:

@@ -149,7 +149,7 @@ func _trajectory(kart: Kart, horizon: float) -> Dictionary:
 	var condition: float = guide._fuel_speed_factor(kart) * guide._tyre_speed_factor(kart)
 	var grip_scale: float = guide.corner_grip_scale(kart)
 	var corner_factor: float = kart.corner_speed_factor
-	var confidence: float = kart.corner_confidence
+	var confidence: float = kart.corner_confidence * kart.form_factor
 	var boost: float = kart.boost_multiplier
 	var speed: float = kart.guide_speed
 	var origin: float = kart.body_distance_along_track

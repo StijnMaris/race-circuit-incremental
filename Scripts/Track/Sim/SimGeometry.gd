@@ -220,11 +220,11 @@ func _slice_index_at_distance(distance_along_track: float) -> int:
 	return int(fposmod(distance_along_track, sim.lap_length) / sim.slice_spacing) % sim.slices.size()
 
 
-func _lookahead_slice(kart: Kart) -> TrackSlice:
+func _lookahead_slice(kart: Kart, distance_factor: float = 1.0) -> TrackSlice:
 	if kart == null:
 		return null
 	var offset: float = clampf(kart.guide_speed * RaceSimulator.LOOKAHEAD_TIME_FACTOR, RaceSimulator.LOOKAHEAD_MIN_DISTANCE, RaceSimulator.LOOKAHEAD_MAX_DISTANCE)
-	return get_slice_at_distance(kart.distance_along_track + offset)
+	return get_slice_at_distance(kart.distance_along_track + offset * distance_factor)
 
 
 func _lateral_target_slice(kart: Kart) -> TrackSlice:

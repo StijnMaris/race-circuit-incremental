@@ -52,6 +52,14 @@ const DEGRADED_TYRE_THRESHOLD: float = 30.0
 const LINE_COMMITMENT_SPREAD: float = 0.25
 const LINE_APEX_SHIFT_SPREAD: float = 50.0
 const LINE_STRAIGHT_SIDE_SPREAD: float = 0.6
+const THROTTLE_SPREAD: float = 0.15
+const THROTTLE_TOP_SPEED_SHARE: float = 0.4
+const BRAKING_POINT_SPREAD: float = 0.2
+const TYRE_CARE_SPREAD: float = 0.25
+const SLIPSTREAM_SKILL_SPREAD: float = 0.4
+const AVERAGE_DRIVER_WEIGHT: float = 75.0
+const DRIVER_WEIGHT_SPREAD: float = 20.0
+const WEIGHT_TOP_SPEED_SHARE: float = 0.2
 
 @export var vehicle_class: VehicleClassData
 
@@ -73,6 +81,16 @@ var corner_confidence: float = 1.0
 var aggression: float = 0.6
 var consistency: float = 0.75
 var defensive_tendency: float = 0.5
+var throttle_skill: float = 1.0
+var braking_point: float = 1.0
+var tyre_care: float = 1.0
+var slipstream_skill: float = 1.0
+var driver_weight: float = AVERAGE_DRIVER_WEIGHT
+var form: float = 0.0
+var form_target: float = 0.0
+var form_rate: float = 0.0
+var form_timer: float = 0.0
+var form_factor: float = 1.0
 var _line_roll_commitment: float = 0.0
 var _line_roll_apex: float = 0.0
 var _line_roll_side: float = 0.0
@@ -366,7 +384,25 @@ func roll_driver_traits() -> void:
 	_line_roll_commitment = randf_range(-1.0, 1.0)
 	_line_roll_apex = randf_range(-1.0, 1.0)
 	_line_roll_side = randf_range(-1.0, 1.0)
+	throttle_skill = 1.0 + randf_range(-THROTTLE_SPREAD, THROTTLE_SPREAD)
+	braking_point = 1.0 + randf_range(-BRAKING_POINT_SPREAD, BRAKING_POINT_SPREAD)
+	tyre_care = 1.0 + randf_range(-TYRE_CARE_SPREAD, TYRE_CARE_SPREAD)
+	slipstream_skill = 1.0 + randf_range(-SLIPSTREAM_SKILL_SPREAD, SLIPSTREAM_SKILL_SPREAD)
+	driver_weight = AVERAGE_DRIVER_WEIGHT + randf_range(-DRIVER_WEIGHT_SPREAD, DRIVER_WEIGHT_SPREAD)
+	form = randf_range(-1.0, 1.0)
+	form_target = form
+	form_timer = 0.0
 	_traits_rolled = true
+
+
+func driver_top_speed_factor() -> float:
+	return (1.0 + (throttle_skill - 1.0) * THROTTLE_TOP_SPEED_SHARE) * (1.0 + (weight_factor() - 1.0) * WEIGHT_TOP_SPEED_SHARE)
+
+
+func weight_factor() -> float:
+	if vehicle_class == null:
+		return 1.0
+	return (vehicle_class.vehicle_weight + AVERAGE_DRIVER_WEIGHT) / (vehicle_class.vehicle_weight + driver_weight)
 
 
 func line_commitment() -> float:

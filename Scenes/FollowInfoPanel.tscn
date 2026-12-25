@@ -3,7 +3,7 @@
 [ext_resource type="Script" path="res://Scripts/FollowInfoPanel.gd" id="1_info"]
 [ext_resource type="FontFile" uid="uid://cmv3yxhhac4mx" path="res://Resources/UI/fonts/Silkscreen-Bold.ttf" id="2_bold"]
 
-[node name="FollowInfoPanel" type="PanelContainer" node_paths=PackedStringArray("class_label", "speed_label", "laps_label", "stint_label", "fuel_bar", "tyre_bar")]
+[node name="FollowInfoPanel" type="PanelContainer" node_paths=PackedStringArray("class_label", "speed_label", "laps_label", "stint_label", "driver_label", "fuel_bar", "tyre_bar")]
 anchors_preset = 3
 anchor_left = 1.0
 anchor_top = 1.0
@@ -21,6 +21,7 @@ class_label = NodePath("VBox/ClassLabel")
 speed_label = NodePath("VBox/SpeedLabel")
 laps_label = NodePath("VBox/LapsLabel")
 stint_label = NodePath("VBox/StintLabel")
+driver_label = NodePath("VBox/DriverLabel")
 fuel_bar = NodePath("VBox/FuelBar")
 tyre_bar = NodePath("VBox/TyreBar")
 
@@ -53,6 +54,12 @@ mouse_filter = 2
 theme_type_variation = &"SecondaryLabel"
 text = "Top  last - / best -
 Corner  last - / best -"
+
+[node name="DriverLabel" type="Label" parent="VBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"SecondaryLabel"
+text = "Driver"
 
 [node name="FuelLabel" type="Label" parent="VBox"]
 layout_mode = 2

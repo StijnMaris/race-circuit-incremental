@@ -11,6 +11,7 @@ acceleration = 85.0
 braking = 70.0
 grip = 4.0
 turn_rate = 5.0
+vehicle_weight = 120.0
 corner_speed_factor = 0.7
 body_radius = 12.0
 body_length = 32.0

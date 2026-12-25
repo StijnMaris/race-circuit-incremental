@@ -317,7 +317,7 @@ func _free_speed(kart: Kart) -> float:
 	var lookahead: TrackSlice = _simulator._lookahead_slice(kart)
 	if lookahead != null:
 		var grip_scale: float = sqrt(clampf(_simulator._eff_grip(kart) / RaceSimulator.REFERENCE_GRIP_STAT, 0.5, 2.0))
-		free = minf(free, lookahead.target_speed * grip_scale * kart.corner_speed_factor * kart.corner_confidence * kart.boost_multiplier)
+		free = minf(free, lookahead.target_speed * grip_scale * kart.corner_speed_factor * kart.corner_confidence * kart.form_factor * kart.boost_multiplier)
 	return free
 
 

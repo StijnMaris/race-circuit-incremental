@@ -8,6 +8,7 @@ extends Resource
 @export var braking: float = 220.0
 @export var grip: float = 8.0
 @export var turn_rate: float = 6.5
+@export var vehicle_weight: float = 1000.0
 @export_range(0.3, 2.0) var corner_speed_factor: float = 1.0
 @export var body_radius: float = 8.0
 @export var body_length: float = 32.0
