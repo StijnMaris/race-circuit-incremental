@@ -47,7 +47,8 @@ func _draw() -> void:
 func _draw_service_bar(kart: Kart, service_bit: int, color: Color, bar_index: int) -> void:
 	var progress: float = clampf(_simulator.get_pit_service_progress(kart, service_bit), 0.0, 1.0)
 	var offset: Vector2 = Vector2(-BAR_WIDTH * 0.5, BAR_OFFSET_Y - float(bar_index) * (BAR_HEIGHT + BAR_GAP))
-	var background_rect := Rect2(kart.position + offset, Vector2(BAR_WIDTH, BAR_HEIGHT))
+	draw_set_transform(kart.position, -global_rotation)
+	var background_rect := Rect2(offset, Vector2(BAR_WIDTH, BAR_HEIGHT))
 	draw_rect(background_rect, BAR_BACKGROUND, true)
 	var fill_width: float = maxf(0.0, (BAR_WIDTH - 2.0) * progress)
 	if fill_width > 0.0:

@@ -7,7 +7,12 @@ const PIT_SPAWN_CLEAR_DISTANCE: float = 40.0
 const TRACK_WORLD_SCALE: float = 5.0 / 3.0
 const KART_SCENE: PackedScene = preload("res://Scenes/Kart.tscn")
 const KART_TRACK_SCENE: PackedScene = preload("res://Scenes/KartTrack.tscn")
+const CLUB_TRACK_SCENE: PackedScene = preload("res://Scenes/ClubTrack.tscn")
 const KART_TRACK_CLASSES: Array[StringName] = [&"JunkKart", &"RentalKart", &"SportKart"]
+const CLUB_TRACK_CLASSES: Array[StringName] = [&"SuperKart", &"MX5", &"S2000", &"GT4", &"Formula4"]
+const KART_LEVEL: int = 0
+const CLUB_LEVEL: int = 1
+const GP_LEVEL: int = 2
 const VEHICLE_CLASS_PATHS: Array = [
 	"res://Resources/Vehicles/JunkKart.tres",
 	"res://Resources/Vehicles/RentalKart.tres",
@@ -61,10 +66,12 @@ var _applied_pit: Dictionary = {}
 var _pending_pit_spawn_classes: Array[StringName] = []
 var _field_capacity: int = 8
 var _pit_spawn_cooldowns: Dictionary = {}
-var kart_track: KartTrack = null
-var _club_open: bool = true
-var _club_alpha: float = 1.0
-var _viewing_kart_track: bool = false
+var kart_track: InnerTrack = null
+var club_track: InnerTrack = null
+var _open_level: int = GP_LEVEL
+var _view_level: int = GP_LEVEL
+var _level_alphas: Array[float] = [1.0, 1.0, 1.0]
+var _gp_items: Array[CanvasItem] = []
 var track_path: Path2D
 var vehicle_classes: Array[VehicleClassData] = []
 
@@ -143,6 +150,7 @@ func _ready() -> void:
 	var pit_service_bars := PitServiceBars.new()
 	world_root.add_child(pit_service_bars)
 	pit_service_bars.setup(simulator)
+	_gp_items = [world_track_image, simulator, temp_pit_lane, pit_service_bars]
 
 	if use_procedural_circuit:
 		var procedural_ok: bool = _apply_new_procedural_circuit(randi())
@@ -165,9 +173,10 @@ func _ready() -> void:
 	cinematic_camera.setup(world_root, self, configData)
 
 	if force_nested_tracks or get_tree().current_scene == get_parent():
-		_build_kart_track()
+		_build_inner_tracks()
 
-	GameEvents.ClubTrackUnlocked.connect(_on_club_track_unlocked)
+	GameEvents.ClubTrackUnlocked.connect(_open_to.bind(CLUB_LEVEL))
+	GameEvents.GpTrackUnlocked.connect(_open_to.bind(GP_LEVEL))
 	GameEvents.DriverTrained.connect(_on_driver_trained)
 	GameEvents.IncreaseCarAmount.connect(OnIncreaseCarAmount)
 	GameEvents.IncreaseCarAmountForClass.connect(OnIncreaseCarAmountForClass)
@@ -186,84 +195,102 @@ func _ready() -> void:
 	_field_capacity = int(configData.field_cap_base)
 	_spawn_kart(true)
 
-func _build_kart_track() -> void:
-	kart_track = KART_TRACK_SCENE.instantiate() as KartTrack
-	world_root.add_child(kart_track)
+func _build_inner_tracks() -> void:
+	club_track = _build_inner_track(CLUB_TRACK_SCENE, CLUB_TRACK_CLASSES)
+	kart_track = _build_inner_track(KART_TRACK_SCENE, KART_TRACK_CLASSES)
+	_open_level = KART_LEVEL
+	_set_level_alpha(CLUB_LEVEL, 0.0)
+	_set_level_alpha(GP_LEVEL, 0.0)
+	set_track_view(KART_LEVEL, 0.0)
+
+
+func _build_inner_track(scene: PackedScene, classes: Array[StringName]) -> InnerTrack:
+	var inner := scene.instantiate() as InnerTrack
+	world_root.add_child(inner)
 	var widest_body: float = 0.0
-	for class_id in KART_TRACK_CLASSES:
+	for class_id in classes:
 		widest_body = maxf(widest_body, _preset_for_class(class_id).body_width)
-	kart_track.setup(configData, simulator.training, widest_body)
+	inner.setup(configData, simulator.training, widest_body)
 	var pit_tap_ring := PitTapRing.new()
 	add_child(pit_tap_ring)
-	pit_tap_ring.setup(kart_track.simulator, Callable(self, "_menu_visible"))
-	_club_open = false
-	_set_club_alpha(0.0)
-	set_track_view(true, 0.0)
+	pit_tap_ring.setup(inner.simulator, Callable(self, "_menu_visible"))
+	return inner
 
 
-func _set_club_alpha(alpha: float) -> void:
-	_club_alpha = alpha
-	for item: CanvasItem in [world_track_image, simulator]:
+func _set_level_alpha(level: int, alpha: float) -> void:
+	_level_alphas[level] = alpha
+	var items: Array[CanvasItem] = _gp_items
+	if level == CLUB_LEVEL:
+		items = [club_track]
+	for item in items:
 		item.modulate.a = alpha
 		item.visible = alpha > 0.0
 
 
-func _update_club_reveal(delta: float) -> void:
-	if not _club_open or _club_alpha >= 1.0 or _upgrades_menu_visible():
+func _update_level_reveal(delta: float) -> void:
+	if _upgrades_menu_visible():
 		return
-	_set_club_alpha(minf(1.0, _club_alpha + delta / maxf(0.01, configData.track_reveal_fade_time)))
+	for level in range(CLUB_LEVEL, _open_level + 1):
+		if _level_alphas[level] < 1.0:
+			_set_level_alpha(level, minf(1.0, _level_alphas[level] + delta / maxf(0.01, configData.track_reveal_fade_time)))
 
 
-func _on_club_track_unlocked() -> void:
-	if _club_open:
+func _open_to(level: int) -> void:
+	if level <= _open_level:
 		return
-	_club_open = true
+	_open_level = level
 	if cinematic_camera.is_active():
 		cinematic_camera.exit()
-	set_track_view(false, configData.track_unlock_zoom_time)
+	set_track_view(level, configData.track_unlock_zoom_time)
 
 
 func finish_track_reveal() -> void:
-	if not _club_open:
+	if kart_track == null or _open_level == KART_LEVEL:
 		return
-	_set_club_alpha(1.0)
+	for level in range(CLUB_LEVEL, _open_level + 1):
+		_set_level_alpha(level, 1.0)
 	cinematic_camera.snap_home()
 
 
-func is_club_open() -> bool:
-	return _club_open
+func get_open_level() -> int:
+	return _open_level
 
 
-func get_club_alpha() -> float:
-	return _club_alpha
+func get_view_level() -> int:
+	return _view_level
 
 
-func is_viewing_kart_track() -> bool:
-	return _viewing_kart_track
+func get_level_alpha(level: int) -> float:
+	return _level_alphas[level]
 
 
-func set_track_view(show_kart_track: bool, duration: float) -> void:
+func set_track_view(level: int, duration: float) -> void:
 	if kart_track == null:
 		return
-	_viewing_kart_track = show_kart_track
+	_view_level = level
 	var view := Rect2()
-	if show_kart_track:
-		var drawn: Rect2 = kart_track.view_rect()
-		view = Rect2(drawn.get_center() - drawn.size * 0.5 * configData.kart_view_margin, drawn.size * configData.kart_view_margin)
+	if level != GP_LEVEL:
+		var inner: InnerTrack = kart_track if level == KART_LEVEL else club_track
+		var drawn: Rect2 = inner.view_rect()
+		view = Rect2(drawn.get_center() - drawn.size * 0.5 * configData.inner_view_margin, drawn.size * configData.inner_view_margin)
 	cinematic_camera.set_home(view, duration)
 	GameEvents.TrackViewChanged.emit()
 
 
+func get_next_view_level() -> int:
+	return _open_level if _view_level == KART_LEVEL else _view_level - 1
+
+
 func toggle_track_view() -> void:
-	_change_track_view(not _viewing_kart_track)
+	_change_track_view(get_next_view_level())
 
 
-func _change_track_view(show_kart_track: bool) -> void:
-	if not _club_open or show_kart_track == _viewing_kart_track:
+func _change_track_view(level: int) -> void:
+	if level < KART_LEVEL or level > _open_level or level == _view_level:
 		return
 	if cinematic_camera.is_active():
 		cinematic_camera.exit()
-	set_track_view(show_kart_track, configData.track_view_zoom_time)
+	set_track_view(level, configData.track_view_zoom_time)
 
 
 func get_kart_count() -> int:
@@ -272,8 +299,9 @@ func get_kart_count() -> int:
 
 func _simulators() -> Array[RaceSimulator]:
 	var found: Array[RaceSimulator] = []
-	if kart_track != null:
-		found.append(kart_track.simulator)
+	for inner: InnerTrack in [kart_track, club_track]:
+		if inner != null:
+			found.append(inner.simulator)
 	if simulator != null:
 		found.append(simulator)
 	return found
@@ -287,18 +315,31 @@ func _all_karts() -> Array[Kart]:
 
 
 func _simulator_for_class(class_id: StringName) -> RaceSimulator:
-	var is_kart_class: bool = class_id == &"" or KART_TRACK_CLASSES.has(class_id)
-	return kart_track.simulator if kart_track != null and is_kart_class else simulator
+	if kart_track == null:
+		return simulator
+	if class_id == &"" or KART_TRACK_CLASSES.has(class_id):
+		return kart_track.simulator
+	return club_track.simulator if CLUB_TRACK_CLASSES.has(class_id) else simulator
 
 
 func _viewed_simulator() -> RaceSimulator:
-	return kart_track.simulator if _viewing_kart_track else simulator
+	if kart_track == null or _view_level == GP_LEVEL:
+		return simulator
+	return kart_track.simulator if _view_level == KART_LEVEL else club_track.simulator
+
+
+func _level_of(sim: RaceSimulator) -> int:
+	if kart_track != null and sim == kart_track.simulator:
+		return KART_LEVEL
+	if club_track != null and sim == club_track.simulator:
+		return CLUB_LEVEL
+	return GP_LEVEL
 
 
 func _process(delta: float) -> void:
 	for sim in _pit_spawn_cooldowns:
 		_pit_spawn_cooldowns[sim] = maxf(0.0, float(_pit_spawn_cooldowns[sim]) - delta)
-	_update_club_reveal(delta)
+	_update_level_reveal(delta)
 	_sync_pit_geometry()
 	_try_spawn_pending()
 	_update_boost(delta)
@@ -396,7 +437,7 @@ func _try_spawn_pending() -> void:
 func _try_spawn_on(sim: RaceSimulator) -> void:
 	if float(_pit_spawn_cooldowns.get(sim, 0.0)) > 0.0 or sim.karts.size() >= _field_capacity:
 		return
-	if sim == simulator and not _club_open:
+	if _level_of(sim) > _open_level:
 		return
 	for index in range(_pending_pit_spawn_classes.size()):
 		var class_id: StringName = _pending_pit_spawn_classes[index]
@@ -435,9 +476,10 @@ func _unhandled_input(event: InputEvent) -> void:
 			if debug_drawer.visible:
 				debug_drawer.queue_redraw()
 			if kart_track != null:
-				kart_track.debug_drawer.visible = debug_drawer.visible
-				kart_track.debug_drawer.queue_redraw()
-				debug_drawer.modulate.a = 1.0 if _club_open else 0.0
+				for inner: InnerTrack in [kart_track, club_track]:
+					inner.debug_drawer.visible = debug_drawer.visible
+					inner.debug_drawer.queue_redraw()
+				debug_drawer.modulate.a = 1.0 if _open_level == GP_LEVEL else 0.0
 	elif key_event.keycode == KEY_F2:
 		if simulator != null:
 			_speed_step = (_speed_step + 1) % 3
@@ -495,7 +537,7 @@ func _input(event: InputEvent) -> void:
 	if mouse_event == null:
 		return
 	if mouse_event.pressed and mouse_event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
-		_change_track_view(mouse_event.button_index == MOUSE_BUTTON_WHEEL_UP)
+		_change_track_view(_view_level + (-1 if mouse_event.button_index == MOUSE_BUTTON_WHEEL_UP else 1))
 		return
 	if mouse_event.button_index != MOUSE_BUTTON_LEFT or not mouse_event.pressed:
 		return
@@ -510,7 +552,8 @@ func _input(event: InputEvent) -> void:
 	var best_kart: Kart = null
 	var best_dist: float = INF
 	for sim in _simulators():
-		var space: Transform2D = kart_track.transform if kart_track != null and sim == kart_track.simulator else Transform2D.IDENTITY
+		var inner := sim.get_parent() as InnerTrack
+		var space: Transform2D = inner.transform if inner != null else Transform2D.IDENTITY
 		var pick_radius: float = radius * space.get_scale().x
 		for kart in sim.karts:
 			if kart == null or not is_instance_valid(kart):
@@ -720,8 +763,10 @@ func _apply_car_scale(kart: Kart) -> void:
 	var class_scale: float = 1.0
 	if kart.vehicle_class != null:
 		class_scale = kart.vehicle_class.visual_scale
-	var on_kart_track: bool = kart_track != null and kart.get_parent() == kart_track.simulator
-	kart.sprite.scale = Vector2.ONE * (kart_track.car_scale if on_kart_track else _current_car_scale()) * class_scale
+	var inner: InnerTrack = null
+	if kart.get_parent() != null:
+		inner = kart.get_parent().get_parent() as InnerTrack
+	kart.sprite.scale = Vector2.ONE * (inner.car_scale if inner != null else _current_car_scale()) * class_scale
 
 
 func _apply_current_car_scale_to_all() -> void:

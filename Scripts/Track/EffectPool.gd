@@ -215,7 +215,7 @@ func _write_badge_layer() -> void:
 		if index >= MAX_BADGES:
 			break
 		var badge_pos: Vector2 = _badges[badge_owner]
-		multimesh.set_instance_transform_2d(index, Transform2D(0.0, badge_pos))
+		multimesh.set_instance_transform_2d(index, Transform2D(-global_rotation, badge_pos))
 		multimesh.set_instance_color(index, Color.WHITE)
 		index += 1
 	multimesh.visible_instance_count = index

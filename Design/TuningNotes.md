@@ -217,13 +217,19 @@ Corner pins for the shared racing line, found from the centre-line shape alone (
 - **_largest_vehicle_half_width**: largest class `body_width / 2` scaled to this track's car size, matching `simulator.kart_width_scale`. Computed from the track scale directly because circuits are built in `_ready` before `kart_width_scale` is assigned. Falls back to 8 (`FALLBACK_KART_WIDTH / 2`) before classes load.
 - **_class_speed_multipliers (and accel / braking / grip)**: `StringName classId -> float` (1.0 = stock), set by class upgrade signals and written onto each kart's own `*_multiplier` fields so RaceSimulator's `_eff_*` helpers read them (via `_apply_class_pace_to`, the only place class multipliers need to land).
 
-## Scripts/Track/KartTrack.gd and Scenes/KartTrack.tscn
+## Scripts/Track/InnerTrack.gd, Scenes/KartTrack.tscn and Scenes/ClubTrack.tscn
+
+- `club track cutout.png` is `club track.png` turned a quarter clockwise, keeping only pixels within about 56 image px of the driving line. The line was traced from the picture and is stored at 1.4 x image px, the same as the sprite scale. If the original changes, both must be remade.
+- **Club root (1292.4, 616.7), rotation -2.810 (-161 degrees), scale 0.271**: the largest size that fits Mugello's infield without touching its pit lane or building art, found by trying every angle. The club pit building is tilted 49 degrees to stay beside its pits; keeping it level costs about a quarter of the size. The kart root and `ClubUpgradesButton` sit inside it, and `KartUpgradesButton` sits on the kart track: moving a track means moving these too.
+- **Club pit building**: its painted boxes (texture x 162-895, y 600, 244 apart) sit on the four pit slots, so button scale = root scale when PIT_QUEUE_SPACING is 57. `pit_box_distance` must stay at least 3 x 57 or there are fewer than four slots.
+- Anything drawn inside a track node that must stay upright (service bars, spin badge) has to undo the node's rotation.
+- PitLane must come after TrackImage in `ClubTrack.tscn`: the cutout is opaque beside the road and would hide the lane.
 
 - The driving line was traced from `kart track.png` (road centre, 44 image px to the white line). `kart track cutout.png` is the same picture with the ground made transparent; if the original changes, the cutout must be remade.
 - **TrackImage scale 0.77** makes the road 34 px to each side, the same as Mugello, so the simulator's distances fit both tracks. **TrackPath scale 1.7** is close to Mugello's curve scale, so corner speeds are worked out the same way; the curve is stored at image px x 0.77 / 1.7.
-- **Root position (965, 258), scale 0.3506** places the track in Mugello's infield, right of the pit building and clear of the Mugello pit lane. `KartUpgradesButton` in `main_view_ui.tscn` is placed by hand in Mugello px, so move it too when the root moves.
+- **Kart root (1086.9, 334.9), rotation 0.279 (16 degrees), scale 0.174** (the largest fit of every whole degree) places the kart track in the club track's infield.
 - **Pit distances** are in the kart track's own px: entry before the start line, exit after it, box measured from the lane start. The drawn pit lane follows these values.
-- **kart_view_margin** (ConfigData) 1.18: free space around the kart track when zoomed in; keeps the hint panel off the track.
+- **inner_view_margin** (ConfigData) 1.18: free space around the kart track when zoomed in; keeps the hint panel off the track.
 
 ## Scripts/Track/TrackSlice.gd
 

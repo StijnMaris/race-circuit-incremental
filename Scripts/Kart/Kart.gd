@@ -220,7 +220,7 @@ func _update_effects(delta: float) -> void:
 	if spin_now and not _was_spinning:
 		_emit_spin_ring(owner_id)
 	_was_spinning = spin_now
-	_effect_pool.set_badge(self, position + SPIN_BADGE_OFFSET, spin_now)
+	_effect_pool.set_badge(self, position + SPIN_BADGE_OFFSET.rotated(-_effect_pool.global_rotation), spin_now)
 
 	if smoking:
 		_smoke_emit_accum = minf(_smoke_emit_accum + scaled_delta, SMOKE_EMIT_INTERVAL * 2.0)

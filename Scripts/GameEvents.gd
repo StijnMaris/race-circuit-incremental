@@ -39,6 +39,7 @@ signal LapPayPaid(vehicle: Node2D, amount: int)
 signal CircuitLapLengthChanged(lap_length: float)
 signal CircuitSwitched
 signal ClubTrackUnlocked
+signal GpTrackUnlocked
 signal TrackViewChanged
 signal OvertakeCompleted(passing_vehicle: Node2D, passed_vehicle: Node2D)
 signal PassBonusPaid(passing_vehicle: Node2D, passed_vehicle: Node2D, amount: int)

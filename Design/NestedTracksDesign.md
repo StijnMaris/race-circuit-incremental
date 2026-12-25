@@ -1,6 +1,6 @@
 # Nested Tracks Design
 
-Status: first test built (2026-12-25): kart track inside Mugello. GP track and Nordschleife not built. Items under "Open questions" are not decided.
+Status: three levels built (2026-12-25): kart track inside club track inside Mugello (GP track). Nordschleife not built. Items under "Open questions" are not decided.
 Vision doc: [GameVision.md](GameVision.md) · Core loop: [CoreLoopDesign.md](CoreLoopDesign.md) · Venue: [VenueDesign.md](VenueDesign.md) · Saves: [SaveGameDesign.md](SaveGameDesign.md)
 
 ## Problem
@@ -61,6 +61,27 @@ Rules:
   simulated.
 - Decided (user, 2026-12-25): **the kart track has a pit lane**, drawn by code
   until the art for a small pit building exists.
+
+- Decided (user, 2026-12-25): **the club track has its own layout**, and
+  **Mugello is now the GP track**. Mugello is temporary: a layout that fits
+  around the club track better will replace it later.
+- Decided (user, 2026-12-25): **the GP track is bought as its own upgrade**
+  ("GP Track", after Formula 4) with one free GT3. GT3 and Formula 2 need it.
+- **Formula 4 stays on the club track**: it starts the single-seater branch.
+
+## Three levels: what changed since the first test
+
+This replaces the lines below that put the club classes and GT3 and up on
+Mugello.
+
+- `Scenes/ClubTrack.tscn` and `Scenes/KartTrack.tscn` both use
+  `Scripts/Track/InnerTrack.gd`.
+- The club track is drawn at about a quarter of its picture size to fit in
+  Mugello's infield, right of the pit building.
+- The view button and mouse wheel step between kart, club and GP track.
+- Old saves that own a GT3, Formula 2, MP4/4 or Formula 1 get the GP Track.
+- A club lap is about 4000 px long (Mugello 3700, kart track 1450). All pay
+  rates are still 1.0.
 
 ## First test: how it is built
 

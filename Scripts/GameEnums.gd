@@ -28,7 +28,8 @@ enum AttributeType {
 	DRIVER_TYRE_CARE,
 	DRIVER_FUEL_SAVING,
 	DRIVER_PIT_LANE,
-	CLUB_TRACK
+	CLUB_TRACK,
+	GP_TRACK
 }
 
 enum CurrencyType

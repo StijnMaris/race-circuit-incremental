@@ -603,7 +603,7 @@ func _is_kart_purchase(upgradeData: UpgradeData) -> bool:
 
 func _buy_verb(upgradeData: UpgradeData) -> String:
 	for effect in upgradeData.effects:
-		if effect.attributeType == GameEnums.AttributeType.CLUB_TRACK:
+		if effect.attributeType in [GameEnums.AttributeType.CLUB_TRACK, GameEnums.AttributeType.GP_TRACK]:
 			return "Open track"
 	return "Hire kart" if _is_kart_purchase(upgradeData) else "Fit part"
 
@@ -773,6 +773,9 @@ func _format_effects(upgradeData: UpgradeData) -> String:
 	for effect in upgradeData.effects:
 		if effect.attributeType == GameEnums.AttributeType.CLUB_TRACK:
 			parts.append("Opens the club track")
+			continue
+		if effect.attributeType == GameEnums.AttributeType.GP_TRACK:
+			parts.append("Opens the GP track")
 			continue
 		if effect.attributeType >= GameEnums.AttributeType.DRIVER_CONSISTENCY:
 			parts.append(_format_driver_effect(effect))

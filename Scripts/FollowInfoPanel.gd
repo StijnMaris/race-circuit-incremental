@@ -64,7 +64,7 @@ func _speed_text(speed: float) -> String:
 func _set_gauge(bar: ProgressBar, percent: float) -> void:
 	bar.value = percent
 	var low: bool = percent <= LOW_GAUGE_PERCENT
-	if bar.get_meta("low", null) == low:
+	if bar.has_meta("low") and bar.get_meta("low") == low:
 		return
 	bar.set_meta("low", low)
 	bar.add_theme_stylebox_override("fill", _low_fill if low else _ok_fill)

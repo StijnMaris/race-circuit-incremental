@@ -147,7 +147,7 @@ func _load_slot(slot: int) -> void:
 	var data: Dictionary = saved["data"]
 	if not data.is_empty():
 		track.restore_circuit(str(data.get("circuit", "")))
-		_upgrade_manager().restore_levels(_with_club_track(data["upgrades"]))
+		_upgrade_manager().restore_levels(_with_needed_tracks(data["upgrades"]))
 		track.finish_track_reveal()
 		economy.restore_money(data["money"])
 	active_slot = slot
@@ -156,9 +156,12 @@ func _load_slot(slot: int) -> void:
 		save_now()
 	main_menu.StartGame()
 
-func _with_club_track(saved_levels: Dictionary) -> Dictionary:
+func _with_needed_tracks(saved_levels: Dictionary) -> Dictionary:
 	var levels: Dictionary = saved_levels.duplicate()
-	for club_car: String in ["BuyNextSuper", "BuyNextMX5", "BuyNextFormula4"]:
+	for gp_car: String in ["BuyNextGT3", "BuyNextFormula2", "BuyNextMP4", "BuyNextFormula1"]:
+		if int(levels.get(gp_car, 0)) > 0:
+			levels["GPTrack"] = 1
+	for club_car: String in ["BuyNextSuper", "BuyNextMX5", "BuyNextFormula4", "GPTrack"]:
 		if int(levels.get(club_car, 0)) > 0:
 			levels["ClubTrack"] = 1
 	return levels

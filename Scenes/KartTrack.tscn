@@ -1,6 +1,6 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://Scripts/Track/KartTrack.gd" id="1_kart"]
+[ext_resource type="Script" path="res://Scripts/Track/InnerTrack.gd" id="1_kart"]
 [ext_resource type="Texture2D" path="res://Content/Art/kart track cutout.png" id="2_image"]
 
 [sub_resource type="Curve2D" id="Curve2D_kart"]
@@ -10,8 +10,9 @@ _data = {
 point_count = 134
 
 [node name="KartTrack" type="Node2D"]
-position = Vector2(965, 258)
-scale = Vector2(0.3506, 0.3506)
+position = Vector2(1086.9, 334.9)
+rotation = 0.27925
+scale = Vector2(0.17425, 0.17425)
 script = ExtResource("1_kart")
 
 [node name="PitLane" type="Node2D" parent="."]

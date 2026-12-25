@@ -2,6 +2,7 @@ extends Control
 
 const STATS_POLL_INTERVAL: float = 0.25
 const MONEY_FLASH_DURATION: float = 0.8
+const TRACK_NAMES: Array[String] = ["Kart track", "Club track", "GP track"]
 
 const INK: Color = Color(0.07, 0.07, 0.08)
 const LIVERY_WHITE: Color = Color(0.95, 0.94, 0.90)
@@ -27,6 +28,7 @@ const CHEQUER_TOP_INSET: float = 2.0
 
 @onready var upgrades_button: Control = get_node_or_null("UpgradesButton") as Control
 @onready var kart_upgrades_button: Control = get_node_or_null("KartUpgradesButton") as Control
+@onready var club_upgrades_button: Control = get_node_or_null("ClubUpgradesButton") as Control
 @onready var track_view_button: Button = get_node_or_null("TrackViewButton") as Button
 
 var _garage_homes: Dictionary = {}
@@ -46,6 +48,7 @@ func _ready() -> void:
 	for garage in _garages():
 		_garage_homes[garage] = garage.position
 		_garage_scales[garage] = garage.scale
+		_limit_clicks_to_art(garage as TextureButton)
 	GameEvents.CurrencyChanged.connect(OnMoneyChanged)
 	GameEvents.LapCompleted.connect(OnLapCompleted)
 	GameEvents.IncomePerLapChanged.connect(OnIncomePerLapChanged)
@@ -74,17 +77,28 @@ func _ready() -> void:
 
 func _garages() -> Array[Control]:
 	var found: Array[Control] = []
-	for garage: Control in [upgrades_button, kart_upgrades_button]:
+	for garage: Control in [upgrades_button, kart_upgrades_button, club_upgrades_button]:
 		if garage != null:
 			found.append(garage)
 	return found
 
+func _limit_clicks_to_art(button: TextureButton) -> void:
+	if button == null or button.texture_normal == null:
+		return
+	var image: Image = button.texture_normal.get_image()
+	if image.is_compressed():
+		image.decompress()
+	var mask := BitMap.new()
+	mask.create_from_image_alpha(image)
+	button.texture_click_mask = mask
+
 func _update_track_view_button() -> void:
 	if track_view_button == null or track_node == null:
 		return
-	var has_two_tracks: bool = track_node.kart_track != null and track_node.is_club_open()
-	track_view_button.visible = has_two_tracks and (stats_panel == null or stats_panel.visible)
-	track_view_button.text = "Club track" if track_node.is_viewing_kart_track() else "Kart track"
+	var has_more_tracks: bool = track_node.kart_track != null and track_node.get_open_level() > 0
+	track_view_button.visible = has_more_tracks and (stats_panel == null or stats_panel.visible)
+	if has_more_tracks:
+		track_view_button.text = TRACK_NAMES[track_node.get_next_view_level()]
 
 func OnTrackViewButtonPressed() -> void:
 	track_node.toggle_track_view()
@@ -152,11 +166,17 @@ func _pin_garage_to_world() -> void:
 	for garage in _garages():
 		garage.position = world_root.position + _garage_homes[garage] * world_root.scale
 		garage.scale = _garage_scales[garage] * world_root.scale
-	if upgrades_button != null:
-		upgrades_button.modulate.a = track_node.get_club_alpha()
-		upgrades_button.visible = upgrades_button.modulate.a > 0.0
+	_fade_garage(upgrades_button, track_node.GP_LEVEL)
+	_fade_garage(club_upgrades_button, track_node.CLUB_LEVEL)
+	if club_upgrades_button != null and track_node.club_track == null:
+		club_upgrades_button.visible = false
 	if kart_upgrades_button != null:
 		kart_upgrades_button.visible = track_node.kart_track != null
+
+func _fade_garage(garage: Control, level: int) -> void:
+	if garage != null:
+		garage.modulate.a = track_node.get_level_alpha(level)
+		garage.visible = garage.modulate.a > 0.0
 
 func _set_garage_clickable(clickable: bool) -> void:
 	for garage in _garages():

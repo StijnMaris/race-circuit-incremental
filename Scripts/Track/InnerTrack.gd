@@ -1,4 +1,4 @@
-class_name KartTrack
+class_name InnerTrack
 extends Node2D
 
 const SLICE_SPACING: float = 10.0
@@ -56,8 +56,11 @@ func setup(config_data: ConfigData, training: DriverTraining, widest_body: float
 
 
 func view_rect() -> Rect2:
-	var drawn_area := Rect2(track_image.texture.get_image().get_used_rect())
-	return transform * (track_image.transform * drawn_area)
+	var line: PackedVector2Array = transform * (track_path.transform * track_path.curve.get_baked_points())
+	var area := Rect2(line[0], Vector2.ZERO)
+	for point in line:
+		area = area.expand(point)
+	return area.grow(painted_half_width * 1.8 * scale.x)
 
 
 func _build_circuit(car_half_width: float) -> Dictionary:
