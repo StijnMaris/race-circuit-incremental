@@ -101,7 +101,7 @@ func _on_pass_bonus_paid(passing: Node2D, passed: Node2D, amount: int) -> void:
 
 func _on_lap_completed(vehicle: Node2D) -> void:
 	_laps += 1
-	var lap_length: float = float(_simulator.get("authored_lap_length"))
+	var lap_length: float = float(_simulator.get("authored_lap_length")) * float(_simulator.get("lap_pay_multiplier"))
 	var rate: float = float(_economy.get("configData").get("base_pay_rate_per_px"))
 	var tier: int = int(_economy.get("income_tier"))
 	_expected_base += rate * float(tier) * lap_length

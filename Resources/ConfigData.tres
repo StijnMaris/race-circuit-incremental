@@ -4,6 +4,6 @@
 
 [resource]
 script = ExtResource("1_n8co0")
-base_pay_rate_per_px = 0.00029
+base_pay_rate_per_px = 0.0007
 pass_bonus_amount = 1
 metadata/_custom_type_script = "uid://ca0md3st2wf28"

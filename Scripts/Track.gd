@@ -35,6 +35,7 @@ static var force_nested_tracks: bool = false
 @export var trackPathFollow2D: PathFollow2D
 @export var configData: ConfigData
 @export var use_procedural_circuit: bool = false
+@export var lap_pay_multiplier: float = 1.5
 @export var switchTrackButton: Button
 @export var trackNames: PackedStringArray
 @export var trackTextures: Array[Texture2D]
@@ -135,6 +136,7 @@ func _ready() -> void:
 	world_root.add_child(procedural_renderer)
 
 	simulator = RaceSimulator.new()
+	simulator.lap_pay_multiplier = lap_pay_multiplier
 	world_root.add_child(simulator)
 	simulator.config_data = configData
 

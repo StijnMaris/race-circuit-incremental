@@ -20,7 +20,7 @@ func _process(delta: float) -> void:
 	pass
 
 func _base_pay_rate() -> float:
-	return (configData.base_pay_rate_per_px if configData != null else 0.00029) * float(income_tier)
+	return (configData.base_pay_rate_per_px if configData != null else 0.0007) * float(income_tier)
 
 func OnCircuitLapLengthChanged(lap_length: float) -> void:
 	_circuit_lap_length = maxf(0.0, lap_length)

@@ -91,9 +91,11 @@ Mugello.
   same kart limit number, counted per track.
 - GT3, Formula 2, MP4/4 and Formula 1 race on Mugello until a GP track exists.
 - Driver training, base pay, pit bays and pit speed work on both tracks.
-- Both tracks use pay rate 1.0 (`lap_pay_multiplier`), waiting for the balance
-  pass. The kart track lap pays about $0.42 at the start, so the first upgrade
-  takes 3 laps.
+- Mugello pays 1.5 times (`lap_pay_multiplier`) so it earns more per lap than the
+  club track, and the base rate is 0.0007 so a kart lap pays at least $1. Kart and
+  club use 1.0. Upgrade prices and the overtake bonus are unchanged until the balance
+  pass. A kart track lap pays about $1.01 at the start, so the first upgrade
+  ($2) takes 2 laps.
 - Old saves that own a Super Kart, MX-5 or Formula 4 get the Club Track on loading.
 - Nesting is only on when `main.tscn` is the running scene, so older test scenes
   still race on Mugello alone. `Tests/nested_tracks_test.tscn` turns it on.

@@ -8,7 +8,7 @@ extends Resource
 @export var boost_max_multiplier: float = 2.0
 @export var boost_spool_time: float = 0.6
 @export var boost_release_time: float = 0.35
-@export var base_pay_rate_per_px: float = 0.00029
+@export var base_pay_rate_per_px: float = 0.0007
 @export var pass_bonus_amount: int = 1
 @export var pass_kerb_allowance: float = 8.0
 
