@@ -330,6 +330,19 @@ Corner pins for the shared racing line, found from the centre-line shape alone (
 - **apply_vehicle_class**: safe to call before the kart enters the tree (the sprite is null until `_ready()`, which applies it). A spawn roll knocks a little fuel off so races start with slightly different ranges.
 - **_apply_kart_art**: KartArt paints the kart 64 wide x 64 long with the nose in the top row; the sprite is rotated a quarter turn clockwise so the nose points along +X (heading 0). Class colours are baked into the sprite, so it is left untinted; the placeholder fallback keeps the per-class modulate tint.
 
+## Scripts/Kart/KartSteering.gd and Resources/Karts/Steering/
+
+- **Role**: visual only; the simulator never reads it. The front wheels and steering wheel are turned by `steering.gdshader`, using the existing car PNG. A class without a `<class_id>.tres` there (GT3, GT4) is drawn unchanged.
+- **Angle source**: heading change per distance driven, so it does not depend on frame rate or time scale. The sign flips during a spin (the driver counter-steers) and when the sprite has `flip_h`.
+- **EXAGGERATION 2.0 / MAX_ANGLE 22 deg**: true angles are too small to see at track zoom. Measured in `Tests/steering_race_check.tscn` (6 karts, 25 s): median about 8 deg, p99 at the limit. The limit is the average of both wheels: at 22 deg the inside wheel is at about 25 deg and the outside one at about 20 deg.
+- **ART_WHEELBASE 440**: rough front-to-rear axle distance in the 1024 px art.
+- **Material areas** are art pixels (centre x, centre y, half width, half height) measured from each PNG; re-measure them when a car's PNG changes. LMP2 and Hypercar also have `*_opening` areas and a dark `gap_colour`, because their tyres turn inside a hole in the bodywork.
+- **left_pivot / right_pivot**: the steering axis (kingpin) in art pixels. Race cars: inside the rim, about 0.28 tyre widths inboard of the tyre centre (published Formula Student cars: 4-60 mm offset). Karts: the bolt in the bracket well inside the tyre, so the tyre swings visibly forward or back.
+- **ackermann 0.35**: half the kingpin spacing divided by the wheelbase. The inside wheel turns more than the outside one: cot(outer) - cot(inner) = spacing / wheelbase.
+- **knuckle / yoke / rod** (karts): the stub axle and steering arm turn with the wheel, the bracket stays still, and the tie rod stretches to follow the arm. **arm_column** (formula cars): extends the suspension arms into the space the tyre leaves, so they stay attached.
+- **ARM_FADE_RADIUS**: the steering wheel rotation fades out just past the rim, so hands and arms bend along instead of being cut.
+- **Checks**: `Tests/steering_check.tscn` (direction checks plus pictures of every car at both locks).
+
 ## Resources/Vehicles and VehicleClassData
 
 ### VehicleClassData fields

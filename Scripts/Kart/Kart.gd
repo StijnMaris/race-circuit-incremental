@@ -156,6 +156,7 @@ var _traits_rolled: bool = false
 var _rolled_traits: Dictionary = {}
 var _uses_kart_art: bool = false
 var _sprite_scale: Vector2 = Vector2.ONE
+var _steering: KartSteering = KartSteering.new()
 var _effect_pool: EffectPool = null
 var _effect_rng: RandomNumberGenerator = RandomNumberGenerator.new()
 var _smoke_emit_accum: float = 0.0
@@ -176,6 +177,7 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	if _uses_kart_art and sprite != null and sprite.scale != _sprite_scale:
 		sprite.scale = _sprite_scale
+	_steering.update(position, heading, state == GameEnums.GuideState.SPIN_RECOVERY, delta * _current_time_scale())
 	_update_effects(delta)
 	_refresh_slipstream_lines()
 
@@ -350,6 +352,7 @@ func apply_vehicle_class(data: VehicleClassData) -> void:
 
 
 func _apply_kart_art(data: VehicleClassData) -> void:
+	_steering.setup(sprite, data.class_id)
 	var class_png_path: String = "res://Resources/Karts/" + str(data.class_id) + ".png"
 	if ResourceLoader.exists(class_png_path):
 		var class_texture: Texture2D = load(class_png_path) as Texture2D
