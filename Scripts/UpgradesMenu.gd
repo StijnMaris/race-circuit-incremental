@@ -51,6 +51,7 @@ var dragGrabOffset: Vector2 = Vector2.ZERO
 var pan_offset: Vector2 = Vector2.ZERO
 var reset_pan_offset: Vector2 = Vector2.ZERO
 var zoom: float = 1.0
+var _has_been_opened: bool = false
 var _auto_zoom_click_done: bool = false
 
 var _chequer_strip: Control = null
@@ -256,9 +257,12 @@ func OnVisibilityChanged() -> void:
 	if visible:
 		process_mode = PROCESS_MODE_INHERIT
 		if _manager() != null and not buttonMap.is_empty():
-			zoom = 1.0
 			_compute_reset_pan()
-			pan_offset = reset_pan_offset
+			if _has_been_opened:
+				_clamp_pan()
+			else:
+				pan_offset = reset_pan_offset
+				_has_been_opened = true
 			_apply_zoom()
 			_apply_pan()
 			RefreshAll()
