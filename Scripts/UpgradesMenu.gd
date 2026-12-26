@@ -3,6 +3,8 @@ extends Control
 const PANEL_WIDTH: float = 384.0
 const TOP_BAR_HEIGHT: float = 84.0
 const NODE_BLOCK_RADIUS: float = 96.0
+const VIEW_MARGIN: float = 24.0
+const VIEW_MOVE_SECONDS: float = 0.45
 var pan_limit: Vector2 = Vector2(700.0, 500.0)
 var _min_zoom: float = 0.4
 
@@ -52,6 +54,7 @@ var pan_offset: Vector2 = Vector2.ZERO
 var reset_pan_offset: Vector2 = Vector2.ZERO
 var zoom: float = 1.0
 var _has_been_opened: bool = false
+var _view_tween: Tween = null
 var _auto_zoom_click_done: bool = false
 
 var _chequer_strip: Control = null
@@ -198,6 +201,7 @@ func _input(event: InputEvent) -> void:
 		var mouseButton := event as InputEventMouseButton
 		if mouseButton.button_index == MOUSE_BUTTON_WHEEL_UP or mouseButton.button_index == MOUSE_BUTTON_WHEEL_DOWN:
 			if mouseButton.pressed:
+				_stop_view_tween()
 				var old_zoom: float = zoom
 				var factor: float = 1.1 if mouseButton.button_index == MOUSE_BUTTON_WHEEL_UP else (1.0 / 1.1)
 				zoom = clampf(zoom * factor, _min_zoom, 1.0)
@@ -211,6 +215,7 @@ func _input(event: InputEvent) -> void:
 		if mouseButton.button_index == MOUSE_BUTTON_LEFT:
 			if mouseButton.pressed:
 				if not _is_over_chrome(mouseButton.position) and not IsOverUpgradeButton(mouseButton.position):
+					_stop_view_tween()
 					isDraggingGroup = true
 					dragGrabOffset = mouseButton.position - pan_offset
 			else:
@@ -271,9 +276,80 @@ func OnVisibilityChanged() -> void:
 	else:
 		process_mode = PROCESS_MODE_DISABLED
 		isDraggingGroup = false
+		_stop_view_tween()
 
-func OnUpgradePurchased(_upgradeData: UpgradeData) -> void:
+func OnUpgradePurchased(upgradeData: UpgradeData) -> void:
 	RefreshAll()
+	if visible:
+		_frame_unlocks(upgradeData)
+
+func _frame_unlocks(purchased: UpgradeData) -> void:
+	var manager := _manager()
+	if manager == null or not buttonMap.has(purchased):
+		return
+	var unlocked: Array[UpgradeData] = _unlocked_by(purchased)
+	if unlocked.is_empty():
+		return
+	var positions: Dictionary = _ensure_layout_positions()
+	var bounds := Rect2(positions.get(purchased, purchased.editorPosition) as Vector2, Vector2.ZERO)
+	for upgradeData in unlocked:
+		bounds = bounds.expand(positions.get(upgradeData, upgradeData.editorPosition) as Vector2)
+	_move_view_to_show(bounds.grow(NODE_BLOCK_RADIUS))
+
+func _unlocked_by(purchased: UpgradeData) -> Array[UpgradeData]:
+	var manager := _manager()
+	var owned_after: Dictionary = _build_owned_set()
+	var owned_before: Dictionary = owned_after.duplicate()
+	owned_before[purchased] = maxi(int(owned_before.get(purchased, 0)) - 1, 0)
+	var unlocked: Array[UpgradeData] = []
+	for upgradeData in manager.GetUpgrades():
+		if _reveal_rank(upgradeData, owned_after, manager) > _reveal_rank(upgradeData, owned_before, manager):
+			unlocked.append(upgradeData)
+	return unlocked
+
+func _reveal_rank(upgradeData: UpgradeData, owned_set: Dictionary, manager: UpgradeManager) -> int:
+	match UpgradeNode.TierForOwnedSet(upgradeData, owned_set):
+		UpgradeNode.RevealTier.AVAILABLE:
+			return 3
+		UpgradeNode.RevealTier.VISIBLE_LOCKED:
+			return 2 if _group_has_owned(UpgradeTreeLayout.group_key(upgradeData), owned_set, manager) else 1
+		UpgradeNode.RevealTier.MARKED:
+			return 1
+		_:
+			return 0
+
+func _move_view_to_show(bounds: Rect2) -> void:
+	var viewport_size: Vector2 = get_viewport_rect().size
+	var area := Rect2(0.0, TOP_BAR_HEIGHT, viewport_size.x - PANEL_WIDTH, viewport_size.y - TOP_BAR_HEIGHT).grow(-VIEW_MARGIN)
+	if area.size.x <= 0.0 or area.size.y <= 0.0:
+		return
+	if area.encloses(Rect2(pan_offset + bounds.position * zoom, bounds.size * zoom)):
+		return
+	var fit_zoom: float = minf(area.size.x / bounds.size.x, area.size.y / bounds.size.y)
+	var target_zoom: float = clampf(minf(zoom, fit_zoom), _min_zoom, 1.0)
+	var board_center: Vector2 = (area.get_center() - pan_offset) / zoom
+	var target_pan: Vector2 = area.get_center() - board_center * target_zoom
+	var lowest_pan: Vector2 = area.position - bounds.position * target_zoom
+	var highest_pan: Vector2 = area.end - bounds.end * target_zoom
+	for axis in 2:
+		if lowest_pan[axis] <= highest_pan[axis]:
+			target_pan[axis] = clampf(target_pan[axis], lowest_pan[axis], highest_pan[axis])
+		else:
+			target_pan[axis] = (lowest_pan[axis] + highest_pan[axis]) * 0.5
+	_stop_view_tween()
+	_view_tween = create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_view_tween.tween_method(_blend_view.bind(pan_offset, target_pan, zoom, target_zoom), 0.0, 1.0, VIEW_MOVE_SECONDS)
+
+func _blend_view(weight: float, from_pan: Vector2, to_pan: Vector2, from_zoom: float, to_zoom: float) -> void:
+	zoom = lerpf(from_zoom, to_zoom, weight)
+	pan_offset = from_pan.lerp(to_pan, weight)
+	_apply_zoom()
+	_apply_pan()
+
+func _stop_view_tween() -> void:
+	if _view_tween != null:
+		_view_tween.kill()
+		_view_tween = null
 
 func SpawnTree() -> void:
 	var manager := _manager()
@@ -501,6 +577,7 @@ func OnBuyButtonPressed() -> void:
 		GameEvents.UpgradeRequested.emit(selected_data)
 
 func ResetView() -> void:
+	_stop_view_tween()
 	_compute_reset_pan()
 	pan_offset = reset_pan_offset
 	_apply_pan()
@@ -550,6 +627,7 @@ func ZoomToNext() -> void:
 	if best_data == null:
 		return
 	var node_pos: Vector2 = _layout_positions.get(best_data, best_data.editorPosition) as Vector2
+	_stop_view_tween()
 	zoom = 1.0
 	_apply_zoom()
 	pan_offset = target - node_pos * zoom
