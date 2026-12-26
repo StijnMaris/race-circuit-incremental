@@ -340,6 +340,8 @@ Corner pins for the shared racing line, found from the centre-line shape alone (
 - **left_pivot / right_pivot**: the steering axis (kingpin) in art pixels. Race cars: inside the rim, about 0.28 tyre widths inboard of the tyre centre (published Formula Student cars: 4-60 mm offset). Karts: the bolt in the bracket well inside the tyre, so the tyre swings visibly forward or back.
 - **ackermann 0.35**: half the kingpin spacing divided by the wheelbase. The inside wheel turns more than the outside one: cot(outer) - cot(inner) = spacing / wheelbase.
 - **knuckle / yoke / rod** (karts): the stub axle and steering arm turn with the wheel, the bracket stays still, and the tie rod stretches to follow the arm. **arm_column** (formula cars): extends the suspension arms into the space the tyre leaves, so they stay attached.
+- **Rolling tread**: thin V-shaped grooves move toward the nose on every tyre inside `left/right_wheel` and `left/right_rear_wheel`. They are spaced by angle around the tyre (**GROOVE_SPACING** radians), so they bunch up at the ends like on a cylinder. Only dark grey pixels in the middle of the tyre (**TREAD_REACH**) are shaded. **TREAD_BLOCK 4** matches the art's pixel size. Flat wide bands were tried and looked bad.
+- **ROLL_PHASE_PER_ART_PIXEL 0.002 / MAX_ROLL_STEP 0.12**: the grooves move far slower than a real tyre and at most an eighth of a gap per frame, so they do not jitter.
 - **ARM_FADE_RADIUS**: the steering wheel rotation fades out just past the rim, so hands and arms bend along instead of being cut.
 - **Checks**: `Tests/steering_check.tscn` (direction checks plus pictures of every car at both locks).
 

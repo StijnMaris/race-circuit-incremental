@@ -40,7 +40,19 @@ func _check_direction() -> void:
 	_expect(absf(steering.angle) < deg_to_rad(1.0), "straight centres the wheels")
 	_drive(steering, -0.1)
 	_expect(is_equal_approx(steering.target_angle, -KartSteering.MAX_ANGLE), "tight left turn stops at full lock")
+	_check_roll(steering)
 	sprite.queue_free()
+
+
+func _check_roll(steering: KartSteering) -> void:
+	steering.update(Vector2.ZERO, 0.0, false, 1.0 / 60.0)
+	steering.roll_phase = 0.5
+	steering.update(Vector2.ZERO, 0.0, false, 1.0 / 60.0)
+	_expect(is_equal_approx(steering.roll_phase, 0.5), "standing still does not roll")
+	steering.update(Vector2.RIGHT, 0.0, false, 1.0 / 60.0)
+	_expect(steering.roll_phase > 0.5, "driving forward rolls forward")
+	steering.update(Vector2.ZERO, 0.0, false, 1.0 / 60.0)
+	_expect(is_equal_approx(steering.roll_phase, 0.5), "reversing rolls back")
 
 
 func _drive(steering: KartSteering, curvature: float) -> void:

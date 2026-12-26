@@ -1,0 +1,6 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://Tests/close_zoom_check.gd" id="1_close"]
+
+[node name="CloseZoomCheck" type="Node"]
+script = ExtResource("1_close")

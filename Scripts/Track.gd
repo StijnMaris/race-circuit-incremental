@@ -541,7 +541,12 @@ func _input(event: InputEvent) -> void:
 	if mouse_event == null:
 		return
 	if mouse_event.pressed and mouse_event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
-		_change_track_view(_view_level + (-1 if mouse_event.button_index == MOUSE_BUTTON_WHEEL_UP else 1))
+		var is_wheel_up: bool = mouse_event.button_index == MOUSE_BUTTON_WHEEL_UP
+		if cinematic_camera != null and cinematic_camera.is_active() and (is_wheel_up or cinematic_camera.is_close()):
+			cinematic_camera.set_close(is_wheel_up)
+			get_viewport().set_input_as_handled()
+			return
+		_change_track_view(_view_level + (-1 if is_wheel_up else 1))
 		return
 	if mouse_event.button_index != MOUSE_BUTTON_LEFT or not mouse_event.pressed:
 		return
