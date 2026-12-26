@@ -29,7 +29,9 @@ func _paid_lap_length(vehicle: Node2D) -> float:
 	var simulator: RaceSimulator = vehicle.get_parent() as RaceSimulator if vehicle != null else null
 	if simulator == null:
 		return _circuit_lap_length
-	return simulator.authored_lap_length * simulator.lap_pay_multiplier
+	var kart := vehicle as Kart
+	var class_pay: float = kart.vehicle_class.pay_multiplier if kart != null and kart.vehicle_class != null else 1.0
+	return simulator.authored_lap_length * simulator.lap_pay_multiplier * class_pay
 
 func OnLapCompleted(vehicle: Node2D) -> void:
 	var lap_length: float = _paid_lap_length(vehicle)

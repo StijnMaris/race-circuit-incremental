@@ -91,7 +91,8 @@ Mugello.
   same kart limit number, counted per track.
 - GT3, Formula 2, MP4/4 and Formula 1 race on Mugello until a GP track exists.
 - Driver training, base pay, pit bays and pit speed work on both tracks.
-- Mugello pays 1.5 times (`lap_pay_multiplier`) so it earns more per lap than the
+- Mugello pays 1.9 times (`lap_pay_multiplier`; 1.5 left a GT3 earning less than a
+  Formula 4) so it earns more per lap than the
   club track, and the base rate is 0.0007 so a kart lap pays at least $1. Kart and
   club use 1.0. Upgrade prices and the overtake bonus are unchanged until the balance
   pass. A kart track lap pays about $1.01 at the start, so the first upgrade

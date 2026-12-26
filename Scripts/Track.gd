@@ -37,7 +37,7 @@ static var force_nested_tracks: bool = false
 @export var trackPathFollow2D: PathFollow2D
 @export var configData: ConfigData
 @export var use_procedural_circuit: bool = false
-@export var lap_pay_multiplier: float = 1.5
+@export var lap_pay_multiplier: float = 1.9
 @export var switchTrackButton: Button
 @export var trackNames: PackedStringArray
 @export var trackTextures: Array[Texture2D]

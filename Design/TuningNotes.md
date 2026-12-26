@@ -568,3 +568,13 @@ Context moved out of the harness comments in `Tests/*.gd`. Output lines are shor
 - **Leaving room for a car alongside** (`SimBody._leave_side_room`): a CRUISE body steers straight at its racing line, so it used to turn into a car beside it. Every racing state now clamps its steer target to a car width plus SIDE_ROOM_MARGIN (6 px) from any kart whose body is within SIDE_ROOM_REACH (10 px) nose to tail. A kart directly ahead or behind is ignored; with karts on both sides it aims for the middle.
 - `diag_slipstream`, 12 runs, off -> on: contacts 333 -> 185; side contacts where the CRUISE kart moved into a PASS_COMMIT kart 77 -> 19, the reverse 53 -> 32; overtakes 576 -> 585; laps 492.3 -> 494.8. Margin 3: 226 contacts. Reach 25 with margin 3: 276 contacts, but 628 overtakes. After the condition and hampered checks: 193 contacts, 586 overtakes, 495.0 laps. Cost with 16 karts: body step 1.1 -> 1.5 ms (`diag_perf`); the centre-distance test comes first to keep it there.
 - `SLIPSTREAM_SEARCH_MARGIN`: centre-distance prefilter slack over the body gap, so the costlier gap check only runs for nearby karts.
+
+## Scripts/Kart/VehicleClassData.gd
+
+### paid_px_per_sec
+
+Paid lap length (authored_lap_length x lap_pay_multiplier) divided by a solo lap time: 6 drivers, mistakes off, no kits or driver training. Shown as money per minute on the car card. Re-measure with `Tests/diag_class_earnings.tscn` after changing class stats, track shapes or lap_pay_multiplier.
+
+### pay_multiplier
+
+Extra lap pay for one class, used where price order and earnings order disagreed without wanting to change lap times: LMP2 1.1 (costs more than F2), Hypercar 1.25 (costs more than MP4/4).

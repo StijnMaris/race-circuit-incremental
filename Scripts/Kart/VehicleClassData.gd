@@ -3,6 +3,8 @@ extends Resource
 
 @export var class_id: StringName = &""
 @export var display_name: String = ""
+@export var paid_px_per_sec: float = 0.0
+@export var pay_multiplier: float = 1.0
 @export var top_speed: float = 220.0
 @export var acceleration: float = 140.0
 @export var braking: float = 220.0

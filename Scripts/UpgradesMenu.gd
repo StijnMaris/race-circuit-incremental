@@ -667,8 +667,15 @@ func RefreshDetailPanel() -> void:
 
 	detailNameLabel.set_text(selected_data.displayName)
 	detailLevelLabel.set_text("Level %d / %d" % [lvl, selected_data.maxLevel])
-	detailDescLabel.set_text(selected_data.description)
-	detailEffectLabel.set_text(_format_effects(selected_data))
+	if _is_kart_purchase(selected_data):
+		var earnings: String = CarCard.earnings_text(selected_data, manager.currentIncomePerLap)
+		detailDescLabel.set_text(selected_data.description + "\n" + earnings)
+		var stats: String = CarCard.stats_text(selected_data)
+		var unlocks: String = _format_effects(selected_data)
+		detailEffectLabel.set_text(stats if not stats.is_empty() else unlocks)
+	else:
+		detailDescLabel.set_text(selected_data.description)
+		detailEffectLabel.set_text(_format_effects(selected_data))
 	detailPrereqLabel.set_text(_prereq_text(selected_data) + "\n" + _cluster_summary_text(selected_data))
 	var afford: bool = current_money >= selected_data.baseCost
 	if maxed:
@@ -697,7 +704,7 @@ func RefreshDetailPanel() -> void:
 	elif tier == UpgradeNode.RevealTier.VISIBLE_LOCKED:
 		var blocker := _first_unowned_prereq(selected_data)
 		if blocker != null:
-			detailStatusLabel.set_text("Locked - buy %s first." % blocker.displayName)
+			detailStatusLabel.set_text("Locked - buy %s first." % blocker.displayName.trim_prefix("Buy "))
 		else:
 			detailStatusLabel.set_text("Locked - buy its prerequisites first.")
 		detailStatusLabel.add_theme_color_override("font_color", CANNOT_AFFORD_RED)
@@ -765,7 +772,7 @@ func _reveal_hint_text(upgradeData: UpgradeData) -> String:
 	for prerequisite in upgradeData.prerequisites:
 		var pTier: int = int(tierMap.get(prerequisite, UpgradeNode.RevealTier.HIDDEN))
 		if pTier != UpgradeNode.RevealTier.MARKED and pTier != UpgradeNode.RevealTier.HIDDEN:
-			return "Buy %s to reveal it." % prerequisite.displayName
+			return "Buy %s to reveal it." % prerequisite.displayName.trim_prefix("Buy ")
 	return "Buy the previous upgrade to reveal it."
 
 func _format_effects(upgradeData: UpgradeData) -> String:
@@ -780,34 +787,37 @@ func _format_effects(upgradeData: UpgradeData) -> String:
 		if effect.attributeType >= GameEnums.AttributeType.DRIVER_CONSISTENCY:
 			parts.append(_format_driver_effect(effect))
 			continue
-		var attrName: String = "Speed"
-		match effect.attributeType:
-			GameEnums.AttributeType.CAR_SPEED:
-				attrName = "Speed"
-			GameEnums.AttributeType.CAR_ACCELERATION:
-				attrName = "Acceleration"
-			GameEnums.AttributeType.CAR_AMOUNT:
-				attrName = "car"
-			GameEnums.AttributeType.INCOME_PER_LAP:
-				attrName = "Base pay rate"
-			GameEnums.AttributeType.CAR_BRAKING:
-				attrName = "Braking"
-			GameEnums.AttributeType.CAR_GRIP:
-				attrName = "Grip"
-			GameEnums.AttributeType.FIELD_CAPACITY:
-				attrName = "field capacity"
-		if effect.targetClassId != &"":
-			attrName = String(effect.targetClassId).replace("Kart", "") + " " + attrName
-		var text: String = ""
-		match effect.operationType:
-			GameEnums.OperationType.FLAT_ADD:
-				text = "+%s %s per level" % [_format_number(effect.valuePerLevel), attrName]
-			GameEnums.OperationType.PERCENT_ADD:
-				text = "+%s%% %s per level" % [_format_number(effect.valuePerLevel), attrName]
-			GameEnums.OperationType.MULTIPLIER:
-				text = "+%s%% %s per level" % [_format_number(effect.valuePerLevel * 100.0), attrName]
-		parts.append(text)
+		parts.append(_format_car_effect(effect))
 	return ", ".join(parts)
+
+func _format_car_effect(effect: UpgradeEffect) -> String:
+	var value: String = _format_number(effect.valuePerLevel)
+	match effect.attributeType:
+		GameEnums.AttributeType.CAR_SPEED:
+			return "+%s%% top speed" % value
+		GameEnums.AttributeType.CAR_ACCELERATION:
+			return "+%s%% acceleration" % value
+		GameEnums.AttributeType.CAR_BRAKING:
+			return "+%s%% braking" % value
+		GameEnums.AttributeType.CAR_GRIP:
+			return "+%s%% grip" % value
+		GameEnums.AttributeType.CAR_AMOUNT:
+			return "+%s car" % value
+		GameEnums.AttributeType.INCOME_PER_LAP:
+			return "+%s%% lap pay" % _format_number(effect.valuePerLevel * 100.0)
+		GameEnums.AttributeType.PIT_FUEL_BAYS:
+			return "+%s fuel box, or 25%% shorter fuel stops if there is no room" % value
+		GameEnums.AttributeType.PIT_TYRE_BAYS:
+			return "+%s tyre box, or 25%% shorter tyre stops if there is no room" % value
+		GameEnums.AttributeType.PIT_FUEL_SERVICE_TIME:
+			return "Fuel stops %s%% shorter" % _format_number(-effect.valuePerLevel)
+		GameEnums.AttributeType.PIT_TYRE_SERVICE_TIME:
+			return "Tyre stops %s%% shorter" % _format_number(-effect.valuePerLevel)
+		GameEnums.AttributeType.PIT_MULTI_BAYS:
+			return "Front tyre box also refuels"
+		GameEnums.AttributeType.FIELD_CAPACITY:
+			return "+%s karts allowed on track" % value
+	return ""
 
 func _format_driver_effect(effect: UpgradeEffect) -> String:
 	var template: String = ""

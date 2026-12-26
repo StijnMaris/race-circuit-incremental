@@ -5,6 +5,7 @@
 [resource]
 script = ExtResource("1_vehicle")
 class_id = &"MX5"
+paid_px_per_sec = 193.3
 display_name = "MX-5"
 top_speed = 229.0
 acceleration = 80.0

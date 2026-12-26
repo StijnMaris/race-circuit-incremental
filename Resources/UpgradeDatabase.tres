@@ -22,7 +22,7 @@ effects = Array[ExtResource("3_7p76q")]([SubResource("Resource_bpay1")])
 baseCost = 1
 maxLevel = 1
 editorPosition = Vector2(600, 80)
-description = "This will improve your Income"
+description = "Every lap pays double"
 icon = ExtResource("7_o2iy8")
 metadata/_custom_type_script = "uid://csf5u7gwwqn03"
 
@@ -357,7 +357,7 @@ baseCost = 190
 maxLevel = 1
 prerequisites = Array[ExtResource("2_32kba")]([SubResource("Resource_buymx2")])
 editorPosition = Vector2(240, 630)
-description = "This will improve your MX-5's speed and acceleration"
+description = "Your MX-5s get faster"
 icon = ExtResource("3_gd61q")
 metadata/_custom_type_script = "uid://csf5u7gwwqn03"
 
@@ -386,7 +386,7 @@ baseCost = 190
 maxLevel = 1
 prerequisites = Array[ExtResource("2_32kba")]([SubResource("Resource_buymx2")])
 editorPosition = Vector2(960, 630)
-description = "This will improve your MX-5's braking and grip"
+description = "Your MX-5s brake later and grip better"
 icon = ExtResource("3_32kba")
 metadata/_custom_type_script = "uid://csf5u7gwwqn03"
 
@@ -434,7 +434,7 @@ baseCost = 225
 maxLevel = 1
 prerequisites = Array[ExtResource("2_32kba")]([SubResource("Resource_buys2k2")])
 editorPosition = Vector2(240, 780)
-description = "This will improve your S2000's speed and acceleration"
+description = "Your S2000s get faster"
 icon = ExtResource("3_gd61q")
 metadata/_custom_type_script = "uid://csf5u7gwwqn03"
 
@@ -463,7 +463,7 @@ baseCost = 225
 maxLevel = 1
 prerequisites = Array[ExtResource("2_32kba")]([SubResource("Resource_buys2k2")])
 editorPosition = Vector2(960, 780)
-description = "This will improve your S2000's braking and grip"
+description = "Your S2000s brake later and grip better"
 icon = ExtResource("3_32kba")
 metadata/_custom_type_script = "uid://csf5u7gwwqn03"
 
@@ -511,7 +511,7 @@ baseCost = 300
 maxLevel = 1
 prerequisites = Array[ExtResource("2_32kba")]([SubResource("Resource_buyg4_2")])
 editorPosition = Vector2(240, 730)
-description = "This will improve your GT4's speed and acceleration"
+description = "Your GT4s get faster"
 icon = ExtResource("3_gd61q")
 metadata/_custom_type_script = "uid://csf5u7gwwqn03"
 
@@ -540,7 +540,7 @@ baseCost = 300
 maxLevel = 1
 prerequisites = Array[ExtResource("2_32kba")]([SubResource("Resource_buyg4_2")])
 editorPosition = Vector2(960, 730)
-description = "This will improve your GT4's braking and grip"
+description = "Your GT4s brake later and grip better"
 icon = ExtResource("3_32kba")
 metadata/_custom_type_script = "uid://csf5u7gwwqn03"
 
@@ -634,7 +634,7 @@ baseCost = 450
 maxLevel = 1
 prerequisites = Array[ExtResource("2_32kba")]([SubResource("Resource_buyg3_2")])
 editorPosition = Vector2(240, 780)
-description = "This will improve your GT3's speed and acceleration"
+description = "Your GT3s get faster"
 icon = ExtResource("3_gd61q")
 metadata/_custom_type_script = "uid://csf5u7gwwqn03"
 
@@ -663,7 +663,7 @@ baseCost = 450
 maxLevel = 1
 prerequisites = Array[ExtResource("2_32kba")]([SubResource("Resource_buyg3_2")])
 editorPosition = Vector2(960, 780)
-description = "This will improve your GT3's braking and grip"
+description = "Your GT3s brake later and grip better"
 icon = ExtResource("3_32kba")
 metadata/_custom_type_script = "uid://csf5u7gwwqn03"
 
@@ -691,7 +691,7 @@ baseCost = 375
 maxLevel = 1
 prerequisites = Array[ExtResource("2_32kba")]([SubResource("Resource_buyf4_2")])
 editorPosition = Vector2(240, 830)
-description = "This will improve your Formula 4's speed and acceleration"
+description = "Your Formula 4 cars get faster"
 icon = ExtResource("3_gd61q")
 metadata/_custom_type_script = "uid://csf5u7gwwqn03"
 
@@ -720,7 +720,7 @@ baseCost = 375
 maxLevel = 1
 prerequisites = Array[ExtResource("2_32kba")]([SubResource("Resource_buyf4_2")])
 editorPosition = Vector2(960, 830)
-description = "This will improve your Formula 4's braking and grip"
+description = "Your Formula 4 cars brake later and grip better"
 icon = ExtResource("3_32kba")
 metadata/_custom_type_script = "uid://csf5u7gwwqn03"
 
@@ -748,7 +748,7 @@ baseCost = 25
 maxLevel = 1
 prerequisites = Array[ExtResource("2_32kba")]([SubResource("Resource_buyr2")])
 editorPosition = Vector2(240, 280)
-description = "This will improve your Rental Kart's speed and acceleration"
+description = "Your Rental Karts get faster"
 icon = ExtResource("3_gd61q")
 metadata/_custom_type_script = "uid://csf5u7gwwqn03"
 
@@ -777,7 +777,7 @@ baseCost = 25
 maxLevel = 1
 prerequisites = Array[ExtResource("2_32kba")]([SubResource("Resource_buyr2")])
 editorPosition = Vector2(960, 280)
-description = "This will improve your Rental Kart's braking and grip"
+description = "Better brakes and grip for your Rental Karts"
 icon = ExtResource("3_32kba")
 metadata/_custom_type_script = "uid://csf5u7gwwqn03"
 
@@ -799,13 +799,13 @@ metadata/_custom_type_script = "uid://dklxjpljnalrd"
 [sub_resource type="Resource" id="Resource_spw3"]
 script = ExtResource("2_32kba")
 saveID = &"SportPower"
-displayName = "Slingshot Gearbox"
+displayName = "Sport Power Kit"
 effects = Array[ExtResource("3_7p76q")]([SubResource("Resource_spw1"), SubResource("Resource_spw2")])
 baseCost = 75
 maxLevel = 1
 prerequisites = Array[ExtResource("2_32kba")]([SubResource("Resource_buys2")])
 editorPosition = Vector2(240, 480)
-description = "This will improve your Sport Kart's speed and acceleration"
+description = "Your Sport Karts get faster"
 icon = ExtResource("3_gd61q")
 metadata/_custom_type_script = "uid://csf5u7gwwqn03"
 
@@ -828,13 +828,13 @@ metadata/_custom_type_script = "uid://dklxjpljnalrd"
 [sub_resource type="Resource" id="Resource_scn3"]
 script = ExtResource("2_32kba")
 saveID = &"SportCorner"
-displayName = "Carbon Brake Pads"
+displayName = "Sport Corner Kit"
 effects = Array[ExtResource("3_7p76q")]([SubResource("Resource_scn1"), SubResource("Resource_scn2")])
 baseCost = 75
 maxLevel = 1
 prerequisites = Array[ExtResource("2_32kba")]([SubResource("Resource_buys2")])
 editorPosition = Vector2(960, 480)
-description = "This will improve your Sport Kart's braking and grip"
+description = "Better brakes and grip for your Sport Karts"
 icon = ExtResource("3_32kba")
 metadata/_custom_type_script = "uid://csf5u7gwwqn03"
 
@@ -882,7 +882,7 @@ baseCost = 825
 maxLevel = 1
 prerequisites = Array[ExtResource("2_32kba")]([SubResource("Resource_buyf2_2")])
 editorPosition = Vector2(240, 930)
-description = "This will improve your Formula 2's speed and acceleration"
+description = "Your Formula 2 cars get faster"
 icon = ExtResource("3_gd61q")
 metadata/_custom_type_script = "uid://csf5u7gwwqn03"
 
@@ -911,7 +911,7 @@ baseCost = 825
 maxLevel = 1
 prerequisites = Array[ExtResource("2_32kba")]([SubResource("Resource_buyf2_2")])
 editorPosition = Vector2(960, 930)
-description = "This will improve your Formula 2's braking and grip"
+description = "Your Formula 2 cars brake later and grip better"
 icon = ExtResource("3_32kba")
 metadata/_custom_type_script = "uid://csf5u7gwwqn03"
 
@@ -959,7 +959,7 @@ baseCost = 1350
 maxLevel = 1
 prerequisites = Array[ExtResource("2_32kba")]([SubResource("Resource_buym2")])
 editorPosition = Vector2(240, 980)
-description = "This will improve your MP4/4's speed and acceleration"
+description = "Your MP4/4s get faster"
 icon = ExtResource("3_gd61q")
 metadata/_custom_type_script = "uid://csf5u7gwwqn03"
 
@@ -988,7 +988,7 @@ baseCost = 1350
 maxLevel = 1
 prerequisites = Array[ExtResource("2_32kba")]([SubResource("Resource_buym2")])
 editorPosition = Vector2(960, 980)
-description = "This will improve your MP4/4's braking and grip"
+description = "Your MP4/4s brake later and grip better"
 icon = ExtResource("3_32kba")
 metadata/_custom_type_script = "uid://csf5u7gwwqn03"
 
@@ -1036,7 +1036,7 @@ baseCost = 1050
 maxLevel = 1
 prerequisites = Array[ExtResource("2_32kba")]([SubResource("Resource_buylm2")])
 editorPosition = Vector2(1320, 780)
-description = "This will improve your LMP2's speed and acceleration"
+description = "Your LMP2 cars get faster"
 icon = ExtResource("3_gd61q")
 metadata/_custom_type_script = "uid://csf5u7gwwqn03"
 
@@ -1065,7 +1065,7 @@ baseCost = 1050
 maxLevel = 1
 prerequisites = Array[ExtResource("2_32kba")]([SubResource("Resource_buylm2")])
 editorPosition = Vector2(2040, 780)
-description = "This will improve your LMP2's braking and grip"
+description = "Your LMP2 cars brake later and grip better"
 icon = ExtResource("3_32kba")
 metadata/_custom_type_script = "uid://csf5u7gwwqn03"
 
@@ -1113,7 +1113,7 @@ baseCost = 1800
 maxLevel = 1
 prerequisites = Array[ExtResource("2_32kba")]([SubResource("Resource_buyhy2")])
 editorPosition = Vector2(1320, 880)
-description = "This will improve your Hypercar's speed and acceleration"
+description = "Your Hypercars get faster"
 icon = ExtResource("3_gd61q")
 metadata/_custom_type_script = "uid://csf5u7gwwqn03"
 
@@ -1142,7 +1142,7 @@ baseCost = 1800
 maxLevel = 1
 prerequisites = Array[ExtResource("2_32kba")]([SubResource("Resource_buyhy2")])
 editorPosition = Vector2(2040, 880)
-description = "This will improve your Hypercar's braking and grip"
+description = "Your Hypercars brake later and grip better"
 icon = ExtResource("3_32kba")
 metadata/_custom_type_script = "uid://csf5u7gwwqn03"
 
@@ -1170,7 +1170,7 @@ baseCost = 10
 maxLevel = 1
 prerequisites = Array[ExtResource("2_32kba")]([SubResource("Resource_buyj2")])
 editorPosition = Vector2(240, 80)
-description = "This will improve your Junk Kart's speed and acceleration"
+description = "Your Junk Karts get faster"
 icon = ExtResource("3_gd61q")
 metadata/_custom_type_script = "uid://csf5u7gwwqn03"
 
@@ -1199,7 +1199,7 @@ baseCost = 10
 maxLevel = 1
 prerequisites = Array[ExtResource("2_32kba")]([SubResource("Resource_buyj2")])
 editorPosition = Vector2(960, 80)
-description = "This will improve your Junk Kart's braking and grip"
+description = "Better brakes and grip for your Junk Karts"
 icon = ExtResource("3_32kba")
 metadata/_custom_type_script = "uid://csf5u7gwwqn03"
 
@@ -1227,7 +1227,7 @@ baseCost = 415
 maxLevel = 1
 prerequisites = Array[ExtResource("2_32kba")]([SubResource("Resource_buysu2")])
 editorPosition = Vector2(240, 580)
-description = "This will improve your Super Kart's speed and acceleration"
+description = "Your Super Karts get faster"
 icon = ExtResource("3_gd61q")
 metadata/_custom_type_script = "uid://csf5u7gwwqn03"
 
@@ -1256,7 +1256,7 @@ baseCost = 415
 maxLevel = 1
 prerequisites = Array[ExtResource("2_32kba")]([SubResource("Resource_buysu2")])
 editorPosition = Vector2(960, 580)
-description = "This will improve your Super Kart's braking and grip"
+description = "Better brakes and grip for your Super Karts"
 icon = ExtResource("3_32kba")
 metadata/_custom_type_script = "uid://csf5u7gwwqn03"
 
@@ -1304,7 +1304,7 @@ baseCost = 2250
 maxLevel = 1
 prerequisites = Array[ExtResource("2_32kba")]([SubResource("Resource_buyf1_2")])
 editorPosition = Vector2(240, 1080)
-description = "This will improve your Formula 1's speed and acceleration"
+description = "Your Formula 1 cars get faster"
 icon = ExtResource("3_gd61q")
 metadata/_custom_type_script = "uid://csf5u7gwwqn03"
 
@@ -1333,7 +1333,7 @@ baseCost = 2250
 maxLevel = 1
 prerequisites = Array[ExtResource("2_32kba")]([SubResource("Resource_buyf1_2")])
 editorPosition = Vector2(960, 1080)
-description = "This will improve your Formula 1's braking and grip"
+description = "Your Formula 1 cars brake later and grip better"
 icon = ExtResource("3_32kba")
 metadata/_custom_type_script = "uid://csf5u7gwwqn03"
 
@@ -1352,7 +1352,7 @@ baseCost = 60
 maxLevel = 1
 prerequisites = Array[ExtResource("2_32kba")]([SubResource("Resource_bpay2")])
 editorPosition = Vector2(600, 1250)
-description = "Second fuel rig: opens a fuel box, or speeds up fuel by 25% where there is no room"
+description = "Two karts can refuel at once"
 icon = ExtResource("3_32kba")
 metadata/_custom_type_script = "uid://csf5u7gwwqn03"
 
@@ -1372,7 +1372,7 @@ baseCost = 110
 maxLevel = 1
 prerequisites = Array[ExtResource("2_32kba")]([SubResource("Resource_pfb2_2")])
 editorPosition = Vector2(840, 1250)
-description = "Speeds up fuel service by 25%"
+description = "Shorter fuel stops"
 icon = ExtResource("3_32kba")
 metadata/_custom_type_script = "uid://csf5u7gwwqn03"
 
@@ -1391,7 +1391,7 @@ baseCost = 200
 maxLevel = 1
 prerequisites = Array[ExtResource("2_32kba")]([SubResource("Resource_pfs_2")])
 editorPosition = Vector2(1080, 1250)
-description = "Third fuel rig: opens a fuel box, or speeds up fuel by 25% where there is no room"
+description = "Three karts can refuel at once"
 icon = ExtResource("3_32kba")
 metadata/_custom_type_script = "uid://csf5u7gwwqn03"
 
@@ -1410,7 +1410,7 @@ baseCost = 60
 maxLevel = 1
 prerequisites = Array[ExtResource("2_32kba")]([SubResource("Resource_bpay2")])
 editorPosition = Vector2(600, 1400)
-description = "Second tyre crew: opens a tyre box, or speeds up tyres by 25% where there is no room"
+description = "Two karts can change tyres at once"
 icon = ExtResource("3_32kba")
 metadata/_custom_type_script = "uid://csf5u7gwwqn03"
 
@@ -1430,7 +1430,7 @@ baseCost = 110
 maxLevel = 1
 prerequisites = Array[ExtResource("2_32kba")]([SubResource("Resource_ptb2_2")])
 editorPosition = Vector2(840, 1400)
-description = "Speeds up tyre service by 25%"
+description = "Shorter tyre stops"
 icon = ExtResource("3_32kba")
 metadata/_custom_type_script = "uid://csf5u7gwwqn03"
 
@@ -1449,7 +1449,7 @@ baseCost = 200
 maxLevel = 1
 prerequisites = Array[ExtResource("2_32kba")]([SubResource("Resource_pts_2")])
 editorPosition = Vector2(1080, 1400)
-description = "Third tyre crew: opens a tyre box, or speeds up tyres by 25% where there is no room"
+description = "Three karts can change tyres at once"
 icon = ExtResource("3_32kba")
 metadata/_custom_type_script = "uid://csf5u7gwwqn03"
 
@@ -1468,7 +1468,7 @@ baseCost = 350
 maxLevel = 1
 prerequisites = Array[ExtResource("2_32kba")]([SubResource("Resource_pfs_2"), SubResource("Resource_pts_2")])
 editorPosition = Vector2(840, 1550)
-description = "The front tyre box services fuel and tyres at once"
+description = "One stop does both fuel and tyres"
 icon = ExtResource("3_32kba")
 metadata/_custom_type_script = "uid://csf5u7gwwqn03"
 
@@ -1488,7 +1488,7 @@ baseCost = 120
 maxLevel = 1
 prerequisites = Array[ExtResource("2_32kba")]([SubResource("Resource_bpay2")])
 editorPosition = Vector2(840, 80)
-description = "Raises the circuit's field capacity to 12 karts"
+description = "Room to run more karts (12 in total)"
 icon = ExtResource("3_75htk")
 metadata/_custom_type_script = "uid://csf5u7gwwqn03"
 
@@ -1508,7 +1508,7 @@ baseCost = 300
 maxLevel = 1
 prerequisites = Array[ExtResource("2_32kba")]([SubResource("Resource_vc12_2")])
 editorPosition = Vector2(840, 130)
-description = "Raises the circuit's field capacity to 16 karts"
+description = "Room to run more karts (16 in total)"
 icon = ExtResource("3_75htk")
 metadata/_custom_type_script = "uid://csf5u7gwwqn03"
 
@@ -1528,7 +1528,7 @@ baseCost = 750
 maxLevel = 1
 prerequisites = Array[ExtResource("2_32kba")]([SubResource("Resource_vc16_2")])
 editorPosition = Vector2(840, 180)
-description = "Raises the circuit's field capacity to 20 karts"
+description = "Room to run more karts (20 in total)"
 icon = ExtResource("3_75htk")
 metadata/_custom_type_script = "uid://csf5u7gwwqn03"
 
@@ -1546,7 +1546,7 @@ effects = Array[ExtResource("3_7p76q")]([SubResource("drvfx_school")])
 baseCost = 80
 maxLevel = 1
 prerequisites = Array[ExtResource("2_32kba")]([SubResource("Resource_bpay2")])
-description = "Fewer corner mistakes"
+description = "Drivers make fewer mistakes"
 icon = ExtResource("3_32kba")
 
 [sub_resource type="Resource" id="drvfx_fit"]
@@ -1562,7 +1562,7 @@ effects = Array[ExtResource("3_7p76q")]([SubResource("drvfx_fit")])
 baseCost = 100
 maxLevel = 1
 prerequisites = Array[ExtResource("2_32kba")]([SubResource("drv_school")])
-description = "Quicker off corners, mostly light karts"
+description = "Lighter drivers leave corners quicker, mostly in light karts"
 icon = ExtResource("3_gd61q")
 
 [sub_resource type="Resource" id="drvfx_throttle"]
@@ -1579,7 +1579,7 @@ effects = Array[ExtResource("3_7p76q")]([SubResource("drvfx_throttle")])
 baseCost = 150
 maxLevel = 1
 prerequisites = Array[ExtResource("2_32kba")]([SubResource("drv_fit")])
-description = "Stronger corner exits"
+description = "Stronger drive out of corners"
 icon = ExtResource("3_gd61q")
 
 [sub_resource type="Resource" id="drvfx_corner"]
@@ -1596,7 +1596,7 @@ effects = Array[ExtResource("3_7p76q")]([SubResource("drvfx_corner")])
 baseCost = 600
 maxLevel = 1
 prerequisites = Array[ExtResource("2_32kba")]([SubResource("drv_throttle")])
-description = "Faster through corners"
+description = "Cars carry more speed through corners"
 icon = ExtResource("3_gd61q")
 
 [sub_resource type="Resource" id="drvfx_brake"]
@@ -1613,7 +1613,7 @@ effects = Array[ExtResource("3_7p76q")]([SubResource("drvfx_brake")])
 baseCost = 400
 maxLevel = 1
 prerequisites = Array[ExtResource("2_32kba")]([SubResource("drv_corner")])
-description = "Later braking into corners"
+description = "Drivers brake later into corners"
 icon = ExtResource("3_gd61q")
 
 [sub_resource type="Resource" id="drvfx_weight"]
@@ -1630,7 +1630,7 @@ effects = Array[ExtResource("3_7p76q")]([SubResource("drvfx_weight")])
 baseCost = 150
 maxLevel = 1
 prerequisites = Array[ExtResource("2_32kba")]([SubResource("drv_school")])
-description = "Fewer spins"
+description = "Drivers catch slides before they spin"
 icon = ExtResource("3_32kba")
 
 [sub_resource type="Resource" id="drvfx_trail"]
@@ -1647,7 +1647,7 @@ effects = Array[ExtResource("3_7p76q")]([SubResource("drvfx_trail")])
 baseCost = 250
 maxLevel = 1
 prerequisites = Array[ExtResource("2_32kba")]([SubResource("drv_weight")])
-description = "Cleaner corner entry"
+description = "Drivers lock up and run wide less often"
 icon = ExtResource("3_32kba")
 
 [sub_resource type="Resource" id="drvfx_aware"]
@@ -1664,7 +1664,7 @@ effects = Array[ExtResource("3_7p76q")]([SubResource("drvfx_aware")])
 baseCost = 350
 maxLevel = 1
 prerequisites = Array[ExtResource("2_32kba")]([SubResource("drv_trail")])
-description = "Fewer pile-ups"
+description = "Drivers dodge other karts' spins"
 icon = ExtResource("3_32kba")
 
 [sub_resource type="Resource" id="drvfx_recover"]
@@ -1681,7 +1681,7 @@ effects = Array[ExtResource("3_7p76q")]([SubResource("drvfx_recover")])
 baseCost = 500
 maxLevel = 1
 prerequisites = Array[ExtResource("2_32kba")]([SubResource("drv_aware")])
-description = "Spun karts leave sooner"
+description = "Spun drivers get going sooner"
 icon = ExtResource("3_32kba")
 
 [sub_resource type="Resource" id="drvfx_slip"]
@@ -1698,7 +1698,7 @@ effects = Array[ExtResource("3_7p76q")]([SubResource("drvfx_slip")])
 baseCost = 150
 maxLevel = 1
 prerequisites = Array[ExtResource("2_32kba")]([SubResource("drv_school")])
-description = "Tow picked up from further back"
+description = "Drivers get a tow from further back"
 icon = ExtResource("3_75htk")
 
 [sub_resource type="Resource" id="drvfx_overtake"]
@@ -1715,7 +1715,7 @@ effects = Array[ExtResource("3_7p76q")]([SubResource("drvfx_overtake")])
 baseCost = 300
 maxLevel = 1
 prerequisites = Array[ExtResource("2_32kba")]([SubResource("drv_slip")])
-description = "Passes started from further back"
+description = "Drivers try passes from further back"
 icon = ExtResource("3_75htk")
 
 [sub_resource type="Resource" id="drvfx_sling"]
@@ -1732,7 +1732,7 @@ effects = Array[ExtResource("3_7p76q")]([SubResource("drvfx_sling")])
 baseCost = 500
 maxLevel = 1
 prerequisites = Array[ExtResource("2_32kba")]([SubResource("drv_overtake")])
-description = "Faster runs up to a pass"
+description = "More speed in a tow to set up a pass"
 icon = ExtResource("3_75htk")
 
 [sub_resource type="Resource" id="drvfx_tyre"]
@@ -1749,7 +1749,7 @@ effects = Array[ExtResource("3_7p76q")]([SubResource("drvfx_tyre")])
 baseCost = 120
 maxLevel = 1
 prerequisites = Array[ExtResource("2_32kba")]([SubResource("drv_school")])
-description = "Longer stints"
+description = "Fewer tyre stops"
 icon = ExtResource("3_32kba")
 
 [sub_resource type="Resource" id="drvfx_fuel"]
@@ -1783,7 +1783,7 @@ effects = Array[ExtResource("3_7p76q")]([SubResource("drvfx_pit")])
 baseCost = 300
 maxLevel = 1
 prerequisites = Array[ExtResource("2_32kba")]([SubResource("drv_fuel")])
-description = "Quicker through the pits"
+description = "Less time lost in the pit lane"
 icon = ExtResource("3_75htk")
 
 [sub_resource type="Resource" id="drvfx_pro"]
@@ -1800,7 +1800,7 @@ effects = Array[ExtResource("3_7p76q")]([SubResource("drvfx_pro")])
 baseCost = 1500
 maxLevel = 1
 prerequisites = Array[ExtResource("2_32kba")]([SubResource("drv_brake"), SubResource("drv_recover")])
-description = "Fewest mistakes, steadier pace"
+description = "Even fewer mistakes and a steadier pace"
 icon = ExtResource("3_32kba")
 
 [resource]
