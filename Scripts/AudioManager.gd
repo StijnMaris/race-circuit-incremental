@@ -52,7 +52,8 @@ func _ready() -> void:
 	GameEvents.VehicleWentOffTrack.connect(_on_vehicle_went_off_track)
 	if music_player != null:
 		music_player.finished.connect(music_player.play)
-		music_player.play()
+		# Deferred so SettingsMenu has muted its buses first; playing now is audible while the scene loads.
+		music_player.play.call_deferred()
 
 
 func play_cue(cue: SoundCue) -> void:
