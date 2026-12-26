@@ -26,6 +26,8 @@ const VEHICLE_CLASS_PATHS: Array = [
 	"res://Resources/Vehicles/Formula2.tres",
 	"res://Resources/Vehicles/MP4_4.tres",
 	"res://Resources/Vehicles/Formula1.tres",
+	"res://Resources/Vehicles/LMP2.tres",
+	"res://Resources/Vehicles/Hypercar.tres",
 ]
 
 const DEFAULT_SPAWN_CLASS: StringName = &"JunkKart"

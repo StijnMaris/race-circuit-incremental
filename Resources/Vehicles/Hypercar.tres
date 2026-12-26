@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="VehicleClassData" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Kart/VehicleClassData.gd" id="1_vehicle"]
+
+[resource]
+script = ExtResource("1_vehicle")
+class_id = &"Hypercar"
+display_name = "Hypercar"
+top_speed = 328.0
+acceleration = 171.0
+braking = 212.0
+grip = 8.6
+turn_rate = 8.5
+vehicle_weight = 1030.0
+corner_speed_factor = 1.13
+body_radius = 12.0
+body_length = 58.0
+body_width = 30.0
+tint_color = Color(0.95, 0.4, 0.1, 1)
+line_commitment = 1.0
+line_apex_shift = 0.0
+line_variation = 0.3
+visual_scale = 1.5

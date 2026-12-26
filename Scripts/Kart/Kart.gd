@@ -14,6 +14,8 @@ const KART_ACCENT_INDEX: Dictionary = {
 	&"Formula2": 3,
 	&"MP4_4": 3,
 	&"Formula1": 3,
+	&"LMP2": 2,
+	&"Hypercar": 3,
 }
 
 const SLIPSTREAM_LINE_MIN: float = 0.15

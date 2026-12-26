@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="VehicleClassData" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Kart/VehicleClassData.gd" id="1_vehicle"]
+
+[resource]
+script = ExtResource("1_vehicle")
+class_id = &"LMP2"
+display_name = "LMP2"
+top_speed = 322.0
+acceleration = 165.0
+braking = 203.0
+grip = 8.4
+turn_rate = 8.0
+vehicle_weight = 930.0
+corner_speed_factor = 1.11
+body_radius = 12.0
+body_length = 58.0
+body_width = 30.0
+tint_color = Color(0.85, 0.1, 0.1, 1)
+line_commitment = 1.0
+line_apex_shift = 0.0
+line_variation = 0.35
+visual_scale = 1.5

@@ -158,7 +158,7 @@ func _load_slot(slot: int) -> void:
 
 func _with_needed_tracks(saved_levels: Dictionary) -> Dictionary:
 	var levels: Dictionary = saved_levels.duplicate()
-	for gp_car: String in ["BuyNextGT3", "BuyNextFormula2", "BuyNextMP4", "BuyNextFormula1"]:
+	for gp_car: String in ["BuyNextGT3", "BuyNextFormula2", "BuyNextMP4", "BuyNextFormula1", "BuyNextLMP2", "BuyNextHypercar"]:
 		if int(levels.get(gp_car, 0)) > 0:
 			levels["GPTrack"] = 1
 	for club_car: String in ["BuyNextSuper", "BuyNextMX5", "BuyNextFormula4", "GPTrack"]:

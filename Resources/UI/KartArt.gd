@@ -57,6 +57,10 @@ static func chassis_for_class(class_id: StringName) -> int:
 			return CHASSIS_GT
 		&"GT3":
 			return CHASSIS_GT
+		&"LMP2":
+			return CHASSIS_GT
+		&"Hypercar":
+			return CHASSIS_GT
 		&"Formula4":
 			return CHASSIS_FORMULA
 		&"MP4_4":

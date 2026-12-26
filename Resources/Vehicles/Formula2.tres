@@ -6,10 +6,10 @@
 script = ExtResource("1_vehicle")
 class_id = &"Formula2"
 display_name = "Formula 2"
-top_speed = 290.0
-acceleration = 175.0
-braking = 240.0
-grip = 9.0
+top_speed = 298.0
+acceleration = 182.0
+braking = 258.0
+grip = 9.6
 turn_rate = 8.5
 vehicle_weight = 690.0
 corner_speed_factor = 1.3

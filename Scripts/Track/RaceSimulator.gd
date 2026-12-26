@@ -7,7 +7,7 @@ extends Node2D
 
 const FIXED_DT: float = 1.0 / 60.0
 const RACING_STATES: int = (1 << GameEnums.GuideState.CRUISE) | (1 << GameEnums.GuideState.FOLLOW) | (1 << GameEnums.GuideState.PASS_SETUP) | (1 << GameEnums.GuideState.PASS_COMMIT) | (1 << GameEnums.GuideState.REJOIN_LINE)
-const SPORT_CLASS_IDS: Dictionary = {&"SportKart": true, &"SuperKart": true, &"MX5": true, &"S2000": true, &"GT4": true, &"GT3": true, &"Formula4": true, &"Formula2": true, &"MP4_4": true, &"Formula1": true}
+const SPORT_CLASS_IDS: Dictionary = {&"SportKart": true, &"SuperKart": true, &"MX5": true, &"S2000": true, &"GT4": true, &"GT3": true, &"Formula4": true, &"Formula2": true, &"MP4_4": true, &"Formula1": true, &"LMP2": true, &"Hypercar": true}
 const MAX_STEPS_PER_FRAME: int = 12
 const CACHED_NEARBY_WINDOW: int = 5
 const REFERENCE_GRIP_STAT: float = 8.0

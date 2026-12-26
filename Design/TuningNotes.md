@@ -332,6 +332,8 @@ Corner pins for the shared racing line, found from the centre-line shape alone (
 
 ## Resources/Vehicles and VehicleClassData
 
+- **LMP2, Hypercar**: GP track branch off the GT3 (GT3 -> LMP2 -> Hypercar), beside the Formula chain. Prices: LMP2 700, Hypercar 1200, kits 1.5x. Stats are set so lap order follows real Spa times (F2, Hypercar, LMP2, GT3). Solo Mugello lap with neutral driver, no kits: F2 20.7 s, Hypercar 21.7 s, LMP2 22.3 s, GT3 24.4 s. As at Spa, F2 is about 5% quicker than the Hypercar and LMP2 about 9% quicker than GT3; F2 was sped up to open its gap.
+
 ### VehicleClassData fields
 
 - **grip**: controls both cornering speed multiplier and how fast 2D velocity aligns with heading.

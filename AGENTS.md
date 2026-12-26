@@ -12,14 +12,14 @@ Guidance for AI coding agents working in this repository.
 
 - Default shell is **PowerShell 5.1** on Windows (not bash/Linux). Bash-only commands (`which`, `head`, `grep -i`, `sed -i`, `awk`, `wc -l`) will fail — use PowerShell equivalents (`Get-Command`, `Select-Object -First N`, `Select-String`, etc.).
 - PowerShell does not support `&&` chaining; use `;` or run statements separately.
-- Godot executable is **not on PATH**. Use the full path: `& "C:\Godot\Godot_v4.8-rc1_win64.exe"`.
+- Godot executable is **not on PATH**. Use the full path: `& "C:\Godot\Godot_v4.8-stable_win64.exe"`.
 
 ## Commands
 
 - Open the project in the **Godot 4.8 editor** (`C:\Godot\Projects\race-circuit-incremental`).
 - Run the game: main scene is `res://Scenes/main.tscn` (set as `run/main_scene` in `project.godot`).
   - Editor: F5 (Play main scene).
-  - CLI: `& "C:\Godot\Godot_v4.8-rc1_win64.exe" --path .` or `--editor --quit`; add `--headless` to run without display (e.g. `& "C:\Godot\Godot_v4.8-rc1_win64.exe" --headless --path .`).
+  - CLI: `& "C:\Godot\Godot_v4.8-stable_win64.exe" --path .` or `--editor --quit`; add `--headless` to run without display (e.g. `& "C:\Godot\Godot_v4.8-stable_win64.exe" --headless --path .`).
 - There is no lint/typecheck/test command to run. After script changes, run the project headless in the editor to surface script errors. Note: the editor headless scan (`--headless --editor --quit`) registers `class_name` types and parses files, but does not compile function bodies or load autoloads — after adding/renaming a `class_name`, run the scan first, then verify behaviour with a runtime scene run (e.g. `Tests/smoke_test.tscn`), because a parse-only pass missed a nonexistent-API bug in the 2026-12-06 orchestrator session.
 
 ## Architecture notes
@@ -72,7 +72,7 @@ When writing or modifying GDScript, follow the official Godot conventions so the
 - Shell output: cap it, e.g. with `| Select-Object -Last 50`.
 - Test scripts longer than about 20 lines: save them to a file and run the file instead of sending them inline.
 - Screenshots: crop to the area being checked and shrink to about 1000 px wide before reading them (a full-size PNG stays in the chat and is re-sent every turn). Read a before/after pair only when the comparison itself is the point.
-- Godot output: always cap it, e.g. `& "C:\Godot\Godot_v4.8-rc1_win64.exe" --headless --path . res://Tests/smoke_test.tscn 2>&1 | Select-Object -Last 50`. Test harnesses should print a short summary at the end rather than a line per episode or frame; if a filter like `Select-String` still matches hundreds of lines, add `| Select-Object -Last 50` after it.
+- Godot output: always cap it, e.g. `& "C:\Godot\Godot_v4.8-stable_win64.exe" --headless --path . res://Tests/smoke_test.tscn 2>&1 | Select-Object -Last 50`. Test harnesses should print a short summary at the end rather than a line per episode or frame; if a filter like `Select-String` still matches hundreds of lines, add `| Select-Object -Last 50` after it.
 - Any file (script, scene, resource, doc, log): search before reading. `grep` for the function, property, node or heading you need, then read only that range with offset/limit (e.g. `^func _update_overtaking` in `Scripts/Track/RaceSimulator.gd`). Read a file whole only when it is small (under ~150 lines) or you need all of it. Do not re-read a range you already read this session unless the file changed.
 - Line count can mislead: 80 lines of `Scenes/track.tscn` were 24,000 characters of point data. In files with very long lines (`.tscn`, `.tres`, data dumps), rely on `grep` hits instead of reading ranges.
 - Keep `grep` narrow: set `path` (e.g. `Scripts/`) and a `limit`, and avoid long `a|b|c` patterns over the whole project.
@@ -92,5 +92,5 @@ When writing or modifying GDScript, follow the official Godot conventions so the
 - Godot 4.4+ generates `.uid` files next to scripts — do not hand-edit them.
 - `.godot/` is generated and gitignored (uid cache, shader cache, editor state).
 - `*.tmp` scene files and `Content/Temp/` are local artifacts and ignored — do not commit them.
-- Godot binary is not on PATH — use full path: `& "C:\Godot\Godot_v4.8-rc1_win64.exe" --headless --editor --quit`; self-audit new scripts for tabs-only indentation, no BOM/CR, ASCII content, no space-indent.
+- Godot binary is not on PATH — use full path: `& "C:\Godot\Godot_v4.8-stable_win64.exe" --headless --editor --quit`; self-audit new scripts for tabs-only indentation, no BOM/CR, ASCII content, no space-indent.
 - Recent work is WIP: some functions are incomplete (e.g. `AttributeManager.OnUpgradePurchased`, missing `_on_animation_player_animation_finished` referenced by `main.tscn`). Expect rough edges when touching economy/upgrade logic.
