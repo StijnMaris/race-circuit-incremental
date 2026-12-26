@@ -21,11 +21,18 @@ var _exit_from_zoom: float = 1.0
 var _exit_time: float = 0.3
 var _exit_is_zoom_shot: bool = false
 var _home_rect: Rect2 = Rect2()
+var _close: bool = false
 
 func _cfg_zoom() -> float:
 	if config == null:
 		return 2.0
-	return float(config.cinematic_zoom)
+	return float(config.cinematic_close_zoom if _close else config.cinematic_zoom)
+
+func is_close() -> bool:
+	return _close
+
+func set_close(close: bool) -> void:
+	_close = close
 
 func _cfg_enter_time() -> float:
 	if config == null:
@@ -159,6 +166,7 @@ func enter(kart: Kart) -> void:
 	_target = kart
 	if not _active:
 		_active = true
+		_close = false
 		_enter_time_ms = Time.get_ticks_msec()
 		_zoom_target = _cfg_zoom()
 		emit_signal("mode_changed", true, kart)

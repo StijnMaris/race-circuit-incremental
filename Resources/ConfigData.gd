@@ -60,6 +60,7 @@ extends Resource
 @export var inner_view_margin: float = 1.18
 
 @export var cinematic_zoom: float = 2.0
+@export var cinematic_close_zoom: float = 8.0
 @export var cinematic_enter_time: float = 0.2
 @export var cinematic_exit_time: float = 0.3
 @export var cinematic_smoothing_time: float = 0.15
