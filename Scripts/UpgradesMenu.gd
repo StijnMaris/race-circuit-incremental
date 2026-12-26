@@ -752,6 +752,9 @@ func RefreshDetailPanel() -> void:
 	detailLevelLabel.set_text("Level %d / %d" % [lvl, selected_data.maxLevel])
 	var earnings: String = _earnings_text(selected_data, maxed)
 	var description: String = selected_data.description
+	var track_level: int = UpgradeNode.track_level_for(selected_data)
+	if track_level >= 0:
+		description += "\nRaces on: " + UpgradeNode.TRACK_NAMES[track_level]
 	if not earnings.is_empty():
 		description += "\n\n" + earnings
 	detailDescLabel.set_text(description)

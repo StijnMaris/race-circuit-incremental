@@ -23,6 +23,11 @@ const STRIPE_YELLOW := Color(0.95, 0.79, 0.30)
 const AFFORD_GREEN := Color(0.40, 0.85, 0.45)
 const SHADOW := Color(0, 0, 0, 0.5)
 
+const TrackScript := preload("res://Scripts/Track.gd")
+const TRACK_TAG_FONT: FontFile = preload("res://Resources/UI/fonts/Silkscreen-Bold.ttf")
+const TRACK_NAMES: Array[String] = ["Kart Track", "Club Track", "GP Track"]
+const TRACK_COLORS: Array[Color] = [Color(0.95, 0.79, 0.30), Color(0.36, 0.70, 0.95), Color(0.95, 0.45, 0.40)]
+
 const PALETTE_BG := Color(0.101960786, 0.11372549, 0.13333334, 1.0)
 const PALETTE_SURFACE := Color(0.13725491, 0.14901961, 0.1764706, 1.0)
 const PALETTE_TEXT := Color(0.9098039, 0.9019608, 0.8745098, 1.0)
@@ -43,6 +48,7 @@ var cluster_owned: bool = false
 
 var _previous_tier: int = RevealTier.HIDDEN
 var _flare_tween: Tween = null
+var _track_tag: Label = null
 
 @export var kartIcon: Texture2D
 
@@ -149,10 +155,52 @@ func UpdateVisuals(new_tier: int, button_level: int, afford: bool) -> void:
 			costNode.set_text("")
 		RevealTier.HIDDEN:
 			pass
+	_update_track_tag(render_tier)
 	_apply_style()
 	_previous_tier = tier
 	if old_tier in [RevealTier.HIDDEN, RevealTier.MARKED] and tier not in [RevealTier.HIDDEN, RevealTier.MARKED]:
 		TriggerRevealFlare()
+
+static func track_level_for(data: UpgradeData) -> int:
+	if data == null:
+		return -1
+	for effect in data.effects:
+		if effect.attributeType != GameEnums.AttributeType.CAR_AMOUNT:
+			continue
+		if effect.targetClassId == &"" or TrackScript.KART_TRACK_CLASSES.has(effect.targetClassId):
+			return TrackScript.KART_LEVEL
+		if TrackScript.CLUB_TRACK_CLASSES.has(effect.targetClassId):
+			return TrackScript.CLUB_LEVEL
+		return TrackScript.GP_LEVEL
+	return -1
+
+func _update_track_tag(render_tier: int) -> void:
+	var track_level: int = track_level_for(upgradeData)
+	var shown: bool = track_level >= 0 and render_tier != RevealTier.MARKED and render_tier != RevealTier.HIDDEN
+	if _track_tag == null:
+		if not shown:
+			return
+		_track_tag = _make_track_tag(track_level)
+		textureButtonNode.get_parent().add_child(_track_tag)
+	_track_tag.visible = shown
+
+func _make_track_tag(track_level: int) -> Label:
+	var tag := Label.new()
+	tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	tag.position = Vector2(10.0, 117.0)
+	tag.size = Vector2(156.0, 24.0)
+	tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	tag.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	tag.add_theme_font_override("font", TRACK_TAG_FONT)
+	tag.add_theme_font_size_override("font_size", 16)
+	tag.add_theme_color_override("font_color", INK)
+	tag.add_theme_constant_override("outline_size", 0)
+	var fill := StyleBoxFlat.new()
+	fill.bg_color = TRACK_COLORS[track_level]
+	fill.set_corner_radius_all(4)
+	tag.add_theme_stylebox_override("normal", fill)
+	tag.text = TRACK_NAMES[track_level].to_upper()
+	return tag
 
 func _apply_style() -> void:
 	if backgroundNode == null:
