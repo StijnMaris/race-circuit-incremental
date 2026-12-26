@@ -26,6 +26,7 @@ const SHADOW := Color(0, 0, 0, 0.5)
 const TrackScript := preload("res://Scripts/Track.gd")
 const TRACK_TAG_FONT: FontFile = preload("res://Resources/UI/fonts/Silkscreen-Bold.ttf")
 const TRACK_NAMES: Array[String] = ["Kart Track", "Club Track", "GP Track"]
+const TRACK_SHORT_NAMES: Array[String] = ["KART", "CLUB", "GP"]
 const TRACK_COLORS: Array[Color] = [Color(0.95, 0.79, 0.30), Color(0.36, 0.70, 0.95), Color(0.95, 0.45, 0.40)]
 
 const PALETTE_BG := Color(0.101960786, 0.11372549, 0.13333334, 1.0)
@@ -201,6 +202,12 @@ func _make_track_tag(track_level: int) -> Label:
 	tag.add_theme_stylebox_override("normal", fill)
 	tag.text = TRACK_NAMES[track_level].to_upper()
 	return tag
+
+func set_track_use(used: int, limit: int) -> void:
+	if _track_tag == null:
+		return
+	var short_name: String = TRACK_SHORT_NAMES[track_level_for(upgradeData)]
+	_track_tag.text = "%s FULL" % short_name if used >= limit else "%s %d/%d" % [short_name, used, limit]
 
 func _apply_style() -> void:
 	if backgroundNode == null:

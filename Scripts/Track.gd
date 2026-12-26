@@ -317,12 +317,16 @@ func owned_class_ids() -> Array[StringName]:
 
 
 func has_room_for_class(class_id: StringName) -> bool:
+	return cars_on_track_of(class_id) < _field_capacity
+
+
+func cars_on_track_of(class_id: StringName) -> int:
 	var sim: RaceSimulator = _simulator_for_class(class_id)
 	var used: int = sim.karts.size()
 	for pending: StringName in _pending_pit_spawn_classes:
 		if _simulator_for_class(pending) == sim:
 			used += 1
-	return used < _field_capacity
+	return used
 
 
 func _simulators() -> Array[RaceSimulator]:

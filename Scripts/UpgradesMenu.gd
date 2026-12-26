@@ -280,8 +280,12 @@ func OnVisibilityChanged() -> void:
 
 func OnUpgradePurchased(upgradeData: UpgradeData) -> void:
 	RefreshAll()
+	RefreshAll.call_deferred()
 	if visible:
 		_frame_unlocks(upgradeData)
+
+func _cars_on_track_of(upgradeData: UpgradeData) -> int:
+	return trackNode.call("cars_on_track_of", CarCard.class_of(upgradeData))
 
 func _frame_unlocks(purchased: UpgradeData) -> void:
 	var manager := _manager()
@@ -416,6 +420,8 @@ func RefreshAll() -> void:
 		if upgradeNode != null:
 			var lvl: int = int(manager.levels.get(upgradeData, 0))
 			upgradeNode.UpdateVisuals(int(tierMap.get(upgradeData, UpgradeNode.RevealTier.HIDDEN)), lvl, current_money >= upgradeData.baseCost)
+			if trackNode != null and UpgradeNode.track_level_for(upgradeData) >= 0:
+				upgradeNode.set_track_use(_cars_on_track_of(upgradeData), trackNode.call("get_field_capacity"))
 	GenerateConnections()
 	_refresh_selection_highlight()
 	RefreshDetailPanel()
@@ -755,6 +761,10 @@ func RefreshDetailPanel() -> void:
 	var track_level: int = UpgradeNode.track_level_for(selected_data)
 	if track_level >= 0:
 		description += "\nRaces on: " + UpgradeNode.TRACK_NAMES[track_level]
+		if trackNode != null:
+			var used: int = _cars_on_track_of(selected_data)
+			var limit: int = trackNode.call("get_field_capacity")
+			description += "\nCars there: %d of %d%s" % [used, limit, " (full)" if used >= limit else ""]
 	if not earnings.is_empty():
 		description += "\n\n" + earnings
 	detailDescLabel.set_text(description)
@@ -918,7 +928,7 @@ func _format_car_effect(effect: UpgradeEffect) -> String:
 		GameEnums.AttributeType.PIT_MULTI_BAYS:
 			return "Front tyre box also refuels"
 		GameEnums.AttributeType.FIELD_CAPACITY:
-			return "+%s karts allowed on track" % value
+			return "+%s cars allowed on each track" % value
 	return ""
 
 func _format_driver_effect(effect: UpgradeEffect) -> String:
