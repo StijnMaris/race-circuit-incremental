@@ -754,6 +754,7 @@ func _reset_karts_on_current_circuit() -> void:
 		kart.target_v = kart.lateral_offset
 		kart.state = GameEnums.GuideState.CRUISE
 		kart.laps_completed = 0
+		kart.unpaid_laps = 0
 		kart.velocity = Vector2.ZERO
 		kart.reset_gauges()
 		_place_kart_at_guide(kart, simulator)

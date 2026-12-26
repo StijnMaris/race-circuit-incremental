@@ -83,6 +83,9 @@ func _step_body(delta_time: float) -> void:
 			var track_position: Vector2 = geometry.track_position_near(kart.position, local_slice)
 			kart.body_distance_along_track = track_position.x
 			kart.body_lateral_offset = track_position.y
+			if kart.unpaid_laps > 0 and track_position.x < sim.lap_length * 0.5:
+				kart.unpaid_laps -= 1
+				GameEvents.LapCompleted.emit(kart)
 			var previous_surface: GameEnums.SurfaceType = kart.surface
 			var new_surface: GameEnums.SurfaceType = GameEnums.SurfaceType.RUNOFF
 			var on_pit_lane: bool = kart.state == GameEnums.GuideState.PIT_EXIT or kart.state == GameEnums.GuideState.PIT_ENTRY or kart.state == GameEnums.GuideState.PIT_STOP

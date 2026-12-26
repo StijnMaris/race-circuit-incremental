@@ -131,6 +131,7 @@ var own_time_ahead: float = 0.0
 var current_slice_index: int = 0
 var surface: GameEnums.SurfaceType = GameEnums.SurfaceType.ASPHALT
 var laps_completed: int = 0
+var unpaid_laps: int = 0
 
 var bump_grip_timer: float = 0.0
 var mistake_timer: float = 0.0

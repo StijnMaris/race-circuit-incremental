@@ -141,8 +141,8 @@ func _step_guide(delta_time: float) -> void:
 			distance = fposmod(distance, sim.lap_length)
 			kart.distance_along_track = distance
 			kart.laps_completed += 1
+			kart.unpaid_laps += 1
 			kart.finish_lap_speeds()
-			GameEvents.LapCompleted.emit(kart)
 
 		var lateral_speed: float = RaceSimulator.LATERAL_SPEED
 		if kart.state == GameEnums.GuideState.PASS_SETUP and kart.pass_target != null and is_instance_valid(kart.pass_target) and not sim._is_spinning(kart.pass_target):
