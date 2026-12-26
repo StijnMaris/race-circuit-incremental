@@ -1,12 +1,13 @@
 class_name SimPitstop
 extends RefCounted
 
+const EXTRA_CREW_TIME_FACTOR: float = 0.75
+
 var sim: RaceSimulator
 
 
 func _init(owner: RaceSimulator) -> void:
 	sim = owner
-	_layout_pit_servers(0, 0, 0, get_pit_bay_count(RaceSimulator.PIT_SERVICE_FUEL), get_pit_bay_count(RaceSimulator.PIT_SERVICE_TYRES), get_multi_bay_count())
 
 
 func pit_lane_start() -> float:
@@ -56,6 +57,12 @@ func pit_lane_lateral(lane: float, stop_lane: float) -> float:
 	return lerpf(sim.pit_lane_offset, sim.pit_box_offset, box_t)
 
 
+func _kart_lane_lateral(kart: Kart, lane: float) -> float:
+	if _pit_slot(kart) >= _first_waiting_slot():
+		return sim.pit_lane_offset
+	return pit_lane_lateral(lane, pit_stop_lane(kart))
+
+
 func _nearest_lap_delta(from_distance: float, to_distance: float) -> float:
 	if sim.lap_length <= 0.0:
 		return to_distance - from_distance
@@ -65,7 +72,7 @@ func _nearest_lap_delta(from_distance: float, to_distance: float) -> float:
 func _pit_entry_lateral_at(kart: Kart, distance: float) -> float:
 	var lane: float = lane_d(distance)
 	if lane <= pit_lane_length():
-		return pit_lane_lateral(lane, pit_stop_lane(kart))
+		return _kart_lane_lateral(kart, lane)
 	var line_v: float = sim.cruise_line_v(kart, distance)
 	if sim.lap_length <= 0.0:
 		return line_v
@@ -93,7 +100,7 @@ func _pit_exit_lateral_at(kart: Kart, distance: float) -> float:
 	var ramp_length: float = _exit_ramp_length_for_gap(absf(sim.pit_lane_offset - line_v))
 	var ramp_start_lane: float = lane_length - ramp_length
 	if lane <= ramp_start_lane:
-		return pit_lane_lateral(lane, pit_stop_lane(kart))
+		return _kart_lane_lateral(kart, lane)
 	var ramp_t: float = clampf((lane - ramp_start_lane) / maxf(ramp_length, 1.0), 0.0, 1.0)
 	return lerpf(sim.pit_lane_offset, line_v, ramp_t)
 
@@ -159,7 +166,7 @@ func _will_pit_soon(kart: Kart, lookahead: float) -> bool:
 		return false
 	if kart.state == GameEnums.GuideState.PIT_ENTRY or kart.state == GameEnums.GuideState.PIT_STOP:
 		return true
-	if not _needs_pit_service(kart) or sim._pit_order.size() >= pit_capacity():
+	if not _needs_pit_service(kart) or _entry_slot(_services_wanted(kart)) < 0:
 		return false
 	if _in_pit_entry_window(kart):
 		return true
@@ -171,32 +178,163 @@ func pit_capacity() -> int:
 	return int(floorf(sim.pit_box_distance / RaceSimulator.PIT_QUEUE_SPACING)) + 1
 
 
+func boxes_per_service() -> int:
+	@warning_ignore("integer_division")
+	var room: int = maxi(1, pit_capacity() / 2)
+	return clampi(sim.pit_boxes_per_service, 1, room)
+
+
+func _open_tyre_boxes() -> int:
+	return mini(get_pit_bay_count(RaceSimulator.PIT_SERVICE_TYRES), boxes_per_service())
+
+
+func _open_fuel_boxes() -> int:
+	return mini(get_pit_bay_count(RaceSimulator.PIT_SERVICE_FUEL), boxes_per_service())
+
+
+func _first_waiting_slot() -> int:
+	return boxes_per_service() + _open_fuel_boxes()
+
+
+func _multi_box_slot() -> int:
+	if get_multi_bay_count() <= 0:
+		return -1
+	return boxes_per_service() - _open_tyre_boxes()
+
+
+func box_services(slot: int) -> int:
+	if slot < 0:
+		return 0
+	var per_service: int = boxes_per_service()
+	if slot >= per_service:
+		return RaceSimulator.PIT_SERVICE_FUEL if slot < _first_waiting_slot() else 0
+	if slot < per_service - _open_tyre_boxes():
+		return 0
+	if slot == _multi_box_slot():
+		return RaceSimulator.PIT_SERVICE_TYRES | RaceSimulator.PIT_SERVICE_FUEL
+	return RaceSimulator.PIT_SERVICE_TYRES
+
+
 func _pit_slot(kart: Kart) -> int:
 	return int(sim._pit_slot_of.get(kart, 0))
 
 
-func _free_slot_index() -> int:
+func _slot_lane(slot: int) -> float:
+	return sim.pit_box_distance - float(slot) * RaceSimulator.PIT_QUEUE_SPACING
+
+
+func _used_slots() -> Dictionary:
 	var used: Dictionary = {}
 	for other in sim._pit_slot_of.keys():
-		used[int(sim._pit_slot_of[other])] = true
-	for index in range(pit_capacity()):
-		if not used.has(index):
-			return index
+		var holder: Kart = other as Kart
+		var slot: int = int(sim._pit_slot_of[other])
+		if holder.state == GameEnums.GuideState.PIT_EXIT and lane_d(holder.body_distance_along_track) > _slot_lane(slot) + RaceSimulator.PIT_BOX_SLIDE_DISTANCE:
+			continue
+		used[slot] = true
+	return used
+
+
+func _free_box(service_bit: int, needs_both: bool, from_lane: float) -> int:
+	var used: Dictionary = _used_slots()
+	var multi: int = _multi_box_slot()
+	if needs_both and multi >= 0 and not used.has(multi) and _slot_lane(multi) >= from_lane - 0.5:
+		return multi
+	var fallback: int = -1
+	for slot in range(_first_waiting_slot()):
+		if used.has(slot) or (box_services(slot) & service_bit) == 0 or _slot_lane(slot) < from_lane - 0.5:
+			continue
+		if slot != multi:
+			return slot
+		fallback = slot
+	return fallback
+
+
+func _free_waiting_slot() -> int:
+	var used: Dictionary = _used_slots()
+	for slot in range(_first_waiting_slot(), pit_capacity()):
+		if not used.has(slot):
+			return slot
 	return -1
 
 
+func _next_service_bit(services: int) -> int:
+	if (services & RaceSimulator.PIT_SERVICE_FUEL) != 0:
+		return RaceSimulator.PIT_SERVICE_FUEL
+	return services & RaceSimulator.PIT_SERVICE_TYRES
+
+
+func _services_wanted(kart: Kart) -> int:
+	var wanted: int = 0
+	if kart.fuel <= _cfg_fuel_trigger_threshold():
+		wanted |= RaceSimulator.PIT_SERVICE_FUEL
+	if kart.tyre_condition <= (100.0 - _cfg_tyre_wear_trigger()):
+		wanted |= RaceSimulator.PIT_SERVICE_TYRES
+	return wanted
+
+
+func _has_waiting_karts() -> bool:
+	for kart in sim._pit_order:
+		if _pit_slot(kart) >= _first_waiting_slot():
+			return true
+	return false
+
+
+func _entry_slot(services: int) -> int:
+	if not _has_waiting_karts():
+		var both: int = RaceSimulator.PIT_SERVICE_FUEL | RaceSimulator.PIT_SERVICE_TYRES
+		var box: int = _free_box(_next_service_bit(services), services == both, -INF)
+		if box >= 0:
+			return box
+	return _free_waiting_slot()
+
+
+func _is_stranded(kart: Kart, service_bit: int) -> bool:
+	for slot in range(_first_waiting_slot()):
+		if (box_services(slot) & service_bit) != 0 and _slot_lane(slot) >= _slot_lane(_pit_slot(kart)) - 0.5:
+			return false
+	return true
+
+
+func _assign_pit_boxes() -> void:
+	var line_blocked: bool = false
+	var both: int = RaceSimulator.PIT_SERVICE_FUEL | RaceSimulator.PIT_SERVICE_TYRES
+	for kart in sim._pit_order:
+		if sim._pit_jobs.has(kart):
+			continue
+		var remaining: int = _remaining_pit_services(kart)
+		var slot: int = _pit_slot(kart)
+		var waiting: bool = slot >= _first_waiting_slot()
+		if remaining == 0 or (box_services(slot) & remaining) != 0:
+			continue
+		if not (waiting and line_blocked):
+			var box: int = _free_box(_next_service_bit(remaining), remaining == both, _slot_lane(slot))
+			if box >= 0:
+				sim._pit_slot_of[kart] = box
+				continue
+		if waiting:
+			line_blocked = true
+			var spot: int = _free_waiting_slot()
+			if spot >= 0 and spot < slot:
+				sim._pit_slot_of[kart] = spot
+
+
 func pit_stop_lane(kart: Kart) -> float:
-	return sim.pit_box_distance - float(_pit_slot(kart)) * RaceSimulator.PIT_QUEUE_SPACING
+	return _slot_lane(_pit_slot(kart))
 
 
 func pit_approach_speed(kart: Kart, lane: float, stop_lane: float) -> float:
-	var lane_speed: float = _pit_lane_speed(kart)
+	return minf(_pit_lane_speed(kart), sqrt(2.0 * sim._eff_braking(kart) * _distance_to_stop(lane, stop_lane)))
+
+
+func _distance_to_stop(lane: float, stop_lane: float) -> float:
+	var ahead: float = stop_lane - lane
 	if lane > pit_lane_length():
-		return lane_speed
-	var remaining: float = stop_lane - lane
-	if remaining <= 0.0:
-		return 0.0
-	return minf(lane_speed, sqrt(2.0 * sim._eff_braking(kart) * remaining))
+		ahead += sim.lap_length
+	return maxf(ahead, 0.0)
+
+
+func guide_speed_limit(kart: Kart, delta_time: float) -> float:
+	return _distance_to_stop(lane_d(kart.distance_along_track), pit_stop_lane(kart)) / delta_time
 
 
 func pit_body_approach_speed(kart: Kart) -> float:
@@ -225,22 +363,14 @@ func is_parked_pit_pair(kart_a: Kart, kart_b: Kart) -> bool:
 func _enter_pit_lane(kart: Kart) -> void:
 	if kart == null:
 		return
-	var needs_fuel: bool = kart.fuel <= _cfg_fuel_trigger_threshold()
-	var needs_tyres: bool = kart.tyre_condition <= (100.0 - _cfg_tyre_wear_trigger())
-	if not needs_fuel and not needs_tyres:
+	var needed: int = _services_wanted(kart)
+	if needed == 0:
 		return
-	if sim._pit_order.size() >= pit_capacity():
-		return
-	var slot: int = _pit_slot(kart) if sim._pit_slot_of.has(kart) else _free_slot_index()
+	var slot: int = _entry_slot(needed)
 	if slot < 0:
 		return
 	sim._pit_order.append(kart)
 	sim._pit_slot_of[kart] = slot
-	var needed: int = 0
-	if needs_fuel:
-		needed = needed | RaceSimulator.PIT_SERVICE_FUEL
-	if needs_tyres:
-		needed = needed | RaceSimulator.PIT_SERVICE_TYRES
 	kart.pit_services_needed = needed
 	kart.pit_services_done = 0
 	kart.pass_target = null
@@ -252,10 +382,6 @@ func _enter_pit_lane(kart: Kart) -> void:
 		kart.mistake_timer = 0.0
 		kart.mistake_cooldown = 0.0
 	kart.state = GameEnums.GuideState.PIT_ENTRY
-	if needs_fuel and not sim._fuel_queue.has(kart):
-		sim._fuel_queue.append(kart)
-	if needs_tyres and not sim._tyre_queue.has(kart):
-		sim._tyre_queue.append(kart)
 
 
 func _pit_lane_speed(kart: Kart) -> float:
@@ -272,8 +398,8 @@ func _update_pit_stop(kart: Kart, delta_time: float) -> void:
 		if sim._pit_tap_elapsed > _cfg_pit_tap_ring_time() + _cfg_pit_tap_window():
 			sim._pit_tap_open = false
 			GameEvents.PitTapResolved.emit(kart, false)
-	_tick_pit_servers(kart, delta_time)
-	if _is_serviced(kart):
+	_tick_pit_job(kart, delta_time)
+	if sim._pit_jobs.has(kart):
 		return
 	if _remaining_pit_services(kart) == 0:
 		_finish_pit_stop(kart)
@@ -281,62 +407,32 @@ func _update_pit_stop(kart: Kart, delta_time: float) -> void:
 	_try_start_next_pit_service(kart)
 
 
-func _tick_pit_servers(kart: Kart, delta_time: float) -> void:
-	for index in range(sim._pit_servers.size()):
-		var server: Dictionary = sim._pit_servers[index]
-		if server["kart"] != kart:
-			continue
-		var remaining: Dictionary = server["remaining"]
-		for service_bit in remaining.keys():
-			var left: float = maxf(0.0, float(remaining[service_bit]) - delta_time)
-			remaining[service_bit] = left
-			if left <= 0.0:
-				_complete_pit_service(kart, int(service_bit))
+func _tick_pit_job(kart: Kart, delta_time: float) -> void:
+	if not sim._pit_jobs.has(kart):
+		return
+	var job: Dictionary = sim._pit_jobs[kart]
+	for service_bit in job.keys():
+		job[service_bit] = maxf(0.0, float(job[service_bit]) - delta_time)
+		if float(job[service_bit]) <= 0.0:
+			_complete_pit_service(kart, int(service_bit))
 
 
 func _complete_pit_service(kart: Kart, service_bit: int) -> void:
 	if kart == null:
 		return
 	kart.pit_services_done = kart.pit_services_done | service_bit
-	var index: int = _server_index_for(kart, service_bit)
-	if index >= 0:
-		_release_server_service(index, service_bit)
-
-
-func _release_server_service(index: int, service_bit: int) -> void:
-	var server: Dictionary = sim._pit_servers[index]
-	server["services"] = int(server["services"]) & ~service_bit
-	var remaining: Dictionary = server["remaining"]
-	remaining.erase(service_bit)
-	if int(server["services"]) == 0:
-		server["kart"] = null
-
-
-func _free_servers_for_kart(kart: Kart) -> void:
-	if kart == null:
+	if not sim._pit_jobs.has(kart):
 		return
-	for index in range(sim._pit_servers.size()):
-		var server: Dictionary = sim._pit_servers[index]
-		if server["kart"] != kart:
-			continue
-		server["kart"] = null
-		server["services"] = 0
-		(server["remaining"] as Dictionary).clear()
+	var job: Dictionary = sim._pit_jobs[kart]
+	job.erase(service_bit)
+	if job.is_empty():
+		sim._pit_jobs.erase(kart)
 
 
 func add_pit_bays(service_bit: int, delta: int) -> void:
 	if service_bit != RaceSimulator.PIT_SERVICE_FUEL and service_bit != RaceSimulator.PIT_SERVICE_TYRES:
 		return
-	var fuel_bays: int = get_pit_bay_count(RaceSimulator.PIT_SERVICE_FUEL)
-	var tyre_bays: int = get_pit_bay_count(RaceSimulator.PIT_SERVICE_TYRES)
-	var multi_bays: int = get_multi_bay_count()
-	var current: int = fuel_bays if service_bit == RaceSimulator.PIT_SERVICE_FUEL else tyre_bays
-	var target: int = clampi(current + delta, 1, pit_capacity())
-	if target == current:
-		return
-	var new_fuel: int = target if service_bit == RaceSimulator.PIT_SERVICE_FUEL else fuel_bays
-	var new_tyre: int = target if service_bit == RaceSimulator.PIT_SERVICE_TYRES else tyre_bays
-	_layout_pit_servers(fuel_bays, tyre_bays, multi_bays, new_fuel, new_tyre, multi_bays)
+	sim._pit_bay_count[service_bit] = maxi(1, get_pit_bay_count(service_bit) + delta)
 
 
 func get_pit_bay_count(service_bit: int) -> int:
@@ -344,13 +440,7 @@ func get_pit_bay_count(service_bit: int) -> int:
 
 
 func add_multi_bays(delta: int) -> void:
-	var current: int = get_multi_bay_count()
-	var target: int = clampi(current + delta, 0, 1)
-	if target == current:
-		return
-	var fuel_bays: int = get_pit_bay_count(RaceSimulator.PIT_SERVICE_FUEL)
-	var tyre_bays: int = get_pit_bay_count(RaceSimulator.PIT_SERVICE_TYRES)
-	_layout_pit_servers(fuel_bays, tyre_bays, current, fuel_bays, tyre_bays, target)
+	sim._multi_bay_count = clampi(sim._multi_bay_count + delta, 0, 1)
 
 
 func get_multi_bay_count() -> int:
@@ -364,111 +454,32 @@ func multiply_pit_service_time(service_bit: int, factor: float) -> void:
 	sim._pit_service_time_mult[service_bit] = maxf(current * factor, 0.05)
 
 
-func _layout_pit_servers(fuel_bays: int, tyre_bays: int, multi_bays: int, new_fuel: int, new_tyre: int, new_multi: int) -> void:
-	var fuel_servers: Array = sim._pit_servers.slice(0, fuel_bays)
-	var tyre_servers: Array = sim._pit_servers.slice(fuel_bays, fuel_bays + tyre_bays)
-	var multi_servers: Array = sim._pit_servers.slice(fuel_bays + tyre_bays, fuel_bays + tyre_bays + multi_bays)
-	fuel_servers = _resize_bay_list(fuel_servers, new_fuel, false)
-	tyre_servers = _resize_bay_list(tyre_servers, new_tyre, false)
-	multi_servers = _resize_bay_list(multi_servers, new_multi, true)
-	sim._pit_servers = fuel_servers + tyre_servers + multi_servers
-	sim._pit_bay_count[RaceSimulator.PIT_SERVICE_FUEL] = fuel_servers.size()
-	sim._pit_bay_count[RaceSimulator.PIT_SERVICE_TYRES] = tyre_servers.size()
-	sim._multi_bay_count = multi_servers.size()
-
-
-func _resize_bay_list(servers: Array, target: int, multi: bool) -> Array:
-	while servers.size() < target:
-		servers.append({"kart": null, "services": 0, "remaining": {}, "multi": multi})
-	while servers.size() > target:
-		var tail: Dictionary = servers[servers.size() - 1]
-		if tail["kart"] != null:
-			break
-		servers.pop_back()
-	return servers
-
-
-func _bay_accepts(index: int, service_bit: int) -> bool:
-	var fuel_bays: int = get_pit_bay_count(RaceSimulator.PIT_SERVICE_FUEL)
-	if index < fuel_bays:
-		return service_bit == RaceSimulator.PIT_SERVICE_FUEL
-	if index < fuel_bays + get_pit_bay_count(RaceSimulator.PIT_SERVICE_TYRES):
-		return service_bit == RaceSimulator.PIT_SERVICE_TYRES
-	return bool((sim._pit_servers[index] as Dictionary).get("multi", false))
-
-
-func _free_bay_index(service_bit: int) -> int:
-	for index in range(sim._pit_servers.size()):
-		if not _bay_accepts(index, service_bit):
-			continue
-		var server: Dictionary = sim._pit_servers[index]
-		if server["kart"] == null and not bool(server.get("multi", false)):
-			return index
-	for index in range(sim._pit_servers.size()):
-		if not _bay_accepts(index, service_bit):
-			continue
-		if (sim._pit_servers[index] as Dictionary)["kart"] == null:
-			return index
-	return -1
-
-
-func _free_multi_bay_index() -> int:
-	for index in range(sim._pit_servers.size()):
-		var server: Dictionary = sim._pit_servers[index]
-		if not bool(server.get("multi", false)):
-			continue
-		if server["kart"] == null:
-			return index
-	return -1
-
-
-func _server_index_for(kart: Kart, service_bit: int) -> int:
-	if kart == null:
-		return -1
-	for index in range(sim._pit_servers.size()):
-		var server: Dictionary = sim._pit_servers[index]
-		if server["kart"] != kart:
-			continue
-		if (int(server["services"]) & service_bit) != 0:
-			return index
-	return -1
+func _service_total_time(service_bit: int) -> float:
+	var base: float = _cfg_fuel_service_time() if service_bit == RaceSimulator.PIT_SERVICE_FUEL else _cfg_tyre_service_time()
+	var extra_crews: int = maxi(0, get_pit_bay_count(service_bit) - boxes_per_service())
+	var crew_factor: float = pow(EXTRA_CREW_TIME_FACTOR, float(extra_crews))
+	return maxf(base * crew_factor * float(sim._pit_service_time_mult.get(service_bit, 1.0)), 0.001)
 
 
 func _is_serviced(kart: Kart) -> bool:
-	if kart == null:
-		return false
-	for index in range(sim._pit_servers.size()):
-		if (sim._pit_servers[index] as Dictionary)["kart"] == kart:
-			return true
-	return false
-
-
-func _service_total_time(service_bit: int) -> float:
-	var base: float = _cfg_fuel_service_time() if service_bit == RaceSimulator.PIT_SERVICE_FUEL else _cfg_tyre_service_time()
-	return maxf(base * float(sim._pit_service_time_mult.get(service_bit, 1.0)), 0.001)
+	return sim._pit_jobs.has(kart)
 
 
 func is_pit_service_active(kart: Kart, service_bit: int) -> bool:
-	return _server_index_for(kart, service_bit) >= 0
+	return sim._pit_jobs.has(kart) and (sim._pit_jobs[kart] as Dictionary).has(service_bit)
 
 
 func get_pit_service_remaining(kart: Kart, service_bit: int) -> float:
-	var index: int = _server_index_for(kart, service_bit)
-	if index < 0:
+	if not is_pit_service_active(kart, service_bit):
 		return -1.0
-	var remaining: Dictionary = (sim._pit_servers[index] as Dictionary)["remaining"]
-	return float(remaining.get(service_bit, 0.0))
+	return float(sim._pit_jobs[kart][service_bit])
 
 
 func get_pit_service_progress(kart: Kart, service_bit: int) -> float:
-	var index: int = _server_index_for(kart, service_bit)
-	if index < 0:
+	if not is_pit_service_active(kart, service_bit):
 		return 0.0
-	var remaining: Dictionary = (sim._pit_servers[index] as Dictionary)["remaining"]
 	var total: float = _service_total_time(service_bit)
-	if total <= 0.0:
-		return 1.0
-	return clampf(1.0 - float(remaining.get(service_bit, 0.0)) / total, 0.0, 1.0)
+	return clampf(1.0 - float(sim._pit_jobs[kart][service_bit]) / total, 0.0, 1.0)
 
 
 func _finish_pit_stop(kart: Kart) -> void:
@@ -483,6 +494,7 @@ func _finish_pit_stop(kart: Kart) -> void:
 	kart.pit_services_done = 0
 	kart.pit_merge_timer = maxf(0.0, _cfg_pit_merge_cooldown())
 	sim._pit_order.erase(kart)
+	sim._pit_jobs.erase(kart)
 	_clear_pit_tap_for(kart)
 	kart.start_new_stint()
 	kart.guide_speed = 0.0
@@ -503,19 +515,18 @@ func _try_start_next_pit_service(kart: Kart) -> bool:
 	if not is_parked_at_stop(kart):
 		return false
 	var remaining: int = _remaining_pit_services(kart)
-	var both: int = RaceSimulator.PIT_SERVICE_FUEL | RaceSimulator.PIT_SERVICE_TYRES
-	var multi_index: int = _free_multi_bay_index()
-	if multi_index >= 0 and (remaining | _multi_bay_topup(kart)) == both and _heads_needed_queues(kart, remaining):
-		kart.pit_services_needed = both
-		_start_multi_service(kart, multi_index, both)
-		return true
-	if (remaining & RaceSimulator.PIT_SERVICE_FUEL) != 0 and _station_available(sim._fuel_queue, RaceSimulator.PIT_SERVICE_FUEL, kart):
-		_start_pit_service(kart, RaceSimulator.PIT_SERVICE_FUEL)
-		return true
-	if (remaining & RaceSimulator.PIT_SERVICE_TYRES) != 0 and _station_available(sim._tyre_queue, RaceSimulator.PIT_SERVICE_TYRES, kart):
-		_start_pit_service(kart, RaceSimulator.PIT_SERVICE_TYRES)
-		return true
-	return false
+	var offered: int = box_services(_pit_slot(kart))
+	if _pit_slot(kart) == _multi_box_slot():
+		var topup: int = _multi_bay_topup(kart)
+		kart.pit_services_needed |= topup
+		remaining |= topup
+	var services: int = remaining & offered
+	if services == 0 and _is_stranded(kart, _next_service_bit(remaining)):
+		services = remaining
+	if services == 0:
+		return false
+	_start_pit_job(kart, services)
+	return true
 
 
 func _multi_bay_topup(kart: Kart) -> int:
@@ -527,107 +538,40 @@ func _multi_bay_topup(kart: Kart) -> int:
 	return topup
 
 
-func _heads_needed_queues(kart: Kart, remaining: int) -> bool:
-	if (remaining & RaceSimulator.PIT_SERVICE_FUEL) != 0 and not _queue_head(sim._fuel_queue, kart):
-		return false
-	return (remaining & RaceSimulator.PIT_SERVICE_TYRES) == 0 or _queue_head(sim._tyre_queue, kart)
-
-
-func _queue_head(queue: Array[Kart], kart: Kart) -> bool:
-	if queue.is_empty():
-		return true
-	return queue[0] == kart
-
-
-func _station_available(queue: Array[Kart], service_bit: int, kart: Kart) -> bool:
-	if _free_bay_index(service_bit) < 0:
-		return false
-	return _queue_head(queue, kart)
-
-
-func _start_multi_service(kart: Kart, index: int, service_bits: int) -> void:
-	if kart == null or index < 0:
-		return
-	var server: Dictionary = sim._pit_servers[index]
-	server["kart"] = kart
-	server["services"] = int(server["services"]) | service_bits
-	var remaining: Dictionary = server["remaining"]
-	if (service_bits & RaceSimulator.PIT_SERVICE_FUEL) != 0:
-		remaining[RaceSimulator.PIT_SERVICE_FUEL] = _service_total_time(RaceSimulator.PIT_SERVICE_FUEL)
-		sim._fuel_queue.erase(kart)
-	if (service_bits & RaceSimulator.PIT_SERVICE_TYRES) != 0:
-		remaining[RaceSimulator.PIT_SERVICE_TYRES] = _service_total_time(RaceSimulator.PIT_SERVICE_TYRES)
-		sim._tyre_queue.erase(kart)
+func _start_pit_job(kart: Kart, services: int) -> void:
+	var job: Dictionary = {}
+	for service_bit in [RaceSimulator.PIT_SERVICE_FUEL, RaceSimulator.PIT_SERVICE_TYRES]:
+		if (services & service_bit) != 0:
+			job[service_bit] = _service_total_time(service_bit)
+	sim._pit_jobs[kart] = job
 	if _cfg_pit_tap_enabled() and sim._pit_tap_kart != kart:
 		sim._pit_tap_kart = kart
 		sim._pit_tap_elapsed = 0.0
 		sim._pit_tap_open = true
+	_apply_topup_extra(kart, services)
 
 
-func _start_pit_service(kart: Kart, service_bit: int) -> void:
-	if kart == null:
+func _apply_topup_extra(kart: Kart, services: int) -> void:
+	if _cfg_service_mode() != 1 or services != RaceSimulator.PIT_SERVICE_FUEL:
 		return
-	var index: int = _free_bay_index(service_bit)
-	if index < 0:
-		return
-	var server: Dictionary = sim._pit_servers[index]
-	server["kart"] = kart
-	server["services"] = int(server["services"]) | service_bit
-	var remaining: Dictionary = server["remaining"]
-	remaining[service_bit] = _service_total_time(service_bit)
-	if service_bit == RaceSimulator.PIT_SERVICE_FUEL:
-		sim._fuel_queue.erase(kart)
-	else:
-		sim._tyre_queue.erase(kart)
-	if _cfg_pit_tap_enabled() and sim._pit_tap_kart != kart:
-		sim._pit_tap_kart = kart
-		sim._pit_tap_elapsed = 0.0
-		sim._pit_tap_open = true
-	_apply_topup_extra(kart, service_bit)
-
-
-func _apply_topup_extra(kart: Kart, service_bit: int) -> void:
-	if kart == null or _cfg_service_mode() != 1:
-		return
-	var floor_value: float = _cfg_topup_floor()
-	if service_bit == RaceSimulator.PIT_SERVICE_FUEL:
-		if kart.tyre_condition <= floor_value and (kart.pit_services_needed & RaceSimulator.PIT_SERVICE_TYRES) == 0:
-			kart.pit_services_needed = kart.pit_services_needed | RaceSimulator.PIT_SERVICE_TYRES
-			if not sim._tyre_queue.has(kart) and not is_pit_service_active(kart, RaceSimulator.PIT_SERVICE_TYRES):
-				sim._tyre_queue.append(kart)
-	else:
-		if kart.fuel <= floor_value and (kart.pit_services_needed & RaceSimulator.PIT_SERVICE_FUEL) == 0:
-			kart.pit_services_needed = kart.pit_services_needed | RaceSimulator.PIT_SERVICE_FUEL
-			if not sim._fuel_queue.has(kart) and not is_pit_service_active(kart, RaceSimulator.PIT_SERVICE_FUEL):
-				sim._fuel_queue.append(kart)
+	if kart.tyre_condition <= _cfg_topup_floor():
+		kart.pit_services_needed |= RaceSimulator.PIT_SERVICE_TYRES
 
 
 func _prune_pit_queues() -> void:
 	for order_index in range(sim._pit_order.size() - 1, -1, -1):
 		if not _is_waiting_for_station(sim._pit_order[order_index]):
 			sim._pit_order.remove_at(order_index)
-	for index in range(sim._fuel_queue.size() - 1, -1, -1):
-		var fuel_kart: Kart = sim._fuel_queue[index]
-		if not _is_waiting_for_station(fuel_kart):
-			sim._fuel_queue.remove_at(index)
-	for index in range(sim._tyre_queue.size() - 1, -1, -1):
-		var tyre_kart: Kart = sim._tyre_queue[index]
-		if not _is_waiting_for_station(tyre_kart):
-			sim._tyre_queue.remove_at(index)
-	for index in range(sim._pit_servers.size()):
-		var server: Dictionary = sim._pit_servers[index]
-		var serving: Kart = server["kart"]
-		if serving == null:
-			continue
-		if not is_instance_valid(serving) or serving.state != GameEnums.GuideState.PIT_STOP:
-			server["kart"] = null
-			server["services"] = 0
-			(server["remaining"] as Dictionary).clear()
+	for other in sim._pit_jobs.keys():
+		var serving: Kart = other as Kart
+		if serving == null or not is_instance_valid(serving) or serving.state != GameEnums.GuideState.PIT_STOP:
+			sim._pit_jobs.erase(other)
 	var tap_kart: Kart = sim._pit_tap_kart
 	if tap_kart != null and (not is_instance_valid(tap_kart) or tap_kart.state != GameEnums.GuideState.PIT_STOP):
 		sim._pit_tap_kart = null
 		sim._pit_tap_open = false
 	_release_left_slots()
+	_assign_pit_boxes()
 
 
 func _release_left_slots() -> void:
@@ -710,12 +654,9 @@ func try_pit_tap() -> bool:
 		GameEvents.PitTapResolved.emit(kart, false)
 		return false
 	var remaining: int = _remaining_pit_services(kart)
-	if (remaining & RaceSimulator.PIT_SERVICE_FUEL) != 0:
-		sim._fuel_queue.erase(kart)
-		_complete_pit_service(kart, RaceSimulator.PIT_SERVICE_FUEL)
-	if (remaining & RaceSimulator.PIT_SERVICE_TYRES) != 0:
-		sim._tyre_queue.erase(kart)
-		_complete_pit_service(kart, RaceSimulator.PIT_SERVICE_TYRES)
+	for service_bit in [RaceSimulator.PIT_SERVICE_FUEL, RaceSimulator.PIT_SERVICE_TYRES]:
+		if (remaining & service_bit) != 0:
+			_complete_pit_service(kart, service_bit)
 	_finish_pit_stop(kart)
 	GameEvents.PitTapResolved.emit(kart, true)
 	return true

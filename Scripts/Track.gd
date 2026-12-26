@@ -147,6 +147,12 @@ func _ready() -> void:
 	world_root.move_child(temp_pit_lane, 0)
 	temp_pit_lane.setup(simulator, func() -> bool: return _current_track_index == 0 and not _procedural_active)
 
+	var pit_box_markers := PitBoxMarkers.new()
+	world_root.add_child(pit_box_markers)
+	world_root.move_child(pit_box_markers, 1)
+	pit_box_markers.z_index = 2
+	pit_box_markers.setup(simulator)
+
 	var pit_tap_ring := PitTapRing.new()
 	add_child(pit_tap_ring)
 	pit_tap_ring.setup(simulator, Callable(self, "_menu_visible"))
@@ -154,7 +160,7 @@ func _ready() -> void:
 	var pit_service_bars := PitServiceBars.new()
 	world_root.add_child(pit_service_bars)
 	pit_service_bars.setup(simulator)
-	_gp_items = [world_track_image, simulator, temp_pit_lane, pit_service_bars]
+	_gp_items = [world_track_image, simulator, temp_pit_lane, pit_box_markers, pit_service_bars]
 
 	if use_procedural_circuit:
 		var procedural_ok: bool = _apply_new_procedural_circuit(randi())

@@ -1352,7 +1352,7 @@ baseCost = 60
 maxLevel = 1
 prerequisites = Array[ExtResource("2_32kba")]([SubResource("Resource_bpay2")])
 editorPosition = Vector2(600, 1250)
-description = "Adds a second fuel rig to the pit lane"
+description = "Second fuel rig: opens a fuel box, or speeds up fuel by 25% where there is no room"
 icon = ExtResource("3_32kba")
 metadata/_custom_type_script = "uid://csf5u7gwwqn03"
 
@@ -1391,7 +1391,7 @@ baseCost = 200
 maxLevel = 1
 prerequisites = Array[ExtResource("2_32kba")]([SubResource("Resource_pfs_2")])
 editorPosition = Vector2(1080, 1250)
-description = "Adds a third fuel rig to the pit lane"
+description = "Third fuel rig: opens a fuel box, or speeds up fuel by 25% where there is no room"
 icon = ExtResource("3_32kba")
 metadata/_custom_type_script = "uid://csf5u7gwwqn03"
 
@@ -1410,7 +1410,7 @@ baseCost = 60
 maxLevel = 1
 prerequisites = Array[ExtResource("2_32kba")]([SubResource("Resource_bpay2")])
 editorPosition = Vector2(600, 1400)
-description = "Adds a second tyre crew to the pit lane"
+description = "Second tyre crew: opens a tyre box, or speeds up tyres by 25% where there is no room"
 icon = ExtResource("3_32kba")
 metadata/_custom_type_script = "uid://csf5u7gwwqn03"
 
@@ -1449,7 +1449,7 @@ baseCost = 200
 maxLevel = 1
 prerequisites = Array[ExtResource("2_32kba")]([SubResource("Resource_pts_2")])
 editorPosition = Vector2(1080, 1400)
-description = "Adds a third tyre crew to the pit lane"
+description = "Third tyre crew: opens a tyre box, or speeds up tyres by 25% where there is no room"
 icon = ExtResource("3_32kba")
 metadata/_custom_type_script = "uid://csf5u7gwwqn03"
 
@@ -1468,7 +1468,7 @@ baseCost = 350
 maxLevel = 1
 prerequisites = Array[ExtResource("2_32kba")]([SubResource("Resource_pfs_2"), SubResource("Resource_pts_2")])
 editorPosition = Vector2(840, 1550)
-description = "Adds a bay that services fuel and tyres at once"
+description = "The front tyre box services fuel and tyres at once"
 icon = ExtResource("3_32kba")
 metadata/_custom_type_script = "uid://csf5u7gwwqn03"
 

@@ -14,6 +14,7 @@ position = Vector2(1086.9, 334.9)
 rotation = 0.27925
 scale = Vector2(0.17425, 0.17425)
 script = ExtResource("1_kart")
+painted_half_width = 46.0
 
 [node name="PitLane" type="Node2D" parent="."]
 

@@ -266,7 +266,7 @@ func _measure_round(group: Array, label: String, max_sim_seconds: float) -> Dict
 			if kart != null and is_instance_valid(kart):
 				states.append([int(kart.state), snappedf(float(kart.fuel), 0.1), snappedf(float(kart.tyre_condition), 0.1), snappedf(float(kart.distance_along_track), 1.0), int(kart.laps_completed), snappedf(float(kart.guide_speed), 1.0)])
 		print("PITBAYS timeout_states=", states, " open=", open.size(), " done=", done.size())
-		print("PITBAYS timeout_pit order=", (_simulator.get("_pit_order") as Array).size(), " slots=", (_simulator.get("_pit_slot_of") as Dictionary).size(), " fuel_q=", (_simulator.get("_fuel_queue") as Array).size(), " tyre_q=", (_simulator.get("_tyre_queue") as Array).size(), " cap=", _simulator.get("_pit").call("pit_capacity"), " lap=", _simulator.lap_length)
+		print("PITBAYS timeout_pit order=", (_simulator.get("_pit_order") as Array).size(), " slots=", (_simulator.get("_pit_slot_of") as Dictionary).size(), " jobs=", (_simulator.get("_pit_jobs") as Dictionary).size(), " cap=", _simulator.get("_pit").call("pit_capacity"), " lap=", _simulator.lap_length)
 	return result
 
 

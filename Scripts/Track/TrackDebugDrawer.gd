@@ -73,24 +73,20 @@ func _draw_pit_slots() -> void:
 
 func _draw_pit_bay_list(origin: Vector2) -> void:
 	var font: Font = ThemeDB.fallback_font
-	var type_counts: Dictionary = {}
-	for index in range(simulator._pit_servers.size()):
-		var server: Dictionary = simulator._pit_servers[index]
-		var type_name: String = "MULTI"
-		if not bool(server["multi"]):
-			type_name = "FUEL" if simulator._pit._bay_accepts(index, RaceSimulator.PIT_SERVICE_FUEL) else "TYRES"
-		type_counts[type_name] = int(type_counts.get(type_name, 0)) + 1
+	var names: Dictionary = {
+		0: "LOCKED",
+		RaceSimulator.PIT_SERVICE_FUEL: "FUEL",
+		RaceSimulator.PIT_SERVICE_TYRES: "TYRES",
+		RaceSimulator.PIT_SERVICE_FUEL | RaceSimulator.PIT_SERVICE_TYRES: "MULTI",
+	}
+	for slot in range(simulator._pit.boxes_per_service() * 2):
 		var status: String = "free"
 		var color: Color = PIT_FREE_COLOR
-		var kart: Kart = server["kart"]
-		if kart != null and is_instance_valid(kart):
-			status = "P%d" % (simulator._pit._pit_slot(kart) + 1)
-			var remaining: Dictionary = server["remaining"]
-			for service_bit in remaining.keys():
-				var service_name: String = "fuel" if int(service_bit) == RaceSimulator.PIT_SERVICE_FUEL else "tyres"
-				status += " %s %.1fs" % [service_name, float(remaining[service_bit])]
+		var kart: Kart = _kart_in_pit_slot(slot)
+		if kart != null and simulator._pit._is_serviced(kart):
+			status = "busy"
 			color = PIT_ACTIVE_COLOR
-		draw_string(font, origin + Vector2(0.0, float(index) * 12.0), "%s %d: %s" % [type_name, int(type_counts[type_name]), status], HORIZONTAL_ALIGNMENT_LEFT, -1, 10, color)
+		draw_string(font, origin + Vector2(0.0, float(slot) * 12.0), "P%d %s: %s" % [slot + 1, names[simulator._pit.box_services(slot)], status], HORIZONTAL_ALIGNMENT_LEFT, -1, 10, color)
 
 
 func _draw_speed_labels() -> void:
@@ -369,7 +365,7 @@ func _draw() -> void:
 		draw_string(marker_font, marker_outer + Vector2(4.0, 4.0), String(marker[1]), HORIZONTAL_ALIGNMENT_LEFT, -1, 10, pit_color)
 
 	_draw_pit_slots()
-	var bay_list_height: float = float(simulator._pit_servers.size()) * 12.0
+	var bay_list_height: float = float(simulator._pit.boxes_per_service() * 2) * 12.0
 	_draw_pit_bay_list(simulator._world_pos_at(box_d, simulator.pit_box_offset) + Vector2(-20.0, -40.0 - bay_list_height))
 
 	for kart in simulator.karts:

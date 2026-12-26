@@ -66,6 +66,9 @@ func _run() -> void:
 				seen_service[kart] = true
 				var lane: float = float(simulator.call("lane_d", float(kart.get("body_distance_along_track"))))
 				start_offsets.append(snappedf(lane - box, 0.1))
+				var pit: Object = simulator.get("_pit")
+				var slot: int = int(pit.call("_pit_slot", kart))
+				print("PITQ service_start box=", slot + 1, " box_offers=", pit.call("box_services", slot), " doing_fuel=", simulator.call("is_pit_service_active", kart, RaceSimulator.PIT_SERVICE_FUEL), " doing_tyres=", simulator.call("is_pit_service_active", kart, RaceSimulator.PIT_SERVICE_TYRES))
 			if not servicing:
 				seen_service.erase(kart)
 			var state: int = int(kart.get("state"))

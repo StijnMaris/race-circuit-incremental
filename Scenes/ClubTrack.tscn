@@ -15,11 +15,12 @@ rotation = -2.80998
 scale = Vector2(0.27109, 0.27109)
 script = ExtResource("1_inner")
 car_scale = 0.028
-painted_half_width = 28.0
-pit_entry_distance = 40.0
+painted_half_width = 38.0
+pit_boxes_per_service = 2
+pit_entry_distance = 155.0
 pit_exit_distance = 320.0
 pit_lane_offset = 52.0
-pit_box_distance = 220.0
+pit_box_distance = 335.0
 pit_box_offset = 85.0
 pit_entry_ramp_length = 90.0
 

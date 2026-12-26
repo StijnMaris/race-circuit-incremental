@@ -7,8 +7,6 @@ const REFERENCE_CAR_SCALE: float = 0.05
 const PIT_LANE_SAMPLE_DISTANCE: float = 8.0
 const PIT_LANE_WIDTH: float = 26.0
 const PIT_LINE_WIDTH: float = 2.0
-const PIT_BOX_HALF_LENGTH: float = 24.0
-const PIT_BOX_DEPTH: float = 12.0
 const PIT_ASPHALT_COLOUR: Color = Color(0.235, 0.255, 0.27)
 const PIT_LINE_COLOUR: Color = Color(0.78, 0.8, 0.8)
 
@@ -22,6 +20,7 @@ const PIT_LINE_COLOUR: Color = Color(0.78, 0.8, 0.8)
 @export var pit_box_offset: float = 82.0
 @export var pit_entry_ramp_length: float = 100.0
 @export var pit_exit_ramp_length: float = 110.0
+@export var pit_boxes_per_service: int = 1
 
 @onready var pit_lane: Node2D = $PitLane
 @onready var track_image: Sprite2D = $TrackImage
@@ -39,7 +38,13 @@ func setup(config_data: ConfigData, training: DriverTraining, widest_body: float
 	simulator.training = training
 	simulator.lap_pay_multiplier = lap_pay_multiplier
 	simulator.kart_width_scale = width_scale
+	simulator.pit_boxes_per_service = pit_boxes_per_service
 	simulator.set_circuit(_build_circuit(widest_body * 0.5 * width_scale))
+
+	var pit_box_markers := PitBoxMarkers.new()
+	add_child(pit_box_markers)
+	move_child(pit_box_markers, pit_lane.get_index() + 1)
+	pit_box_markers.setup(simulator)
 
 	var pit_service_bars := PitServiceBars.new()
 	add_child(pit_service_bars)
@@ -64,7 +69,7 @@ func view_rect() -> Rect2:
 
 
 func _build_circuit(car_half_width: float) -> Dictionary:
-	var half_width: float = ROAD_WIDTH * track_path.scale.x
+	var half_width: float = maxf(ROAD_WIDTH * track_path.scale.x, painted_half_width)
 	var circuit: Dictionary = CircuitBuilder.build_from_curve(track_path.curve, SLICE_SPACING, half_width, half_width, track_path.transform, false, true, painted_half_width, painted_half_width, car_half_width)
 	circuit["pit_entry_distance"] = pit_entry_distance
 	circuit["pit_merge_distance"] = pit_exit_distance
@@ -94,15 +99,3 @@ func _draw_pit_lane() -> void:
 		pit_lane.draw_colored_polygon(PackedVector2Array([outer[index], outer[index + 1], inner[index + 1], inner[index]]), PIT_ASPHALT_COLOUR)
 	pit_lane.draw_polyline(outer, PIT_LINE_COLOUR, PIT_LINE_WIDTH)
 	pit_lane.draw_polyline(inner, PIT_LINE_COLOUR, PIT_LINE_WIDTH)
-
-	var box: float = simulator.pit_box_distance_along_track()
-	var near_side: float = pit_lane_offset + PIT_LANE_WIDTH * 0.25
-	var far_side: float = pit_box_offset + PIT_BOX_DEPTH
-	var corners := PackedVector2Array([
-		simulator._world_pos_at(box - PIT_BOX_HALF_LENGTH, near_side),
-		simulator._world_pos_at(box - PIT_BOX_HALF_LENGTH, far_side),
-		simulator._world_pos_at(box + PIT_BOX_HALF_LENGTH, far_side),
-		simulator._world_pos_at(box + PIT_BOX_HALF_LENGTH, near_side),
-	])
-	pit_lane.draw_colored_polygon(corners, PIT_ASPHALT_COLOUR)
-	pit_lane.draw_polyline(corners, PIT_LINE_COLOUR, PIT_LINE_WIDTH)

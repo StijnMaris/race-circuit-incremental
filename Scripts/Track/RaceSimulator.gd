@@ -184,14 +184,13 @@ var _spin_incident_counts: Dictionary = {}
 var _next_spin_incident_id: int = 1
 var _pass_commit_elapsed: Dictionary = {}
 var _cap_released: Dictionary = {}
-var _fuel_queue: Array[Kart] = []
-var _tyre_queue: Array[Kart] = []
+var pit_boxes_per_service: int = 3
+var _pit_jobs: Dictionary = {}
 var _pit_order: Array[Kart] = []
 var _pit_slot_of: Dictionary = {}
 var _pit_bay_count: Dictionary = {PIT_SERVICE_FUEL: 1, PIT_SERVICE_TYRES: 1}
 var _multi_bay_count: int = 0
 var _pit_service_time_mult: Dictionary = {PIT_SERVICE_FUEL: 1.0, PIT_SERVICE_TYRES: 1.0}
-var _pit_servers: Array = []
 var _pit_tap_kart: Kart = null
 var _pit_tap_elapsed: float = 0.0
 var _pit_tap_open: bool = false
@@ -310,10 +309,8 @@ func remove_kart(kart: Kart) -> void:
 	karts.erase(kart)
 	_nearby_cache.clear()
 	_overtaking.forget_kart(kart)
-	_fuel_queue.erase(kart)
-	_tyre_queue.erase(kart)
+	_pit_jobs.erase(kart)
 	_pit_slot_of.erase(kart)
-	_pit._free_servers_for_kart(kart)
 	_pass_commit_elapsed.erase(kart)
 	_cap_released.erase(kart)
 	_defense.forget_kart(kart)

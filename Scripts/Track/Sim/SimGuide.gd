@@ -99,6 +99,7 @@ func _step_guide(delta_time: float) -> void:
 		if state == GameEnums.GuideState.PIT_ENTRY:
 			kart.target_v = sim._pit_entry_lateral_at(kart, kart.distance_along_track)
 			kart.guide_speed = move_toward(kart.guide_speed, sim._pit.pit_approach_speed(kart, sim.lane_d(kart.distance_along_track), sim._pit.pit_stop_lane(kart)), _eff_braking(kart) * delta_time)
+			kart.guide_speed = minf(kart.guide_speed, sim._pit.guide_speed_limit(kart, delta_time))
 			if sim._pit.is_parked_at_stop(kart):
 				kart.guide_speed = 0.0
 				kart.state = GameEnums.GuideState.PIT_STOP
@@ -106,6 +107,7 @@ func _step_guide(delta_time: float) -> void:
 		elif state == GameEnums.GuideState.PIT_STOP:
 			kart.target_v = sim._pit_entry_lateral_at(kart, kart.distance_along_track)
 			kart.guide_speed = move_toward(kart.guide_speed, sim._pit.pit_approach_speed(kart, sim.lane_d(kart.distance_along_track), sim._pit.pit_stop_lane(kart)), _eff_braking(kart) * delta_time)
+			kart.guide_speed = minf(kart.guide_speed, sim._pit.guide_speed_limit(kart, delta_time))
 			sim._update_pit_stop(kart, delta_time)
 		elif state == GameEnums.GuideState.PIT_EXIT:
 			kart.target_v = sim._pit_exit_lateral_at(kart, kart.distance_along_track)
