@@ -1,0 +1,14 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://Resources/Karts/Steering/steering.gdshader" id="1_steering"]
+
+[resource]
+shader = ExtResource("1_steering")
+shader_parameter/left_wheel = Vector4(342, 312, 41, 72)
+shader_parameter/right_wheel = Vector4(681, 312, 41, 72)
+shader_parameter/steering_wheel = Vector4(511, 451, 32, 20)
+shader_parameter/arm_column = 3.0
+shader_parameter/left_opening = Vector4(362, 312, 62, 82)
+shader_parameter/left_pivot = Vector2(365, 312)
+shader_parameter/right_opening = Vector4(661, 312, 62, 82)
+shader_parameter/right_pivot = Vector2(658, 312)
