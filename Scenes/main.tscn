@@ -52,9 +52,10 @@ layout_mode = 1
 [node name="AnimationPlayer" type="AnimationPlayer" parent="." unique_id=39502951]
 libraries/ = SubResource("AnimationLibrary_kek77")
 
-[node name="UpgradesMenu" parent="." unique_id=18762419 instance=ExtResource("5_lquwl")]
+[node name="UpgradesMenu" parent="." unique_id=18762419 node_paths=PackedStringArray("trackNode") instance=ExtResource("5_lquwl")]
 visible = false
 layout_mode = 1
+trackNode = NodePath("../Track")
 
 [node name="SettingsMenu" parent="." instance=ExtResource("7_settings")]
 visible = false

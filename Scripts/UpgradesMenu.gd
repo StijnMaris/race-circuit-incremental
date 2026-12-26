@@ -24,6 +24,7 @@ const KART_SPRITE_PATH: String = "res://Content/Art/f1_pixel.png"
 @export var buttonsNode: Node2D
 @export var upgradeButtonScene: PackedScene
 @export var upgradeManagerNode: Node
+@export var trackNode: Node
 @export var moneyLabel: Label
 @export var detailPanel: PanelContainer
 @export var detailNameLabel: Label
@@ -246,7 +247,7 @@ func IsOverUpgradeButton(mousePos: Vector2) -> bool:
 func OnMoneyChanged(newMoney: int) -> void:
 	current_money = newMoney
 	if moneyLabel != null:
-		moneyLabel.set_text("Earnings: %d" % newMoney)
+		moneyLabel.set_text("Money: $%d" % newMoney)
 	if visible and not buttonMap.is_empty():
 		RefreshAll()
 
@@ -667,14 +668,16 @@ func RefreshDetailPanel() -> void:
 
 	detailNameLabel.set_text(selected_data.displayName)
 	detailLevelLabel.set_text("Level %d / %d" % [lvl, selected_data.maxLevel])
+	var earnings: String = _earnings_text(selected_data, maxed)
+	var description: String = selected_data.description
+	if not earnings.is_empty():
+		description += "\n\n" + earnings
+	detailDescLabel.set_text(description)
 	if _is_kart_purchase(selected_data):
-		var earnings: String = CarCard.earnings_text(selected_data, manager.currentIncomePerLap)
-		detailDescLabel.set_text(selected_data.description + "\n" + earnings)
 		var stats: String = CarCard.stats_text(selected_data)
 		var unlocks: String = _format_effects(selected_data)
 		detailEffectLabel.set_text(stats if not stats.is_empty() else unlocks)
 	else:
-		detailDescLabel.set_text(selected_data.description)
 		detailEffectLabel.set_text(_format_effects(selected_data))
 	detailPrereqLabel.set_text(_prereq_text(selected_data) + "\n" + _cluster_summary_text(selected_data))
 	var afford: bool = current_money >= selected_data.baseCost
@@ -714,6 +717,20 @@ func RefreshDetailPanel() -> void:
 	else:
 		detailStatusLabel.set_text("Available - you need $%d more." % (selected_data.baseCost - current_money))
 		detailStatusLabel.add_theme_color_override("font_color", CANNOT_AFFORD_RED)
+
+func _earnings_text(upgradeData: UpgradeData, maxed: bool) -> String:
+	var manager := _manager()
+	if trackNode == null or manager == null:
+		return ""
+	var owned: Array[StringName] = trackNode.call("owned_class_ids")
+	var tier: int = manager.currentIncomePerLap
+	if _is_kart_purchase(upgradeData):
+		var has_room: bool = trackNode.call("has_room_for_class", CarCard.class_of(upgradeData))
+		return CarCard.kart_earnings_text(upgradeData, owned, tier, has_room, maxed)
+	for effect in upgradeData.effects:
+		if effect.attributeType == GameEnums.AttributeType.INCOME_PER_LAP:
+			return CarCard.income_upgrade_text(owned, tier, 0 if maxed else int(effect.valuePerLevel))
+	return ""
 
 func _first_unowned_prereq(upgradeData: UpgradeData) -> UpgradeData:
 	var manager := _manager()
@@ -804,7 +821,7 @@ func _format_car_effect(effect: UpgradeEffect) -> String:
 		GameEnums.AttributeType.CAR_AMOUNT:
 			return "+%s car" % value
 		GameEnums.AttributeType.INCOME_PER_LAP:
-			return "+%s%% lap pay" % _format_number(effect.valuePerLevel * 100.0)
+			return "Adds %s%% of the starting lap pay" % _format_number(effect.valuePerLevel * 100.0)
 		GameEnums.AttributeType.PIT_FUEL_BAYS:
 			return "+%s fuel box, or 25%% shorter fuel stops if there is no room" % value
 		GameEnums.AttributeType.PIT_TYRE_BAYS:

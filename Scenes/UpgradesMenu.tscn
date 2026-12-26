@@ -106,11 +106,13 @@ theme_type_variation = &"TitlePlate"
 [node name="MoneyLabel" type="Label" parent="." unique_id=987654321]
 layout_mode = 0
 offset_left = 115.0
-offset_top = 54.0
+offset_top = 46.0
 offset_right = 451.0
-offset_bottom = 82.0
+offset_bottom = 76.0
 mouse_filter = 2
-text = "Earnings: 0"
+theme_override_colors/font_color = Color(0.95, 0.79, 0.3, 1)
+theme_override_font_sizes/font_size = 24
+text = "Money: $0"
 
 [node name="HintLabel" type="Label" parent="."]
 layout_mode = 1

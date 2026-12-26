@@ -307,6 +307,24 @@ func get_kart_count() -> int:
 	return _all_karts().size()
 
 
+func owned_class_ids() -> Array[StringName]:
+	var found: Array[StringName] = []
+	for kart in _all_karts():
+		if kart.vehicle_class != null:
+			found.append(kart.vehicle_class.class_id)
+	found.append_array(_pending_pit_spawn_classes)
+	return found
+
+
+func has_room_for_class(class_id: StringName) -> bool:
+	var sim: RaceSimulator = _simulator_for_class(class_id)
+	var used: int = sim.karts.size()
+	for pending: StringName in _pending_pit_spawn_classes:
+		if _simulator_for_class(pending) == sim:
+			used += 1
+	return used < _field_capacity
+
+
 func _simulators() -> Array[RaceSimulator]:
 	var found: Array[RaceSimulator] = []
 	for inner: InnerTrack in [kart_track, club_track]:
