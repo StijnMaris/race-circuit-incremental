@@ -157,6 +157,11 @@ per-class parts + frozen income stack).
   parked until their measures are decided — because some income agency is
   wanted in an incremental game, but purchasable income must never be the
   automatic first buy. Pass pay itself remains a system rule, not a tile.
+- Decided (2026-12-27, replaces the limit of 2 income steps above and the
+  "no repeatable income" non-goal): **a big economy branch of 12 upgrades**,
+  including repeatable ones. Every repeatable upgrade has a rising price and a
+  maximum level, and GP track cars and kits cost twice as much to make up for
+  the extra income. Numbers: `TuningNotes.md`, Scripts/Economy.gd.
 - Decided (2026-12-22): base pay is per distance (track usage fee, `CoreLoopDesign.md`);
   the Base-Pay income step is unblocked for pricing against that measure.
 - Decided: **per-class scope for kart parts; global only for rigs/crews**

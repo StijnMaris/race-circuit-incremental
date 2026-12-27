@@ -2,7 +2,7 @@ class_name UpgradeTreeLayout
 extends RefCounted
 
 const BLOCK_PITCH: float = 192.0
-const TREE_ROW_PITCH: float = 320.0
+const TREE_ROW_PITCH: float = 350.0
 const TREE_COLUMN_PITCH: float = 260.0
 const TREE_CENTER: Vector2 = Vector2(672.0, 576.0)
 const COLUMN_PITCH: float = 288.0

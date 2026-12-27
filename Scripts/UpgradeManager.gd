@@ -5,6 +5,7 @@ class_name UpgradeManager extends Node
 var dependents: Dictionary
 var levels: Dictionary
 var currentIncomePerLap: int = 1
+var lapPayBonus: float = 0.0
 
 func _ready() -> void:
 	GameEvents.UpgradeRequested.connect(OnUpgradeRequested)
@@ -28,9 +29,9 @@ func isUnlocked(upgradeData: UpgradeData) -> bool:
 	return true;
 	
 func OnUpgradeRequested(upgradeData: UpgradeData) -> void:
-	if isUnlocked(upgradeData):
+	if isUnlocked(upgradeData) and int(levels[upgradeData]) < upgradeData.maxLevel:
 		var callback: Callable = OnCurrencySpent.bind(upgradeData)
-		GameEvents.TrySpendCurrency.emit(GameEnums.CurrencyType.MONEY, upgradeData.baseCost, callback )
+		GameEvents.TrySpendCurrency.emit(GameEnums.CurrencyType.MONEY, upgradeData.cost_at(int(levels[upgradeData])), callback )
 
 func OnCheatBuyAllCars() -> void:
 	for upgradeData in upgradeDatabase.upgrades:
@@ -162,6 +163,11 @@ func ApplyEffect(upgradeEffect: UpgradeEffect, effectValue: float) -> void:
 		GameEvents.ClubTrackUnlocked.emit()
 	elif upgradeEffect.attributeType == GameEnums.AttributeType.GP_TRACK:
 		GameEvents.GpTrackUnlocked.emit()
+	elif upgradeEffect.attributeType >= GameEnums.AttributeType.LAP_PAY:
+		var amount: float = effectValue / 100.0 if isPercentStyle else effectValue
+		if upgradeEffect.attributeType == GameEnums.AttributeType.LAP_PAY:
+			lapPayBonus += amount
+		GameEvents.IncomeUpgraded.emit(upgradeEffect.attributeType, amount)
 	elif upgradeEffect.attributeType >= GameEnums.AttributeType.DRIVER_CONSISTENCY:
 		if isTargeted:
 			push_warning("UpgradeManager.ApplyEffect: driver effect '%s' targets class '%s', which is only supported globally - effect ignored." % [upgradeEffect.resource_path, upgradeEffect.targetClassId])
@@ -176,6 +182,9 @@ func _effect_fraction(upgradeEffect: UpgradeEffect) -> float:
 			return upgradeEffect.valuePerLevel
 		_:
 			return 0.0
+
+func lap_pay_factor() -> float:
+	return float(currentIncomePerLap) * (1.0 + lapPayBonus)
 
 func GetUpgrades() -> Array[UpgradeData]:
 	return upgradeDatabase.upgrades

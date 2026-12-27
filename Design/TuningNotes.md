@@ -389,6 +389,12 @@ Corner pins for the shared racing line, found from the centre-line shape alone (
   - Pit reordering: `SimOvertaking._detect_completed_passes` drops a kart from pass tracking while it is in a pit state, so position changes through the pits never count.
   - Pit adjacent: skip when either kart is inside the pit merge cooldown (pit_merge_timer > 0); it is not a clean on-track pass.
   - No cap per lap and no first-lap rule (both removed 2026-12-23): unpaid overtakes looked random to the player.
+- **Economy branch (2026-12-27)**: 12 upgrades with saveID prefix `Eco`, all growing from Sponsor Stickers.
+  - Lap pay bonuses add up (+300% in total, so 4x) and multiply the Better Base Pay tier.
+  - Pit stop pay is a share (21% in total) of the lap pay that car earned since its last stop, never a fixed fee, so longer stints do not lower income. The Perfect Stop prize is a flat extra.
+  - `UpgradeData.cost_at(level)` = baseCost x costGrowth ^ level. costGrowth 1 keeps the price flat, as for cars.
+  - Measured per minute with only lap pay tier 1, mistakes off (`Tests/diag_income_mix.tscn`): 6 karts $13, 3 passes, 1 stop; 24 cars on three tracks $172, 16 passes, 13 stops; 43 cars $344, 128 passes, 20 stops.
+  - Prices of all GP track cars and kits were doubled to make up for the extra income. Estimated minutes (`Tests/diag_price_pacing.tscn`, always buys the cheapest upgrade, ignores pace gains and pit queues), before -> after: first Formula 1 198 -> 188 and whole tree 225 -> 266 with one car per type; 99 -> 81 and 112 -> 105 with six per type.
 
 ## Scripts/CinematicCamera.gd
 
@@ -408,7 +414,7 @@ Corner pins for the shared racing line, found from the centre-line shape alone (
 
 - Pure logic with no stored state: positions derive from the upgrade list, reveal tiers from an explicit owned set.
 - **GROUP_PROGRESSION**: column order. Starter car first, then the classes you unlock, then shared Global tiers. Unknown groups sort alphabetically after the known ones; "Global" is always last.
-- **TREE_ROW_PITCH (320)**, **TREE_COLUMN_PITCH (260)**, **BLOCK_PITCH (192)**, **COLUMN_PITCH (288)**: row/column spacing for the layered tree; BLOCK_PITCH and COLUMN_PITCH are the fallback per-group grid when BasePayStep is absent. Row pitch is larger than one tile so diagonal parent-child lines clear neighbouring 176 px tiles; column pitch leaves room for the level/cost labels that overhang a tile's top-left edge.
+- **TREE_ROW_PITCH (350)**, **TREE_COLUMN_PITCH (260)**, **BLOCK_PITCH (192)**, **COLUMN_PITCH (288)**: row/column spacing for the layered tree; BLOCK_PITCH and COLUMN_PITCH are the fallback per-group grid when BasePayStep is absent. Row pitch is larger than one tile so diagonal parent-child lines clear neighbouring 176 px tiles; column pitch leaves room for the level/cost labels that overhang a tile's top-left edge.
 - **compute()**: trunk / root is BasePayStep if present; otherwise it falls back to the old per-group column layout. With a root, BFS depth picks each node's row and a shared prerequisite target attaches to its shallowest parent (saveID breaks ties). Children are ordered with leaf upgrades flanking branched children so the progression chain stays centred. Each row starts evenly spaced around the tree centre; 240 relax passes pull each node toward its parent/children average and then project every row back onto minimum column spacing (PAVA on x[i] - i * pitch). Current 47-node map: 2469.8 x 2752.0, min pairwise distance 260.0, 0 tile overlaps, 0 edge crossings, 0 edge-through-tile hits, label readability 50.2 px at minimum zoom.
 - **rings()**: BFS ring index (depth) per upgrade, mirroring compute()'s internal depth logic (same root, children and attachment rules).
 

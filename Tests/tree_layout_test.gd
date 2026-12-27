@@ -130,6 +130,7 @@ func _run() -> void:
 				continue
 			if _point_segment_distance(positions[u] as Vector2, pa, pb) < NODE_BLOCK_RADIUS:
 				edge_tile_hit_count += 1
+				print("TREE LAYOUT edge_tile_hit %s->%s passes %s" % [a.saveID, b.saveID, u.saveID])
 	print("TREE LAYOUT crossing_count=%d edge_tile_hit_count=%d" % [crossing_count, edge_tile_hit_count])
 
 	var extra_root_count: int = 0

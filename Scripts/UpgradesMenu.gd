@@ -346,7 +346,7 @@ func RefreshAll() -> void:
 		var upgradeNode := buttonMap.get(upgradeData) as UpgradeNode
 		if upgradeNode != null:
 			var lvl: int = int(manager.levels.get(upgradeData, 0))
-			upgradeNode.UpdateVisuals(int(tierMap.get(upgradeData, UpgradeNode.RevealTier.HIDDEN)), lvl, current_money >= upgradeData.baseCost)
+			upgradeNode.UpdateVisuals(int(tierMap.get(upgradeData, UpgradeNode.RevealTier.HIDDEN)), lvl, current_money >= _cost_of(upgradeData))
 			if trackNode != null and UpgradeNode.track_level_for(upgradeData) >= 0:
 				upgradeNode.set_track_use(_cars_on_track_of(upgradeData), trackNode.call("get_field_capacity"))
 	GenerateConnections()
@@ -378,7 +378,7 @@ func GenerateConnections() -> void:
 			line_color = LINE_MARKED
 		elif int(manager.levels.get(upgradeData, 0)) > 0:
 			line_color = LINE_OWNED
-		elif tier == UpgradeNode.RevealTier.AVAILABLE and current_money >= upgradeData.baseCost:
+		elif tier == UpgradeNode.RevealTier.AVAILABLE and current_money >= _cost_of(upgradeData):
 			line_color = LINE_AFFORDABLE
 		var prerequisites: Array = upgradeData.prerequisites.duplicate()
 		if base_pay != null and upgradeData != base_pay and prerequisites.is_empty():
@@ -460,7 +460,7 @@ func ZoomToNext() -> void:
 		if lvl >= upgradeData.maxLevel:
 			continue
 		buyable.append(upgradeData)
-		if current_money >= upgradeData.baseCost:
+		if current_money >= _cost_of(upgradeData):
 			affordable.append(upgradeData)
 	var candidates: Array = affordable if not affordable.is_empty() else buyable
 	if candidates.is_empty():
@@ -629,11 +629,11 @@ func RefreshDetailPanel() -> void:
 	else:
 		detailEffectLabel.set_text(_format_effects(selected_data))
 	detailPrereqLabel.set_text(_prereq_text(selected_data) + "\n" + _cluster_summary_text(selected_data))
-	var afford: bool = current_money >= selected_data.baseCost
+	var afford: bool = current_money >= _cost_of(selected_data)
 	if maxed:
 		detailCostLabel.set_text("Cost: MAXED")
 	else:
-		detailCostLabel.set_text("Cost: $%d" % selected_data.baseCost)
+		detailCostLabel.set_text("Cost: $%d" % _cost_of(selected_data))
 	detailCostLabel.add_theme_color_override("font_color", WHITE_TEXT)
 
 	if buyButton != null:
@@ -645,10 +645,10 @@ func RefreshDetailPanel() -> void:
 			buyButton.set_text("Locked")
 		elif afford:
 			buyButton.disabled = false
-			buyButton.set_text("%s - $%d" % [_buy_verb(selected_data), selected_data.baseCost])
+			buyButton.set_text("%s - $%d" % [_buy_verb(selected_data), _cost_of(selected_data)])
 		else:
 			buyButton.disabled = true
-			buyButton.set_text("Need $%d more" % (selected_data.baseCost - current_money))
+			buyButton.set_text("Need $%d more" % (_cost_of(selected_data) - current_money))
 
 	if maxed:
 		detailStatusLabel.set_text("Maxed out - this upgrade is complete.")
@@ -664,21 +664,26 @@ func RefreshDetailPanel() -> void:
 		detailStatusLabel.set_text("Available - you can afford this.")
 		detailStatusLabel.add_theme_color_override("font_color", AFFORD_GREEN)
 	else:
-		detailStatusLabel.set_text("Available - you need $%d more." % (selected_data.baseCost - current_money))
+		detailStatusLabel.set_text("Available - you need $%d more." % (_cost_of(selected_data) - current_money))
 		detailStatusLabel.add_theme_color_override("font_color", CANNOT_AFFORD_RED)
+
+func _cost_of(upgradeData: UpgradeData) -> int:
+	return upgradeData.cost_at(int(_manager().levels.get(upgradeData, 0)))
 
 func _earnings_text(upgradeData: UpgradeData, maxed: bool) -> String:
 	var manager := _manager()
 	if trackNode == null or manager == null:
 		return ""
 	var owned: Array[StringName] = trackNode.call("owned_class_ids")
-	var tier: int = manager.currentIncomePerLap
+	var tier: float = manager.lap_pay_factor()
 	if _is_kart_purchase(upgradeData):
 		var has_room: bool = trackNode.call("has_room_for_class", CarCard.class_of(upgradeData))
 		return CarCard.kart_earnings_text(upgradeData, owned, tier, has_room, maxed)
 	for effect in upgradeData.effects:
 		if effect.attributeType == GameEnums.AttributeType.INCOME_PER_LAP:
-			return CarCard.income_upgrade_text(owned, tier, 0 if maxed else int(effect.valuePerLevel))
+			return CarCard.income_upgrade_text(owned, tier, 0.0 if maxed else effect.valuePerLevel * (1.0 + manager.lapPayBonus))
+		if effect.attributeType == GameEnums.AttributeType.LAP_PAY:
+			return CarCard.income_upgrade_text(owned, tier, 0.0 if maxed else effect.valuePerLevel / 100.0 * float(manager.currentIncomePerLap))
 	return ""
 
 func _first_unowned_prereq(upgradeData: UpgradeData) -> UpgradeData:
@@ -750,6 +755,9 @@ func _format_effects(upgradeData: UpgradeData) -> String:
 		if effect.attributeType == GameEnums.AttributeType.GP_TRACK:
 			parts.append("Opens the GP track")
 			continue
+		if effect.attributeType >= GameEnums.AttributeType.LAP_PAY:
+			parts.append(_format_income_effect(effect))
+			continue
 		if effect.attributeType >= GameEnums.AttributeType.DRIVER_CONSISTENCY:
 			parts.append(_format_driver_effect(effect))
 			continue
@@ -783,6 +791,19 @@ func _format_car_effect(effect: UpgradeEffect) -> String:
 			return "Front tyre box also refuels"
 		GameEnums.AttributeType.FIELD_CAPACITY:
 			return "+%s cars allowed on each track" % value
+	return ""
+
+func _format_income_effect(effect: UpgradeEffect) -> String:
+	var value: String = _format_number(effect.valuePerLevel)
+	match effect.attributeType:
+		GameEnums.AttributeType.LAP_PAY:
+			return "+%s%% lap pay" % value
+		GameEnums.AttributeType.PASS_PAY:
+			return "+$%s for every overtake" % value
+		GameEnums.AttributeType.PIT_STOP_PAY:
+			return "Pit stops pay %s%% of the car's lap pay since its last stop" % value
+		GameEnums.AttributeType.PERFECT_STOP_PAY:
+			return "+$%s for every perfect pit stop" % value
 	return ""
 
 func _format_driver_effect(effect: UpgradeEffect) -> String:

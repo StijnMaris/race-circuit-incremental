@@ -482,7 +482,7 @@ func get_pit_service_progress(kart: Kart, service_bit: int) -> float:
 	return clampf(1.0 - float(sim._pit_jobs[kart][service_bit]) / total, 0.0, 1.0)
 
 
-func _finish_pit_stop(kart: Kart) -> void:
+func _finish_pit_stop(kart: Kart, perfect: bool = false) -> void:
 	if kart == null:
 		return
 	var serviced: int = kart.pit_services_done
@@ -499,6 +499,8 @@ func _finish_pit_stop(kart: Kart) -> void:
 	kart.start_new_stint()
 	kart.guide_speed = 0.0
 	kart.state = GameEnums.GuideState.PIT_EXIT
+	if serviced != 0:
+		GameEvents.PitStopFinished.emit(kart, perfect)
 
 
 func _remaining_pit_services(kart: Kart) -> int:
@@ -657,7 +659,7 @@ func try_pit_tap() -> bool:
 	for service_bit in [RaceSimulator.PIT_SERVICE_FUEL, RaceSimulator.PIT_SERVICE_TYRES]:
 		if (remaining & service_bit) != 0:
 			_complete_pit_service(kart, service_bit)
-	_finish_pit_stop(kart)
+	_finish_pit_stop(kart, true)
 	GameEvents.PitTapResolved.emit(kart, true)
 	return true
 

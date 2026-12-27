@@ -62,6 +62,7 @@ func _ready() -> void:
 	_build_popup_layer()
 	GameEvents.PassBonusPaid.connect(OnPassBonusPaid)
 	GameEvents.LapPayPaid.connect(_show_pay)
+	GameEvents.PitPayPaid.connect(_show_pay)
 	GameEvents.UpgradesMenuVisibilityChanged.connect(OnUpgradesMenuVisibilityChanged)
 	GameEvents.TrackViewChanged.connect(_update_track_view_button)
 	_update_track_view_button()

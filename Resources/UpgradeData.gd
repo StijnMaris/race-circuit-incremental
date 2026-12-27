@@ -5,6 +5,7 @@ extends Resource
 @export var displayName: String = "Upgrade"
 @export var effects: Array[UpgradeEffect]
 @export var baseCost: int = 1
+@export var costGrowth: float = 1.0
 @export var maxLevel: int = 3
 @export var prerequisites: Array[UpgradeData]
 @export var editorPosition: Vector2
@@ -14,3 +15,7 @@ extends Resource
 #@export var iconSelected: Texture2D
 #@export var iconDisabled: Texture2D
 #@export var iconMaxed: Texture2D
+
+
+func cost_at(level: int) -> int:
+	return roundi(float(baseCost) * pow(costGrowth, float(level)))

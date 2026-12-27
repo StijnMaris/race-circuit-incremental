@@ -7,6 +7,10 @@
 [ext_resource type="Texture2D" uid="uid://cky2517iun4w5" path="res://addons/at-icons/control/car.svg" id="3_75htk"]
 [ext_resource type="Texture2D" uid="uid://dxepek2fbgoae" path="res://addons/at-icons/control/wing.svg" id="3_gd61q"]
 [ext_resource type="Texture2D" uid="uid://deecm65ayj74o" path="res://addons/at-icons/control/baseball_bat.svg" id="7_o2iy8"]
+[ext_resource type="Texture2D" path="res://Content/Art/Icons/lap_pay.svg" id="eco_lap"]
+[ext_resource type="Texture2D" path="res://Content/Art/Icons/pass_pay.svg" id="eco_pass"]
+[ext_resource type="Texture2D" path="res://Content/Art/Icons/pit_pay.svg" id="eco_pit"]
+[ext_resource type="Texture2D" path="res://Content/Art/Icons/sponsor.svg" id="eco_sponsor"]
 
 [sub_resource type="Resource" id="Resource_bpay1"]
 script = ExtResource("3_7p76q")
@@ -602,7 +606,7 @@ script = ExtResource("2_32kba")
 saveID = &"BuyNextGT3"
 displayName = "Buy GT3"
 effects = Array[ExtResource("3_7p76q")]([SubResource("Resource_buyg3_1")])
-baseCost = 300
+baseCost = 600
 maxLevel = 6
 prerequisites = Array[ExtResource("2_32kba")]([SubResource("Resource_gp3")])
 editorPosition = Vector2(600, 780)
@@ -630,7 +634,7 @@ script = ExtResource("2_32kba")
 saveID = &"GT3Power"
 displayName = "GT3 Power Kit"
 effects = Array[ExtResource("3_7p76q")]([SubResource("Resource_g3pw1"), SubResource("Resource_g3pw2")])
-baseCost = 450
+baseCost = 900
 maxLevel = 1
 prerequisites = Array[ExtResource("2_32kba")]([SubResource("Resource_buyg3_2")])
 editorPosition = Vector2(240, 780)
@@ -659,7 +663,7 @@ script = ExtResource("2_32kba")
 saveID = &"GT3Corner"
 displayName = "GT3 Corner Kit"
 effects = Array[ExtResource("3_7p76q")]([SubResource("Resource_g3cn1"), SubResource("Resource_g3cn2")])
-baseCost = 450
+baseCost = 900
 maxLevel = 1
 prerequisites = Array[ExtResource("2_32kba")]([SubResource("Resource_buyg3_2")])
 editorPosition = Vector2(960, 780)
@@ -850,7 +854,7 @@ script = ExtResource("2_32kba")
 saveID = &"BuyNextFormula2"
 displayName = "Buy Formula 2"
 effects = Array[ExtResource("3_7p76q")]([SubResource("Resource_buyf2_1")])
-baseCost = 550
+baseCost = 1100
 maxLevel = 6
 prerequisites = Array[ExtResource("2_32kba")]([SubResource("Resource_gp3")])
 editorPosition = Vector2(600, 930)
@@ -878,7 +882,7 @@ script = ExtResource("2_32kba")
 saveID = &"Formula2Power"
 displayName = "Formula 2 Power Kit"
 effects = Array[ExtResource("3_7p76q")]([SubResource("Resource_f2pw1"), SubResource("Resource_f2pw2")])
-baseCost = 825
+baseCost = 1650
 maxLevel = 1
 prerequisites = Array[ExtResource("2_32kba")]([SubResource("Resource_buyf2_2")])
 editorPosition = Vector2(240, 930)
@@ -907,7 +911,7 @@ script = ExtResource("2_32kba")
 saveID = &"Formula2Corner"
 displayName = "Formula 2 Corner Kit"
 effects = Array[ExtResource("3_7p76q")]([SubResource("Resource_f2cn1"), SubResource("Resource_f2cn2")])
-baseCost = 825
+baseCost = 1650
 maxLevel = 1
 prerequisites = Array[ExtResource("2_32kba")]([SubResource("Resource_buyf2_2")])
 editorPosition = Vector2(960, 930)
@@ -927,7 +931,7 @@ script = ExtResource("2_32kba")
 saveID = &"BuyNextMP4"
 displayName = "Buy MP4/4"
 effects = Array[ExtResource("3_7p76q")]([SubResource("Resource_buym1")])
-baseCost = 900
+baseCost = 1800
 maxLevel = 6
 prerequisites = Array[ExtResource("2_32kba")]([SubResource("Resource_buyf2_2")])
 editorPosition = Vector2(600, 980)
@@ -955,7 +959,7 @@ script = ExtResource("2_32kba")
 saveID = &"MP4Power"
 displayName = "MP4/4 Power Kit"
 effects = Array[ExtResource("3_7p76q")]([SubResource("Resource_mpw1"), SubResource("Resource_mpw2")])
-baseCost = 1350
+baseCost = 2700
 maxLevel = 1
 prerequisites = Array[ExtResource("2_32kba")]([SubResource("Resource_buym2")])
 editorPosition = Vector2(240, 980)
@@ -984,7 +988,7 @@ script = ExtResource("2_32kba")
 saveID = &"MP4Corner"
 displayName = "MP4/4 Corner Kit"
 effects = Array[ExtResource("3_7p76q")]([SubResource("Resource_mcn1"), SubResource("Resource_mcn2")])
-baseCost = 1350
+baseCost = 2700
 maxLevel = 1
 prerequisites = Array[ExtResource("2_32kba")]([SubResource("Resource_buym2")])
 editorPosition = Vector2(960, 980)
@@ -1004,7 +1008,7 @@ script = ExtResource("2_32kba")
 saveID = &"BuyNextLMP2"
 displayName = "Buy LMP2"
 effects = Array[ExtResource("3_7p76q")]([SubResource("Resource_buylm1")])
-baseCost = 700
+baseCost = 1400
 maxLevel = 6
 prerequisites = Array[ExtResource("2_32kba")]([SubResource("Resource_buyg3_2")])
 editorPosition = Vector2(1680, 780)
@@ -1032,7 +1036,7 @@ script = ExtResource("2_32kba")
 saveID = &"LMP2Power"
 displayName = "LMP2 Power Kit"
 effects = Array[ExtResource("3_7p76q")]([SubResource("Resource_lmpw1"), SubResource("Resource_lmpw2")])
-baseCost = 1050
+baseCost = 2100
 maxLevel = 1
 prerequisites = Array[ExtResource("2_32kba")]([SubResource("Resource_buylm2")])
 editorPosition = Vector2(1320, 780)
@@ -1061,7 +1065,7 @@ script = ExtResource("2_32kba")
 saveID = &"LMP2Corner"
 displayName = "LMP2 Corner Kit"
 effects = Array[ExtResource("3_7p76q")]([SubResource("Resource_lmcn1"), SubResource("Resource_lmcn2")])
-baseCost = 1050
+baseCost = 2100
 maxLevel = 1
 prerequisites = Array[ExtResource("2_32kba")]([SubResource("Resource_buylm2")])
 editorPosition = Vector2(2040, 780)
@@ -1081,7 +1085,7 @@ script = ExtResource("2_32kba")
 saveID = &"BuyNextHypercar"
 displayName = "Buy Hypercar"
 effects = Array[ExtResource("3_7p76q")]([SubResource("Resource_buyhy1")])
-baseCost = 1200
+baseCost = 2400
 maxLevel = 6
 prerequisites = Array[ExtResource("2_32kba")]([SubResource("Resource_buylm2")])
 editorPosition = Vector2(1680, 880)
@@ -1109,7 +1113,7 @@ script = ExtResource("2_32kba")
 saveID = &"HypercarPower"
 displayName = "Hypercar Power Kit"
 effects = Array[ExtResource("3_7p76q")]([SubResource("Resource_hypw1"), SubResource("Resource_hypw2")])
-baseCost = 1800
+baseCost = 3600
 maxLevel = 1
 prerequisites = Array[ExtResource("2_32kba")]([SubResource("Resource_buyhy2")])
 editorPosition = Vector2(1320, 880)
@@ -1138,7 +1142,7 @@ script = ExtResource("2_32kba")
 saveID = &"HypercarCorner"
 displayName = "Hypercar Corner Kit"
 effects = Array[ExtResource("3_7p76q")]([SubResource("Resource_hycn1"), SubResource("Resource_hycn2")])
-baseCost = 1800
+baseCost = 3600
 maxLevel = 1
 prerequisites = Array[ExtResource("2_32kba")]([SubResource("Resource_buyhy2")])
 editorPosition = Vector2(2040, 880)
@@ -1272,7 +1276,7 @@ script = ExtResource("2_32kba")
 saveID = &"BuyNextFormula1"
 displayName = "Buy Formula 1"
 effects = Array[ExtResource("3_7p76q")]([SubResource("Resource_buyf1_1")])
-baseCost = 1500
+baseCost = 3000
 maxLevel = 6
 prerequisites = Array[ExtResource("2_32kba")]([SubResource("Resource_buym2")])
 editorPosition = Vector2(600, 1080)
@@ -1300,7 +1304,7 @@ script = ExtResource("2_32kba")
 saveID = &"Formula1Power"
 displayName = "Formula 1 Power Kit"
 effects = Array[ExtResource("3_7p76q")]([SubResource("Resource_f1pw1"), SubResource("Resource_f1pw2")])
-baseCost = 2250
+baseCost = 4500
 maxLevel = 1
 prerequisites = Array[ExtResource("2_32kba")]([SubResource("Resource_buyf1_2")])
 editorPosition = Vector2(240, 1080)
@@ -1329,7 +1333,7 @@ script = ExtResource("2_32kba")
 saveID = &"Formula1Corner"
 displayName = "Formula 1 Corner Kit"
 effects = Array[ExtResource("3_7p76q")]([SubResource("Resource_f1cn1"), SubResource("Resource_f1cn2")])
-baseCost = 2250
+baseCost = 4500
 maxLevel = 1
 prerequisites = Array[ExtResource("2_32kba")]([SubResource("Resource_buyf1_2")])
 editorPosition = Vector2(960, 1080)
@@ -1803,7 +1807,188 @@ prerequisites = Array[ExtResource("2_32kba")]([SubResource("drv_brake"), SubReso
 description = "Even fewer mistakes and a steadier pace"
 icon = ExtResource("3_32kba")
 
+[sub_resource type="Resource" id="ecofx_lap10"]
+script = ExtResource("3_7p76q")
+attributeType = 29
+operationType = 1
+valuePerLevel = 10.0
+
+[sub_resource type="Resource" id="ecofx_lap20"]
+script = ExtResource("3_7p76q")
+attributeType = 29
+operationType = 1
+valuePerLevel = 20.0
+
+[sub_resource type="Resource" id="ecofx_lap30"]
+script = ExtResource("3_7p76q")
+attributeType = 29
+operationType = 1
+valuePerLevel = 30.0
+
+[sub_resource type="Resource" id="ecofx_lap50"]
+script = ExtResource("3_7p76q")
+attributeType = 29
+operationType = 1
+valuePerLevel = 50.0
+
+[sub_resource type="Resource" id="ecofx_pass1"]
+script = ExtResource("3_7p76q")
+attributeType = 30
+valuePerLevel = 1.0
+
+[sub_resource type="Resource" id="ecofx_pit3"]
+script = ExtResource("3_7p76q")
+attributeType = 31
+operationType = 1
+valuePerLevel = 3.0
+
+[sub_resource type="Resource" id="ecofx_perfect5"]
+script = ExtResource("3_7p76q")
+attributeType = 32
+valuePerLevel = 5.0
+
+[sub_resource type="Resource" id="eco_stickers"]
+script = ExtResource("2_32kba")
+saveID = &"EcoSponsorStickers"
+displayName = "Sponsor Stickers"
+effects = Array[ExtResource("3_7p76q")]([SubResource("ecofx_lap10")])
+baseCost = 30
+costGrowth = 1.8
+maxLevel = 5
+prerequisites = Array[ExtResource("2_32kba")]([SubResource("Resource_bpay2")])
+description = "Local shops pay to put their name on every car"
+icon = ExtResource("eco_lap")
+
+[sub_resource type="Resource" id="eco_banners"]
+script = ExtResource("2_32kba")
+saveID = &"EcoTracksideBanners"
+displayName = "Track Banners"
+effects = Array[ExtResource("3_7p76q")]([SubResource("ecofx_lap10")])
+baseCost = 150
+costGrowth = 1.7
+maxLevel = 5
+prerequisites = Array[ExtResource("2_32kba")]([SubResource("eco_stickers")])
+description = "Sell the space along the barriers"
+icon = ExtResource("eco_lap")
+
+[sub_resource type="Resource" id="eco_merch"]
+script = ExtResource("2_32kba")
+saveID = &"EcoMerchandise"
+displayName = "Merchandise"
+effects = Array[ExtResource("3_7p76q")]([SubResource("ecofx_lap20")])
+baseCost = 900
+maxLevel = 1
+prerequisites = Array[ExtResource("2_32kba")]([SubResource("eco_banners")])
+description = "Caps and shirts for the fans"
+icon = ExtResource("eco_lap")
+
+[sub_resource type="Resource" id="eco_tv"]
+script = ExtResource("2_32kba")
+saveID = &"EcoTvDeal"
+displayName = "TV Deal"
+effects = Array[ExtResource("3_7p76q")]([SubResource("ecofx_lap30")])
+baseCost = 2500
+maxLevel = 1
+prerequisites = Array[ExtResource("2_32kba")]([SubResource("eco_banners")])
+description = "Your races are shown on national television"
+icon = ExtResource("eco_sponsor")
+
+[sub_resource type="Resource" id="eco_title"]
+script = ExtResource("2_32kba")
+saveID = &"EcoTitleSponsor"
+displayName = "Title Sponsor"
+effects = Array[ExtResource("3_7p76q")]([SubResource("ecofx_lap50")])
+baseCost = 8000
+maxLevel = 1
+prerequisites = Array[ExtResource("2_32kba")]([SubResource("eco_tv")])
+description = "One big brand puts its name on the whole circuit"
+icon = ExtResource("eco_sponsor")
+
+[sub_resource type="Resource" id="eco_world"]
+script = ExtResource("2_32kba")
+saveID = &"EcoWorldBroadcast"
+displayName = "World Feed"
+effects = Array[ExtResource("3_7p76q")]([SubResource("ecofx_lap10")])
+baseCost = 2000
+costGrowth = 1.3
+maxLevel = 10
+prerequisites = Array[ExtResource("2_32kba")]([SubResource("eco_title")])
+description = "Each level adds more countries that watch your races"
+icon = ExtResource("eco_sponsor")
+
+[sub_resource type="Resource" id="eco_pass1"]
+script = ExtResource("2_32kba")
+saveID = &"EcoOvertakeBonus"
+displayName = "Overtake Bonus"
+effects = Array[ExtResource("3_7p76q")]([SubResource("ecofx_pass1")])
+baseCost = 60
+costGrowth = 3.0
+maxLevel = 2
+prerequisites = Array[ExtResource("2_32kba")]([SubResource("eco_stickers")])
+description = "Fans pay more when cars fight for position"
+icon = ExtResource("eco_pass")
+
+[sub_resource type="Resource" id="eco_pass2"]
+script = ExtResource("2_32kba")
+saveID = &"EcoHighlightReel"
+displayName = "Highlight Reel"
+effects = Array[ExtResource("3_7p76q")]([SubResource("ecofx_pass1")])
+baseCost = 600
+costGrowth = 2.0
+maxLevel = 2
+prerequisites = Array[ExtResource("2_32kba")]([SubResource("eco_pass1")])
+description = "The best passes are sold as video clips"
+icon = ExtResource("eco_pass")
+
+[sub_resource type="Resource" id="eco_shop"]
+script = ExtResource("2_32kba")
+saveID = &"EcoPitShop"
+displayName = "Pit Shop"
+effects = Array[ExtResource("3_7p76q")]([SubResource("ecofx_pit3")])
+baseCost = 50
+costGrowth = 2.2
+maxLevel = 3
+prerequisites = Array[ExtResource("2_32kba")]([SubResource("eco_stickers")])
+description = "Every pit stop brings in money"
+icon = ExtResource("eco_pit")
+
+[sub_resource type="Resource" id="eco_tyre"]
+script = ExtResource("2_32kba")
+saveID = &"EcoTyreSupplier"
+displayName = "Tyre Deal"
+effects = Array[ExtResource("3_7p76q")]([SubResource("ecofx_pit3")])
+baseCost = 200
+costGrowth = 2.0
+maxLevel = 2
+prerequisites = Array[ExtResource("2_32kba")]([SubResource("eco_shop")])
+description = "A tyre brand pays to be seen in your pits"
+icon = ExtResource("eco_pit")
+
+[sub_resource type="Resource" id="eco_fuel"]
+script = ExtResource("2_32kba")
+saveID = &"EcoFuelSupplier"
+displayName = "Fuel Deal"
+effects = Array[ExtResource("3_7p76q")]([SubResource("ecofx_pit3")])
+baseCost = 200
+costGrowth = 2.0
+maxLevel = 2
+prerequisites = Array[ExtResource("2_32kba")]([SubResource("eco_shop")])
+description = "A fuel brand pays to be seen in your pits"
+icon = ExtResource("eco_pit")
+
+[sub_resource type="Resource" id="eco_perfect"]
+script = ExtResource("2_32kba")
+saveID = &"EcoPerfectStop"
+displayName = "Perfect Stop"
+effects = Array[ExtResource("3_7p76q")]([SubResource("ecofx_perfect5")])
+baseCost = 80
+costGrowth = 2.5
+maxLevel = 3
+prerequisites = Array[ExtResource("2_32kba")]([SubResource("eco_shop")])
+description = "Win a prize when you tap a pit stop at the perfect moment"
+icon = ExtResource("eco_pit")
+
 [resource]
 script = ExtResource("1_ei8lx")
-upgrades = Array[ExtResource("2_32kba")]([SubResource("Resource_buyj2"), SubResource("Resource_buyr2"), SubResource("Resource_buys2"), SubResource("Resource_buysu2"), SubResource("Resource_club3"), SubResource("Resource_buymx2"), SubResource("Resource_buys2k2"), SubResource("Resource_buyg4_2"), SubResource("Resource_gp3"), SubResource("Resource_buyg3_2"), SubResource("Resource_buyf4_2"), SubResource("Resource_buyf2_2"), SubResource("Resource_buym2"), SubResource("Resource_buyf1_2"), SubResource("Resource_buylm2"), SubResource("Resource_lmpw3"), SubResource("Resource_lmcn3"), SubResource("Resource_buyhy2"), SubResource("Resource_hypw3"), SubResource("Resource_hycn3"), SubResource("Resource_rpw3"), SubResource("Resource_rcn3"), SubResource("Resource_spw3"), SubResource("Resource_mxpw3"), SubResource("Resource_mxcn3"), SubResource("Resource_scn3"), SubResource("Resource_suw3"), SubResource("Resource_scn3b"), SubResource("Resource_g4pw3"), SubResource("Resource_g4cn3"), SubResource("Resource_g3pw3"), SubResource("Resource_g3cn3"), SubResource("Resource_f4pw3"), SubResource("Resource_f4cn3"), SubResource("Resource_mpw3"), SubResource("Resource_mcn3"), SubResource("Resource_s2kpw3"), SubResource("Resource_s2kcn3"), SubResource("Resource_f2pw3"), SubResource("Resource_f2cn3"), SubResource("Resource_f1pw3"), SubResource("Resource_f1cn3"), SubResource("Resource_jpw3"), SubResource("Resource_jcn3"), SubResource("Resource_bpay2"), SubResource("Resource_pfb2_2"), SubResource("Resource_pfs_2"), SubResource("Resource_pfb3_2"), SubResource("Resource_ptb2_2"), SubResource("Resource_pts_2"), SubResource("Resource_ptb3_2"), SubResource("Resource_pmb_2"), SubResource("Resource_vc12_2"), SubResource("Resource_vc16_2"), SubResource("Resource_vc20_2"), SubResource("drv_school"), SubResource("drv_fit"), SubResource("drv_throttle"), SubResource("drv_corner"), SubResource("drv_brake"), SubResource("drv_weight"), SubResource("drv_trail"), SubResource("drv_aware"), SubResource("drv_recover"), SubResource("drv_slip"), SubResource("drv_overtake"), SubResource("drv_sling"), SubResource("drv_tyre"), SubResource("drv_fuel"), SubResource("drv_pit"), SubResource("drv_pro")])
+upgrades = Array[ExtResource("2_32kba")]([SubResource("Resource_buyj2"), SubResource("Resource_buyr2"), SubResource("Resource_buys2"), SubResource("Resource_buysu2"), SubResource("Resource_club3"), SubResource("Resource_buymx2"), SubResource("Resource_buys2k2"), SubResource("Resource_buyg4_2"), SubResource("Resource_gp3"), SubResource("Resource_buyg3_2"), SubResource("Resource_buyf4_2"), SubResource("Resource_buyf2_2"), SubResource("Resource_buym2"), SubResource("Resource_buyf1_2"), SubResource("Resource_buylm2"), SubResource("Resource_lmpw3"), SubResource("Resource_lmcn3"), SubResource("Resource_buyhy2"), SubResource("Resource_hypw3"), SubResource("Resource_hycn3"), SubResource("Resource_rpw3"), SubResource("Resource_rcn3"), SubResource("Resource_spw3"), SubResource("Resource_mxpw3"), SubResource("Resource_mxcn3"), SubResource("Resource_scn3"), SubResource("Resource_suw3"), SubResource("Resource_scn3b"), SubResource("Resource_g4pw3"), SubResource("Resource_g4cn3"), SubResource("Resource_g3pw3"), SubResource("Resource_g3cn3"), SubResource("Resource_f4pw3"), SubResource("Resource_f4cn3"), SubResource("Resource_mpw3"), SubResource("Resource_mcn3"), SubResource("Resource_s2kpw3"), SubResource("Resource_s2kcn3"), SubResource("Resource_f2pw3"), SubResource("Resource_f2cn3"), SubResource("Resource_f1pw3"), SubResource("Resource_f1cn3"), SubResource("Resource_jpw3"), SubResource("Resource_jcn3"), SubResource("Resource_bpay2"), SubResource("Resource_pfb2_2"), SubResource("Resource_pfs_2"), SubResource("Resource_pfb3_2"), SubResource("Resource_ptb2_2"), SubResource("Resource_pts_2"), SubResource("Resource_ptb3_2"), SubResource("Resource_pmb_2"), SubResource("Resource_vc12_2"), SubResource("Resource_vc16_2"), SubResource("Resource_vc20_2"), SubResource("drv_school"), SubResource("drv_fit"), SubResource("drv_throttle"), SubResource("drv_corner"), SubResource("drv_brake"), SubResource("drv_weight"), SubResource("drv_trail"), SubResource("drv_aware"), SubResource("drv_recover"), SubResource("drv_slip"), SubResource("drv_overtake"), SubResource("drv_sling"), SubResource("drv_tyre"), SubResource("drv_fuel"), SubResource("drv_pit"), SubResource("drv_pro"), SubResource("eco_stickers"), SubResource("eco_banners"), SubResource("eco_merch"), SubResource("eco_tv"), SubResource("eco_title"), SubResource("eco_world"), SubResource("eco_pass1"), SubResource("eco_pass2"), SubResource("eco_shop"), SubResource("eco_tyre"), SubResource("eco_fuel"), SubResource("eco_perfect")])
 metadata/_custom_type_script = "uid://d1y0lsc7p8q0c"

@@ -29,7 +29,11 @@ enum AttributeType {
 	DRIVER_FUEL_SAVING,
 	DRIVER_PIT_LANE,
 	CLUB_TRACK,
-	GP_TRACK
+	GP_TRACK,
+	LAP_PAY,
+	PASS_PAY,
+	PIT_STOP_PAY,
+	PERFECT_STOP_PAY
 }
 
 enum CurrencyType

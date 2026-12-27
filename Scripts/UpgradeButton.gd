@@ -131,7 +131,7 @@ func UpdateVisuals(new_tier: int, button_level: int, afford: bool) -> void:
 				textureButtonNode.set_self_modulate(Color.WHITE)
 			else:
 				upgradeLevelNode.set_text("%d/%d" % [button_level, upgradeData.maxLevel])
-				costNode.set_text("$%d" % upgradeData.baseCost)
+				costNode.set_text("$%d" % upgradeData.cost_at(button_level))
 				costNode.add_theme_color_override("font_color", AFFORD_GREEN if can_afford else TOO_EXPENSIVE_RED)
 				textureButtonNode.set_self_modulate(Color.WHITE if can_afford else MUTED_TEXT)
 			upgradeLevelNode.add_theme_color_override("font_color", WHITE_TEXT)
@@ -145,7 +145,7 @@ func UpdateVisuals(new_tier: int, button_level: int, afford: bool) -> void:
 			upgradeNameNode.add_theme_color_override("font_color", MUTED_TEXT)
 			upgradeLevelNode.set_text("%d/%d" % [button_level, upgradeData.maxLevel])
 			upgradeLevelNode.add_theme_color_override("font_color", MUTED_TEXT)
-			costNode.set_text("$%d" % upgradeData.baseCost)
+			costNode.set_text("$%d" % upgradeData.cost_at(button_level))
 			costNode.add_theme_color_override("font_color", MUTED_TEXT)
 		RevealTier.MARKED:
 			textureButtonNode.visible = false
