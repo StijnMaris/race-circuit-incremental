@@ -71,6 +71,15 @@ func _run() -> void:
 	simulator._pit._finish_pit_stop(kart, true)
 	_check("perfect stop adds 15", economy.currentMoney - before, 15.0)
 
+	economy.set_process(false)
+	economy._recent_earnings.clear()
+	economy._race_seconds = 100.0
+	economy._earn(30)
+	GameEvents.CheatAddCurrency.emit(500)
+	_check("income ignores cheats", economy.income_per_minute(), 30.0)
+	economy._race_seconds = 161.0
+	_check("old income drops out", economy.income_per_minute(), 0.0)
+
 	var saved: Dictionary = manager.export_levels()
 	var fresh := UpgradeManager.new()
 	fresh.upgradeDatabase = manager.upgradeDatabase

@@ -28,6 +28,7 @@ const MONEY_FLASH: Color = Color(0.9, 0.07, 0.1)
 var _garage_homes: Dictionary = {}
 var _garage_scales: Dictionary = {}
 var track_node: Node = null
+var _economy: Economy = null
 var _hint_label: Label = null
 var _default_hint_text: String = ""
 var laps: int = 0
@@ -44,8 +45,8 @@ func _ready() -> void:
 		_limit_clicks_to_art(garage as TextureButton)
 	GameEvents.CurrencyChanged.connect(OnMoneyChanged)
 	GameEvents.LapCompleted.connect(OnLapCompleted)
-	GameEvents.IncomePerLapChanged.connect(OnIncomePerLapChanged)
 	if get_parent() != null:
+		_economy = get_parent().get_node_or_null("Economy") as Economy
 		track_node = get_parent().get_node_or_null("Track")
 	_hint_label = get_node_or_null("HintPanel/HintLabel") as Label
 	if _hint_label != null:
@@ -56,7 +57,7 @@ func _ready() -> void:
 			if cinematic_camera.has_signal("mode_changed"):
 				cinematic_camera.connect("mode_changed", Callable(self, "_on_cinematic_mode_changed"))
 	OnMoneyChanged(0)
-	OnIncomePerLapChanged(1)
+	_update_income_label()
 	_update_laps_label()
 	_update_car_count()
 	_build_popup_layer()
@@ -122,6 +123,7 @@ func _process(delta: float) -> void:
 	if poll_time >= STATS_POLL_INTERVAL:
 		poll_time = 0.0
 		_update_car_count()
+		_update_income_label()
 	_update_boost_meter()
 	_pin_garage_to_world()
 
@@ -191,9 +193,9 @@ func _update_laps_label() -> void:
 	if lapsLabel != null:
 		lapsLabel.set_text("%d" % laps)
 
-func OnIncomePerLapChanged(amount: int) -> void:
-	if incomeLabel != null:
-		incomeLabel.set_text("$%d" % amount)
+func _update_income_label() -> void:
+	if incomeLabel != null and _economy != null:
+		incomeLabel.set_text(CarCard.money(_economy.income_per_minute()))
 
 func _update_car_count() -> void:
 	if carsLabel == null or track_node == null:

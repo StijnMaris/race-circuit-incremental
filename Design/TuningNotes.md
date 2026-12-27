@@ -389,6 +389,7 @@ Corner pins for the shared racing line, found from the centre-line shape alone (
   - Pit reordering: `SimOvertaking._detect_completed_passes` drops a kart from pass tracking while it is in a pit state, so position changes through the pits never count.
   - Pit adjacent: skip when either kart is inside the pit merge cooldown (pit_merge_timer > 0); it is not a clean on-track pass.
   - No cap per lap and no first-lap rule (both removed 2026-12-23): unpaid overtakes looked random to the player.
+- **income_per_minute** (race screen): money really earned in the last 60 seconds of racing, without cheats. In the first minute it divides by the time raced so far, with at least 15 seconds so the first lap does not show a spike.
 - **Economy branch (2026-12-27)**: 12 upgrades with saveID prefix `Eco`, all growing from Sponsor Stickers.
   - Lap pay bonuses add up (+300% in total, so 4x) and multiply the Better Base Pay tier.
   - Pit stop pay is a share (21% in total) of the lap pay that car earned since its last stop, never a fixed fee, so longer stints do not lower income. The Perfect Stop prize is a flat extra.

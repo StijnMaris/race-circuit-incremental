@@ -1,6 +1,11 @@
 class_name Economy extends Node
 
+const INCOME_WINDOW_SECONDS: float = 60.0
+const INCOME_MIN_SECONDS: float = 15.0
+
 var currentMoney: int
+var _race_seconds: float = 0.0
+var _recent_earnings: Array[Vector2] = []
 var income_tier: int = 1
 var _circuit_lap_length: float = 0.0
 var _base_pay_balance: float = 0.0
@@ -22,7 +27,19 @@ func _ready() -> void:
 	GameEvents.PitStopFinished.connect(OnPitStopFinished)
 
 func _process(delta: float) -> void:
-	pass
+	_race_seconds += delta
+
+func income_per_minute() -> float:
+	while not _recent_earnings.is_empty() and _recent_earnings[0].x < _race_seconds - INCOME_WINDOW_SECONDS:
+		_recent_earnings.pop_front()
+	var total: float = 0.0
+	for earning in _recent_earnings:
+		total += earning.y
+	return total * 60.0 / clampf(_race_seconds, INCOME_MIN_SECONDS, INCOME_WINDOW_SECONDS)
+
+func _earn(amount: int) -> void:
+	_recent_earnings.append(Vector2(_race_seconds, float(amount)))
+	AddMoney(amount)
 
 func _base_pay_rate() -> float:
 	return (configData.base_pay_rate_per_px if configData != null else 0.0007) * float(income_tier) * (1.0 + _income_bonus(GameEnums.AttributeType.LAP_PAY))
@@ -42,7 +59,7 @@ func OnPitStopFinished(vehicle: Node2D, perfect: bool) -> void:
 	var paid: int = int(floor(_pit_pay_balance))
 	_pit_pay_balance -= float(paid)
 	if paid > 0:
-		AddMoney(paid)
+		_earn(paid)
 		GameEvents.PitPayPaid.emit(vehicle, paid)
 
 func OnCircuitLapLengthChanged(lap_length: float) -> void:
@@ -67,7 +84,7 @@ func OnLapCompleted(vehicle: Node2D) -> void:
 	var paid: int = int(floor(earned))
 	_base_pay_balance = earned - float(paid)
 	if paid > 0:
-		AddMoney(paid)
+		_earn(paid)
 		GameEvents.LapPayPaid.emit(vehicle, paid)
 
 func OnCheatAddCurrency(amount: int) -> void:
@@ -111,5 +128,5 @@ func OnOvertakeCompleted(passing_vehicle: Node2D, passed_vehicle: Node2D) -> voi
 	if configData != null:
 		bonus = configData.pass_bonus_amount
 	bonus += int(_income_bonus(GameEnums.AttributeType.PASS_PAY))
-	AddMoney(bonus)
+	_earn(bonus)
 	GameEvents.PassBonusPaid.emit(passing_vehicle, passed_vehicle, bonus)
