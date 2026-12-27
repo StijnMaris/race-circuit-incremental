@@ -4,14 +4,8 @@ const STATS_POLL_INTERVAL: float = 0.25
 const MONEY_FLASH_DURATION: float = 0.8
 const TRACK_NAMES: Array[String] = ["Kart track", "Club track", "GP track"]
 
-const INK: Color = Color(0.07, 0.07, 0.08)
-const LIVERY_WHITE: Color = Color(0.95, 0.94, 0.90)
-const RACING_RED: Color = Color(0.84, 0.16, 0.16)
-const STRIPE_YELLOW: Color = Color(0.95, 0.79, 0.30)
-
-const CHEQUER_BLOCK_SIZE: float = 8.0
-const CHEQUER_LEFT_INSET: float = 4.0
-const CHEQUER_TOP_INSET: float = 2.0
+const MONEY_TEXT: Color = Color(0.05, 0.05, 0.06)
+const MONEY_FLASH: Color = Color(0.9, 0.07, 0.1)
 
 @export var moneyLabel: Label
 @export var lapsLabel: Label
@@ -22,7 +16,7 @@ const CHEQUER_TOP_INSET: float = 2.0
 
 @onready var dev_panel: PanelContainer = $DevPanel
 @onready var follow_info_panel: FollowInfoPanel = $FollowInfoPanel
-@onready var stats_panel: Control = get_node_or_null("TopLeftPanel") as Control
+@onready var stats_panel: Control = get_node_or_null("StatsBar") as Control
 @onready var hint_panel: Control = get_node_or_null("HintPanel") as Control
 @onready var settings_button: Control = get_node_or_null("SettingsButton") as Control
 
@@ -35,7 +29,6 @@ var _garage_homes: Dictionary = {}
 var _garage_scales: Dictionary = {}
 var track_node: Node = null
 var _hint_label: Label = null
-var _chequer_strip: Control = null
 var _default_hint_text: String = ""
 var laps: int = 0
 var poll_time: float = 0.0
@@ -66,7 +59,6 @@ func _ready() -> void:
 	OnIncomePerLapChanged(1)
 	_update_laps_label()
 	_update_car_count()
-	_build_chequer_strip()
 	_build_popup_layer()
 	GameEvents.PassBonusPaid.connect(OnPassBonusPaid)
 	GameEvents.LapPayPaid.connect(_show_pay)
@@ -109,8 +101,6 @@ func OnUpgradesMenuVisibilityChanged(is_open: bool) -> void:
 		follow_info_panel.set_suppressed(is_open)
 	if stats_panel != null:
 		stats_panel.visible = hud_visible
-	if _chequer_strip != null:
-		_chequer_strip.visible = hud_visible
 	if _popup_layer != null:
 		_popup_layer.visible = hud_visible
 	if hint_panel != null:
@@ -118,29 +108,6 @@ func OnUpgradesMenuVisibilityChanged(is_open: bool) -> void:
 	if settings_button != null:
 		settings_button.visible = hud_visible
 	_update_track_view_button()
-
-func _build_chequer_strip() -> void:
-	var panel: Control = stats_panel
-	if panel == null:
-		return
-	var block_count: int = int(floor((panel.size.x - 2.0 * CHEQUER_LEFT_INSET) / CHEQUER_BLOCK_SIZE))
-	if block_count <= 0:
-		return
-	var strip: HBoxContainer = HBoxContainer.new()
-	strip.name = "ChequerStrip"
-	strip.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	strip.add_theme_constant_override("separation", 0)
-	strip.position = panel.position + Vector2(CHEQUER_LEFT_INSET, CHEQUER_TOP_INSET)
-	strip.size = Vector2(block_count * CHEQUER_BLOCK_SIZE, CHEQUER_BLOCK_SIZE)
-	for i in block_count:
-		var square: ColorRect = ColorRect.new()
-		square.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		square.custom_minimum_size = Vector2(CHEQUER_BLOCK_SIZE, CHEQUER_BLOCK_SIZE)
-		square.size = square.custom_minimum_size
-		square.color = RACING_RED if i % 2 == 0 else LIVERY_WHITE
-		strip.add_child(square)
-	add_child(strip)
-	_chequer_strip = strip
 
 func _unhandled_input(event: InputEvent) -> void:
 	var key_event := event as InputEventKey
@@ -187,7 +154,7 @@ func _set_garage_clickable(clickable: bool) -> void:
 
 func OnMoneyChanged(newMoney: int) -> void:
 	if moneyLabel != null:
-		moneyLabel.set_text("Earnings: $%d" % newMoney)
+		moneyLabel.set_text("$%d" % newMoney)
 
 func OnPassBonusPaid(passing_vehicle: Node2D, _passed_vehicle: Node2D, amount: int) -> void:
 	_show_pay(passing_vehicle, amount)
@@ -211,9 +178,9 @@ func _flash_money_label() -> void:
 		return
 	if _money_flash_tween != null:
 		_money_flash_tween.kill()
-	moneyLabel.add_theme_color_override("font_color", PassPayPopup.TEXT_COLOR)
+	moneyLabel.add_theme_color_override("font_color", MONEY_FLASH)
 	_money_flash_tween = create_tween()
-	_money_flash_tween.tween_property(moneyLabel, "theme_override_colors/font_color", STRIPE_YELLOW, MONEY_FLASH_DURATION).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+	_money_flash_tween.tween_property(moneyLabel, "theme_override_colors/font_color", MONEY_TEXT, MONEY_FLASH_DURATION).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
 
 func OnLapCompleted(_vehicle: Node2D) -> void:
 	laps += 1
@@ -221,11 +188,11 @@ func OnLapCompleted(_vehicle: Node2D) -> void:
 
 func _update_laps_label() -> void:
 	if lapsLabel != null:
-		lapsLabel.set_text("Laps: %d" % laps)
+		lapsLabel.set_text("%d" % laps)
 
 func OnIncomePerLapChanged(amount: int) -> void:
 	if incomeLabel != null:
-		incomeLabel.set_text("Per lap: $%d" % amount)
+		incomeLabel.set_text("$%d" % amount)
 
 func _update_car_count() -> void:
 	if carsLabel == null or track_node == null:
@@ -233,7 +200,7 @@ func _update_car_count() -> void:
 	var count: int = track_node.get_kart_count()
 	if count != last_car_count:
 		last_car_count = count
-		carsLabel.set_text("Karts: %d" % count)
+		carsLabel.set_text("%d" % count)
 
 func _update_boost_meter() -> void:
 	if boostBar == null or track_node == null:

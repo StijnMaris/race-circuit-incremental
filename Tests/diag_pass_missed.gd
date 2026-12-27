@@ -51,7 +51,7 @@ func _on_paid(_passing: Node2D, _passed: Node2D, amount: int) -> void:
 	_paid_flag = true
 	_paid_total += amount
 	var label: Label = _ui.get("moneyLabel") as Label
-	if label == null or label.text != "Earnings: $%d" % int(_economy.get("currentMoney")):
+	if label == null or label.text != "$%d" % int(_economy.get("currentMoney")):
 		_hud_mismatch += 1
 
 

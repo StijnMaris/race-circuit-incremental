@@ -11,17 +11,20 @@ enum RevealTier {
 	HIDDEN
 }
 
-const INK := Color(0.07, 0.07, 0.08)
-const ASPHALT := Color(0.17, 0.18, 0.20)
-const ASPHALT_RAISED := Color(0.24, 0.25, 0.28)
-const ASPHALT_DEEP := Color(0.11, 0.115, 0.13)
-const RACING_RED := Color(0.84, 0.16, 0.16)
-const RED_SHADE := Color(0.58, 0.09, 0.10)
-const LIVERY_WHITE := Color(0.95, 0.94, 0.90)
-const MUTED_TEXT := Color(0.62, 0.64, 0.67)
-const STRIPE_YELLOW := Color(0.95, 0.79, 0.30)
-const AFFORD_GREEN := Color(0.40, 0.85, 0.45)
-const SHADOW := Color(0, 0, 0, 0.5)
+const INK := Color(0.05, 0.05, 0.06)
+const CARD := Color(0.12, 0.12, 0.135)
+const CARD_HOVER := Color(0.18, 0.18, 0.2)
+const CARD_DEEP := Color(0.05, 0.05, 0.06)
+const HEADER := Color(0.22, 0.22, 0.24)
+const ACCENT := Color(0.9, 0.07, 0.1)
+const AFFORD_GREEN := Color(0.35, 0.9, 0.45)
+const WHITE_TEXT := Color(0.97, 0.97, 0.97)
+const MUTED_TEXT := Color(0.7, 0.7, 0.72)
+const TOO_EXPENSIVE_RED := Color(1.0, 0.45, 0.4)
+const GLOBAL_CLASS_COLOR := Color(0.9, 0.07, 0.1)
+const CLASS_HUE_START: float = 0.55
+const CLASS_HUE_STEP: float = 0.618
+const SLANT := Vector2(0.2, 0.0)
 
 const TrackScript := preload("res://Scripts/Track.gd")
 const TRACK_TAG_FONT: FontFile = preload("res://Resources/UI/fonts/Silkscreen-Bold.ttf")
@@ -61,6 +64,7 @@ var _track_tag: Label = null
 @export var backgroundNode: Panel
 @export var questionNode: Label
 @export var iconPlateNode: Panel
+@export var headerNode: Panel
 
 func _ready() -> void:
 	set_notify_transform(true)
@@ -119,18 +123,18 @@ func UpdateVisuals(new_tier: int, button_level: int, afford: bool) -> void:
 			textureButtonNode.visible = true
 			textureButtonNode.texture_normal = _icon_for(upgradeData)
 			upgradeNameNode.set_text(upgradeData.displayName)
-			upgradeNameNode.add_theme_color_override("font_color", LIVERY_WHITE)
+			upgradeNameNode.add_theme_color_override("font_color", INK if button_level >= upgradeData.maxLevel else WHITE_TEXT)
 			if button_level >= upgradeData.maxLevel:
 				upgradeLevelNode.set_text("%d/%d" % [button_level, upgradeData.maxLevel])
 				costNode.set_text("MAX")
-				costNode.add_theme_color_override("font_color", STRIPE_YELLOW)
-				textureButtonNode.set_self_modulate(STRIPE_YELLOW)
+				costNode.add_theme_color_override("font_color", MUTED_TEXT)
+				textureButtonNode.set_self_modulate(Color.WHITE)
 			else:
 				upgradeLevelNode.set_text("%d/%d" % [button_level, upgradeData.maxLevel])
 				costNode.set_text("$%d" % upgradeData.baseCost)
-				costNode.add_theme_color_override("font_color", AFFORD_GREEN if can_afford else RACING_RED)
-				textureButtonNode.set_self_modulate(LIVERY_WHITE if can_afford else MUTED_TEXT)
-			upgradeLevelNode.add_theme_color_override("font_color", LIVERY_WHITE)
+				costNode.add_theme_color_override("font_color", AFFORD_GREEN if can_afford else TOO_EXPENSIVE_RED)
+				textureButtonNode.set_self_modulate(Color.WHITE if can_afford else MUTED_TEXT)
+			upgradeLevelNode.add_theme_color_override("font_color", WHITE_TEXT)
 		RevealTier.VISIBLE_LOCKED:
 			if questionNode != null:
 				questionNode.visible = false
@@ -198,7 +202,7 @@ func _make_track_tag(track_level: int) -> Label:
 	tag.add_theme_constant_override("outline_size", 0)
 	var fill := StyleBoxFlat.new()
 	fill.bg_color = TRACK_COLORS[track_level]
-	fill.set_corner_radius_all(4)
+	fill.skew = SLANT
 	tag.add_theme_stylebox_override("normal", fill)
 	tag.text = TRACK_NAMES[track_level].to_upper()
 	return tag
@@ -216,40 +220,42 @@ func _apply_style() -> void:
 	var render_tier: int = tier
 	if not cluster_owned and tier == RevealTier.VISIBLE_LOCKED:
 		render_tier = RevealTier.MARKED
-	var bg: Color = ASPHALT
-	match render_tier:
-		RevealTier.AVAILABLE:
-			bg = RACING_RED if maxed else ASPHALT
-		RevealTier.VISIBLE_LOCKED, RevealTier.MARKED, RevealTier.HIDDEN:
-			bg = ASPHALT_DEEP
-	if is_hovered and not maxed:
-		bg = ASPHALT_RAISED
-	var border: Color = STRIPE_YELLOW if (is_selected or is_hovered) else INK
-	backgroundNode.add_theme_stylebox_override("panel", _make_card_style(bg, border))
+	var bg: Color = CARD if render_tier == RevealTier.AVAILABLE else CARD_DEEP
+	if is_hovered:
+		bg = CARD_HOVER
+	var card_style := StyleBoxFlat.new()
+	card_style.bg_color = bg
+	if is_selected or is_hovered:
+		card_style.border_color = ACCENT
+		card_style.set_border_width_all(3)
+		card_style.set_expand_margin_all(6.0)
+	backgroundNode.add_theme_stylebox_override("panel", card_style)
+	_apply_header_style(render_tier, maxed)
 
-func _make_card_style(fill: Color, border: Color) -> StyleBoxFlat:
+func _apply_header_style(render_tier: int, maxed: bool) -> void:
+	if headerNode == null:
+		return
+	var is_revealed: bool = render_tier == RevealTier.AVAILABLE or render_tier == RevealTier.VISIBLE_LOCKED
+	var class_color: Color = class_color_for(upgradeData) if is_revealed else HEADER
 	var style := StyleBoxFlat.new()
-	style.bg_color = fill
-	style.border_color = border
-	style.set_border_width_all(3)
-	style.border_width_bottom = 6
-	style.set_corner_radius_all(4)
-	style.anti_aliasing = false
-	style.shadow_color = SHADOW
-	style.shadow_size = 1
-	style.shadow_offset = Vector2(4, 4)
-	return style
+	style.skew = SLANT
+	style.bg_color = WHITE_TEXT if maxed and render_tier == RevealTier.AVAILABLE else HEADER
+	style.border_color = class_color
+	style.border_width_bottom = 5
+	headerNode.add_theme_stylebox_override("panel", style)
+
+static func class_color_for(data: UpgradeData) -> Color:
+	var index: int = UpgradeTreeLayout.GROUP_PROGRESSION.find(String(UpgradeTreeLayout.group_key(data)))
+	if index < 0:
+		return GLOBAL_CLASS_COLOR
+	return Color.from_hsv(fposmod(CLASS_HUE_START + index * CLASS_HUE_STEP, 1.0), 0.55, 1.0)
 
 func _apply_icon_plate_style() -> void:
 	if iconPlateNode == null:
 		return
 	var style := StyleBoxFlat.new()
-	style.bg_color = ASPHALT_DEEP
-	style.border_color = INK
-	style.set_border_width_all(2)
-	style.set_corner_radius_all(4)
-	style.anti_aliasing = false
-	style.shadow_size = 0
+	style.bg_color = CARD_DEEP
+	style.skew = SLANT
 	iconPlateNode.add_theme_stylebox_override("panel", style)
 
 func _icon_for(data: UpgradeData) -> Texture2D:

@@ -2,7 +2,6 @@
 
 [ext_resource type="Script" uid="uid://cdpkpwlygvmmh" path="res://Scripts/MainViewUi.gd" id="1_h2o1d"]
 [ext_resource type="Texture2D" uid="uid://xoib7mqi50ta" path="res://Content/Art/pitbuilding.png" id="3_qvblb"]
-[ext_resource type="FontFile" uid="uid://cmv3yxhhac4mx" path="res://Resources/UI/fonts/Silkscreen-Bold.ttf" id="5_bold"]
 [ext_resource type="PackedScene" path="res://Scenes/FollowInfoPanel.tscn" id="6_info"]
 
 [node name="MainViewUI" type="Control" unique_id=404038304 node_paths=PackedStringArray("moneyLabel", "lapsLabel", "incomeLabel", "carsLabel", "boostBar", "boostValueLabel")]
@@ -16,71 +15,143 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 script = ExtResource("1_h2o1d")
-moneyLabel = NodePath("TopLeftPanel/StatsVBox/MoneyLabel")
-lapsLabel = NodePath("TopLeftPanel/StatsVBox/StatsRow1/LapsLabel")
-incomeLabel = NodePath("TopLeftPanel/StatsVBox/StatsRow1/IncomeLabel")
-carsLabel = NodePath("TopLeftPanel/StatsVBox/StatsRow2/CarsLabel")
-boostBar = NodePath("TopLeftPanel/StatsVBox/BoostBar")
-boostValueLabel = NodePath("TopLeftPanel/StatsVBox/StatsRow2/BoostValueLabel")
+moneyLabel = NodePath("StatsBar/Blocks/Money/VBox/MoneyLabel")
+lapsLabel = NodePath("StatsBar/Blocks/Laps/VBox/LapsLabel")
+incomeLabel = NodePath("StatsBar/Blocks/Income/VBox/IncomeLabel")
+carsLabel = NodePath("StatsBar/Blocks/Karts/VBox/CarsLabel")
+boostBar = NodePath("StatsBar/Blocks/Boost/VBox/BoostBar")
+boostValueLabel = NodePath("StatsBar/Blocks/Boost/VBox/BoostValueLabel")
 
-[node name="TopLeftPanel" type="PanelContainer" parent="."]
-layout_mode = 0
-offset_left = 16.0
-offset_top = 16.0
-offset_right = 376.0
-offset_bottom = 176.0
+[node name="StatsBar" type="PanelContainer" parent="."]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_bottom = 80.0
+grow_horizontal = 2
 mouse_filter = 2
+theme_type_variation = &"HudBar"
 
-[node name="StatsVBox" type="VBoxContainer" parent="TopLeftPanel"]
+[node name="Blocks" type="HBoxContainer" parent="StatsBar"]
 layout_mode = 2
 mouse_filter = 2
 theme_override_constants/separation = 8
 
-[node name="MoneyLabel" type="Label" parent="TopLeftPanel/StatsVBox" unique_id=1200040608]
+[node name="Money" type="PanelContainer" parent="StatsBar/Blocks"]
+custom_minimum_size = Vector2(260, 0)
 layout_mode = 2
 mouse_filter = 2
-theme_override_colors/font_color = Color(0.95, 0.79000002, 0.30000001, 1)
-theme_override_colors/font_outline_color = Color(0.07, 0.07, 0.08, 1)
-theme_override_constants/outline_size = 4
-theme_override_fonts/font = ExtResource("5_bold")
-theme_override_font_sizes/font_size = 22
-text = "Earnings: $0"
+theme_type_variation = &"HudAccentBlock"
 
-[node name="StatsRow1" type="HBoxContainer" parent="TopLeftPanel/StatsVBox"]
+[node name="VBox" type="VBoxContainer" parent="StatsBar/Blocks/Money"]
 layout_mode = 2
 mouse_filter = 2
-theme_override_constants/separation = 24
+theme_override_constants/separation = -4
+alignment = 1
 
-[node name="LapsLabel" type="Label" parent="TopLeftPanel/StatsVBox/StatsRow1"]
+[node name="Caption" type="Label" parent="StatsBar/Blocks/Money/VBox"]
 layout_mode = 2
 mouse_filter = 2
-text = "Laps: 0"
+theme_type_variation = &"HudAccentCaption"
+text = "Earnings"
 
-[node name="IncomeLabel" type="Label" parent="TopLeftPanel/StatsVBox/StatsRow1"]
+[node name="MoneyLabel" type="Label" parent="StatsBar/Blocks/Money/VBox" unique_id=1200040608]
 layout_mode = 2
 mouse_filter = 2
-text = "Per lap: $1"
+theme_type_variation = &"HudAccentValue"
+text = "$0"
 
-[node name="StatsRow2" type="HBoxContainer" parent="TopLeftPanel/StatsVBox"]
+[node name="Income" type="PanelContainer" parent="StatsBar/Blocks"]
+custom_minimum_size = Vector2(150, 0)
 layout_mode = 2
 mouse_filter = 2
-theme_override_constants/separation = 24
+theme_type_variation = &"HudBlock"
 
-[node name="CarsLabel" type="Label" parent="TopLeftPanel/StatsVBox/StatsRow2"]
+[node name="VBox" type="VBoxContainer" parent="StatsBar/Blocks/Income"]
 layout_mode = 2
 mouse_filter = 2
-text = "Karts: 1"
+theme_override_constants/separation = -4
+alignment = 1
 
-[node name="BoostValueLabel" type="Label" parent="TopLeftPanel/StatsVBox/StatsRow2"]
+[node name="Caption" type="Label" parent="StatsBar/Blocks/Income/VBox"]
 layout_mode = 2
-size_flags_horizontal = 3
+mouse_filter = 2
+theme_type_variation = &"SecondaryLabel"
+text = "Per lap"
+
+[node name="IncomeLabel" type="Label" parent="StatsBar/Blocks/Income/VBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"HudValue"
+text = "$1"
+
+[node name="Laps" type="PanelContainer" parent="StatsBar/Blocks"]
+custom_minimum_size = Vector2(130, 0)
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"HudBlock"
+
+[node name="VBox" type="VBoxContainer" parent="StatsBar/Blocks/Laps"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = -4
+alignment = 1
+
+[node name="Caption" type="Label" parent="StatsBar/Blocks/Laps/VBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"SecondaryLabel"
+text = "Laps"
+
+[node name="LapsLabel" type="Label" parent="StatsBar/Blocks/Laps/VBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"HudValue"
+text = "0"
+
+[node name="Karts" type="PanelContainer" parent="StatsBar/Blocks"]
+custom_minimum_size = Vector2(120, 0)
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"HudBlock"
+
+[node name="VBox" type="VBoxContainer" parent="StatsBar/Blocks/Karts"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = -4
+alignment = 1
+
+[node name="Caption" type="Label" parent="StatsBar/Blocks/Karts/VBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"SecondaryLabel"
+text = "Karts"
+
+[node name="CarsLabel" type="Label" parent="StatsBar/Blocks/Karts/VBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"HudValue"
+text = "1"
+
+[node name="Boost" type="PanelContainer" parent="StatsBar/Blocks"]
+custom_minimum_size = Vector2(300, 0)
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"HudBlock"
+
+[node name="VBox" type="VBoxContainer" parent="StatsBar/Blocks/Boost"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 4
+alignment = 1
+
+[node name="BoostValueLabel" type="Label" parent="StatsBar/Blocks/Boost/VBox"]
+layout_mode = 2
 mouse_filter = 2
 theme_type_variation = &"SecondaryLabel"
 text = "Field boost x1.00"
-horizontal_alignment = 2
 
-[node name="BoostBar" type="ProgressBar" parent="TopLeftPanel/StatsVBox"]
-custom_minimum_size = Vector2(0, 8)
+[node name="BoostBar" type="ProgressBar" parent="StatsBar/Blocks/Boost/VBox"]
+custom_minimum_size = Vector2(0, 16)
 layout_mode = 2
 mouse_filter = 2
 max_value = 100.0
@@ -92,11 +163,12 @@ anchors_preset = 2
 anchor_top = 1.0
 anchor_bottom = 1.0
 offset_left = 16.0
-offset_top = -88.0
-offset_right = 560.0
+offset_top = -80.0
+offset_right = 540.0
 offset_bottom = -16.0
 grow_vertical = 0
 mouse_filter = 2
+theme_type_variation = &"TickerPanel"
 
 [node name="HintLabel" type="Label" parent="HintPanel"]
 layout_mode = 2
@@ -150,7 +222,7 @@ offset_bottom = 62.0
 mouse_filter = 2
 theme_override_colors/font_outline_color = Color(0.078431375, 0.08627451, 0.09803922, 1)
 theme_override_constants/outline_size = 8
-theme_override_font_sizes/font_size = 28
+theme_override_font_sizes/font_size = 32
 text = "UPGRADES"
 horizontal_alignment = 1
 vertical_alignment = 1
@@ -178,7 +250,7 @@ offset_bottom = 62.0
 mouse_filter = 2
 theme_override_colors/font_outline_color = Color(0.078431375, 0.08627451, 0.09803922, 1)
 theme_override_constants/outline_size = 8
-theme_override_font_sizes/font_size = 28
+theme_override_font_sizes/font_size = 32
 text = "UPGRADES"
 horizontal_alignment = 1
 vertical_alignment = 1
@@ -206,7 +278,7 @@ offset_bottom = 62.0
 mouse_filter = 2
 theme_override_colors/font_outline_color = Color(0.078431375, 0.08627451, 0.09803922, 1)
 theme_override_constants/outline_size = 8
-theme_override_font_sizes/font_size = 28
+theme_override_font_sizes/font_size = 32
 text = "UPGRADES"
 horizontal_alignment = 1
 vertical_alignment = 1
@@ -217,10 +289,10 @@ layout_mode = 1
 anchors_preset = 1
 anchor_left = 1.0
 anchor_right = 1.0
-offset_left = -184.0
-offset_top = 72.0
-offset_right = -16.0
-offset_bottom = 116.0
+offset_left = -472.0
+offset_top = 12.0
+offset_right = -236.0
+offset_bottom = 64.0
 grow_horizontal = 0
 text = "Kart track"
 
@@ -229,10 +301,10 @@ layout_mode = 1
 anchors_preset = 1
 anchor_left = 1.0
 anchor_right = 1.0
-offset_left = -144.0
-offset_top = 16.0
-offset_right = -16.0
-offset_bottom = 60.0
+offset_left = -228.0
+offset_top = 12.0
+offset_right = -24.0
+offset_bottom = 64.0
 grow_horizontal = 0
 text = "Settings"
 

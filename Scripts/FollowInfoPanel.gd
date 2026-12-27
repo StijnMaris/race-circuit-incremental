@@ -2,8 +2,8 @@ class_name FollowInfoPanel
 extends PanelContainer
 
 const LOW_GAUGE_PERCENT: float = 25.0
-const LOW_GAUGE_COLOR: Color = Color(0.84, 0.16, 0.16)
-const OK_GAUGE_COLOR: Color = Color(0.95, 0.79, 0.30)
+const LOW_GAUGE_COLOR: Color = Color(0.9, 0.07, 0.1)
+const OK_GAUGE_COLOR: Color = Color(0.97, 0.97, 0.97)
 
 @export var class_label: Label
 @export var speed_label: Label
@@ -21,6 +21,8 @@ var _ok_fill: StyleBoxFlat = StyleBoxFlat.new()
 func _ready() -> void:
 	_low_fill.bg_color = LOW_GAUGE_COLOR
 	_ok_fill.bg_color = OK_GAUGE_COLOR
+	for fill: StyleBoxFlat in [_low_fill, _ok_fill]:
+		fill.skew = Vector2(0.2, 0.0)
 	visible = false
 
 func set_target(kart: Kart) -> void:

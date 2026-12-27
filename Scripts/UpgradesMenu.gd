@@ -1,24 +1,23 @@
 extends Control
 
-const PANEL_WIDTH: float = 384.0
-const TOP_BAR_HEIGHT: float = 84.0
+const PANEL_WIDTH: float = 496.0
+const TOP_BAR_HEIGHT: float = 80.0
 const NODE_BLOCK_RADIUS: float = 96.0
 const VIEW_MARGIN: float = 24.0
 const VIEW_MOVE_SECONDS: float = 0.45
 var pan_limit: Vector2 = Vector2(700.0, 500.0)
 var _min_zoom: float = 0.4
 
-const RACING_RED: Color = Color(0.84, 0.16, 0.16)
-const LIVERY_WHITE: Color = Color(0.95, 0.94, 0.90)
-const STRIPE_YELLOW: Color = Color(0.95, 0.79, 0.30)
-const AFFORD_GREEN: Color = Color(0.40, 0.85, 0.45)
+const WHITE_TEXT: Color = Color(0.97, 0.97, 0.97)
+const AFFORD_GREEN: Color = Color(0.35, 0.9, 0.45)
 const CANNOT_AFFORD_RED: Color = Color(1.0, 0.45, 0.4)
 
-const CHEQUER_SQUARE: float = 8.0
-
-const EMBLEM_PATH: String = "TopBar/PitEmblem"
-const HAZARD_STRIP_PATH: String = "DetailPanel/DetailVBox/HazardStrip"
-const KERB_STRIP_PATHS := ["TopBar/KerbStrip", "DetailKerbStrip", "ScreenKerbBottom"]
+const LINE_OWNED: Color = Color(0.97, 0.97, 0.97)
+const LINE_AFFORDABLE: Color = Color(0.35, 0.9, 0.45)
+const LINE_LOCKED: Color = Color(0.5, 0.5, 0.53)
+const LINE_MARKED: Color = Color(0.26, 0.26, 0.28)
+const LINE_WIDTH: float = 8.0
+const LINE_WIDTH_MARKED: float = 4.0
 
 const KART_SPRITE_PATH: String = "res://Content/Art/f1_pixel.png"
 
@@ -57,14 +56,8 @@ var _has_been_opened: bool = false
 var _view_tween: Tween = null
 var _auto_zoom_click_done: bool = false
 
-var _chequer_strip: Control = null
-var _chequer_square_count: int = 0
 var _kart_icon: Texture2D = null
 var _kart_icon_loaded: bool = false
-var _track_line_texture_red: Texture2D = null
-var _track_line_texture_green: Texture2D = null
-var _track_line_texture_purple: Texture2D = null
-var _track_under_construction_texture: Texture2D = null
 
 func _ready() -> void:
 	visibility_changed.connect(OnVisibilityChanged)
@@ -95,74 +88,7 @@ func _ready() -> void:
 	var colorRect := get_node_or_null("ColorRect") as ColorRect
 	if colorRect != null:
 		colorRect.mouse_filter = Control.MOUSE_FILTER_PASS
-	_build_chequer_strip()
-	_apply_menu_art()
-	resized.connect(_on_menu_resized)
 	process_mode = PROCESS_MODE_INHERIT if visible else PROCESS_MODE_DISABLED
-
-func _build_chequer_strip() -> void:
-	var top_bar := get_node_or_null("TopBar") as Control
-	if top_bar == null or _chequer_strip != null:
-		return
-	_chequer_strip = Control.new()
-	_chequer_strip.name = "ChequerStrip"
-	_chequer_strip.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	top_bar.add_child(_chequer_strip)
-	_chequer_strip.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
-	_chequer_strip.offset_bottom = CHEQUER_SQUARE
-	_layout_chequer_squares()
-
-func _on_menu_resized() -> void:
-	_layout_chequer_squares()
-
-func _layout_chequer_squares() -> void:
-	if _chequer_strip == null:
-		return
-	var strip_width: float = size.x
-	if strip_width <= 0.0:
-		strip_width = get_viewport_rect().size.x
-	var count: int = int(ceil(strip_width / CHEQUER_SQUARE))
-	if count == _chequer_square_count:
-		return
-	_chequer_square_count = count
-	for child in _chequer_strip.get_children():
-		_chequer_strip.remove_child(child)
-		child.queue_free()
-	for i in range(count):
-		var square := ColorRect.new()
-		square.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		square.position = Vector2(float(i) * CHEQUER_SQUARE, 0.0)
-		square.size = Vector2(CHEQUER_SQUARE, CHEQUER_SQUARE)
-		square.color = LIVERY_WHITE if i % 2 == 0 else RACING_RED
-		_chequer_strip.add_child(square)
-
-func _apply_menu_art() -> void:
-	var emblem := get_node_or_null(EMBLEM_PATH) as TextureRect
-	if emblem != null:
-		emblem.texture = MenuArt.pit_building_region()
-		emblem.visible = emblem.texture != null
-	var kerb_texture: Texture2D = MenuArt.kerb_dash_texture()
-	for path in KERB_STRIP_PATHS:
-		var kerb_strip := get_node_or_null(path) as TextureRect
-		if kerb_strip != null:
-			kerb_strip.texture = kerb_texture
-			kerb_strip.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
-	var hazard_strip := get_node_or_null(HAZARD_STRIP_PATH) as TextureRect
-	if hazard_strip != null:
-		hazard_strip.texture = MenuArt.hazard_tile()
-		hazard_strip.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
-	var title_label := get_node_or_null("TitleLabel") as Label
-	if title_label != null:
-		_fit_title_label(title_label)
-
-func _fit_title_label(title_label: Label) -> void:
-	var title_font: Font = title_label.get_theme_font("font")
-	if title_font == null:
-		return
-	var font_size: int = title_label.get_theme_font_size("font_size")
-	var text_width: float = ceilf(title_font.get_string_size(title_label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x)
-	if text_width > 0.0:
-		title_label.offset_right = title_label.offset_left + text_width
 
 func _manager() -> UpgradeManager:
 	return upgradeManagerNode as UpgradeManager
@@ -200,7 +126,8 @@ func _input(event: InputEvent) -> void:
 	if event is InputEventMouseButton:
 		var mouseButton := event as InputEventMouseButton
 		if mouseButton.button_index == MOUSE_BUTTON_WHEEL_UP or mouseButton.button_index == MOUSE_BUTTON_WHEEL_DOWN:
-			if mouseButton.pressed:
+			var is_over_detail: bool = detailPanel != null and detailPanel.get_global_rect().has_point(mouseButton.position)
+			if mouseButton.pressed and not is_over_detail:
 				_stop_view_tween()
 				var old_zoom: float = zoom
 				var factor: float = 1.1 if mouseButton.button_index == MOUSE_BUTTON_WHEEL_UP else (1.0 / 1.1)
@@ -253,7 +180,7 @@ func IsOverUpgradeButton(mousePos: Vector2) -> bool:
 func OnMoneyChanged(newMoney: int) -> void:
 	current_money = newMoney
 	if moneyLabel != null:
-		moneyLabel.set_text("Money: $%d" % newMoney)
+		moneyLabel.set_text("$%d" % newMoney)
 	if visible and not buttonMap.is_empty():
 		RefreshAll()
 
@@ -433,18 +360,6 @@ func GenerateConnections() -> void:
 	for child in connectionsNode.get_children():
 		connectionsNode.remove_child(child)
 		child.free()
-	if _track_line_texture_red == null:
-		_track_line_texture_red = MenuArt.track_line_texture(Color(1.0, 0.15, 0.15))
-	if _track_line_texture_green == null:
-		_track_line_texture_green = MenuArt.track_line_texture(Color(0.2, 0.8, 0.35))
-	if _track_under_construction_texture == null:
-		_track_under_construction_texture = MenuArt.track_under_construction_texture()
-	if _track_line_texture_purple == null:
-		_track_line_texture_purple = MenuArt.track_line_texture(Color(0.6, 0.3, 0.9))
-	var line_owned: Color = Color(1.0, 1.0, 1.0, 1.0)
-	var line_available: Color = Color(1.0, 1.0, 1.0, 1.0)
-	var line_locked: Color = Color(1.0, 1.0, 1.0, 1.0)
-	var line_marked: Color = Color(1.0, 1.0, 1.0, 1.0)
 	var positions: Dictionary = _ensure_layout_positions()
 	var owned_set: Dictionary = _build_owned_set()
 	var base_pay: UpgradeData = null
@@ -458,85 +373,24 @@ func GenerateConnections() -> void:
 		if tier == UpgradeNode.RevealTier.HIDDEN:
 			continue
 		var renders_marked: bool = (tier == UpgradeNode.RevealTier.MARKED) or (tier == UpgradeNode.RevealTier.VISIBLE_LOCKED and not _group_has_owned(UpgradeTreeLayout.group_key(upgradeData), owned_set, manager))
-		var track_texture: Texture2D
-		var line_width: float
-		var child_level: int = int(manager.levels.get(upgradeData, 0))
+		var line_color: Color = LINE_LOCKED
 		if renders_marked:
-			track_texture = _track_under_construction_texture
-			line_width = 16.0
-		elif tier == UpgradeNode.RevealTier.VISIBLE_LOCKED:
-			track_texture = _track_line_texture_red
-			line_width = 20.0
-		else:
-			var already_owned: bool = child_level > 0
-			var affordable: bool = already_owned or (current_money >= upgradeData.baseCost)
-			track_texture = _track_line_texture_green if affordable else _track_line_texture_red
-			line_width = 22.0
+			line_color = LINE_MARKED
+		elif int(manager.levels.get(upgradeData, 0)) > 0:
+			line_color = LINE_OWNED
+		elif tier == UpgradeNode.RevealTier.AVAILABLE and current_money >= upgradeData.baseCost:
+			line_color = LINE_AFFORDABLE
 		var prerequisites: Array = upgradeData.prerequisites.duplicate()
 		if base_pay != null and upgradeData != base_pay and prerequisites.is_empty():
 			prerequisites.append(base_pay)
 		for prerequisiteData in prerequisites:
-			var prereq_level: int = int(manager.levels.get(prerequisiteData, 0))
-			var both_maxed: bool = (child_level >= upgradeData.maxLevel) and (prereq_level >= prerequisiteData.maxLevel) and (upgradeData.maxLevel > 0) and (prerequisiteData.maxLevel > 0)
-			var this_texture: Texture2D = track_texture
-			var this_width: float = line_width
-			if both_maxed and not renders_marked:
-				this_texture = _track_line_texture_purple
-				this_width = 22.0
 			var line := Line2D.new()
 			line.add_point(positions.get(prerequisiteData, prerequisiteData.editorPosition) as Vector2)
 			line.add_point(positions.get(upgradeData, upgradeData.editorPosition) as Vector2)
-			line.texture = this_texture
-			line.texture_mode = Line2D.LINE_TEXTURE_TILE
-			line.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
-			line.width = this_width
-			var prereqLevel: int = int(manager.levels.get(prerequisiteData, 0))
-			if tier == UpgradeNode.RevealTier.AVAILABLE and prereqLevel > 0:
-				line.default_color = line_owned
-			elif tier == UpgradeNode.RevealTier.AVAILABLE:
-				line.default_color = line_available
-			elif tier == UpgradeNode.RevealTier.VISIBLE_LOCKED:
-				line.default_color = line_locked
-			else:
-				line.default_color = line_marked
+			line.default_color = line_color
+			line.width = LINE_WIDTH_MARKED if renders_marked else LINE_WIDTH
+			line.antialiased = true
 			connectionsNode.add_child(line)
-
-	var lit_color: Color = Color(1.0, 1.0, 1.0, 1.0)
-	for upgradeData in manager.GetUpgrades():
-		var child_tier: int = int(tierMap.get(upgradeData, UpgradeNode.RevealTier.HIDDEN))
-		var child_renders_marked: bool = (child_tier == UpgradeNode.RevealTier.MARKED) or (child_tier == UpgradeNode.RevealTier.VISIBLE_LOCKED and not _group_has_owned(UpgradeTreeLayout.group_key(upgradeData), owned_set, manager))
-		if child_tier == UpgradeNode.RevealTier.HIDDEN or child_renders_marked:
-			continue
-		var child_level: int = int(manager.levels.get(upgradeData, 0))
-		var is_frontier: bool = (child_tier == UpgradeNode.RevealTier.AVAILABLE) or (child_level > 0)
-		if not is_frontier:
-			continue
-		var child_owned: bool = int(manager.levels.get(upgradeData, 0)) > 0
-		var child_affordable: bool = child_owned or (current_money >= upgradeData.baseCost)
-		var lit_texture: Texture2D = _track_line_texture_green if child_affordable else _track_line_texture_red
-		var child_maxed: bool = child_level >= upgradeData.maxLevel and upgradeData.maxLevel > 0
-		var prerequisites: Array = upgradeData.prerequisites.duplicate()
-		if base_pay != null and upgradeData != base_pay and prerequisites.is_empty():
-			prerequisites.append(base_pay)
-		for prerequisiteData in prerequisites:
-			var prereq_level: int = int(manager.levels.get(prerequisiteData, 0))
-			var prereq_maxed: bool = prereq_level >= prerequisiteData.maxLevel and prerequisiteData.maxLevel > 0
-			if child_maxed and prereq_maxed:
-				lit_texture = _track_line_texture_purple
-				break
-		for prerequisiteData in prerequisites:
-			var prereq_tier: int = int(tierMap.get(prerequisiteData, UpgradeNode.RevealTier.HIDDEN))
-			if prereq_tier == UpgradeNode.RevealTier.HIDDEN:
-				continue
-			var lit_line := Line2D.new()
-			lit_line.add_point(positions.get(prerequisiteData, prerequisiteData.editorPosition) as Vector2)
-			lit_line.add_point(positions.get(upgradeData, upgradeData.editorPosition) as Vector2)
-			lit_line.width = 26.0
-			lit_line.default_color = lit_color
-			lit_line.texture = lit_texture
-			lit_line.texture_mode = Line2D.LINE_TEXTURE_TILE
-			lit_line.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
-			connectionsNode.add_child(lit_line)
 
 func SelectData(upgradeData: UpgradeData) -> void:
 	selected_data = upgradeData
@@ -780,7 +634,7 @@ func RefreshDetailPanel() -> void:
 		detailCostLabel.set_text("Cost: MAXED")
 	else:
 		detailCostLabel.set_text("Cost: $%d" % selected_data.baseCost)
-	detailCostLabel.add_theme_color_override("font_color", STRIPE_YELLOW)
+	detailCostLabel.add_theme_color_override("font_color", WHITE_TEXT)
 
 	if buyButton != null:
 		if maxed:
@@ -798,7 +652,7 @@ func RefreshDetailPanel() -> void:
 
 	if maxed:
 		detailStatusLabel.set_text("Maxed out - this upgrade is complete.")
-		detailStatusLabel.add_theme_color_override("font_color", STRIPE_YELLOW)
+		detailStatusLabel.add_theme_color_override("font_color", WHITE_TEXT)
 	elif tier == UpgradeNode.RevealTier.VISIBLE_LOCKED:
 		var blocker := _first_unowned_prereq(selected_data)
 		if blocker != null:

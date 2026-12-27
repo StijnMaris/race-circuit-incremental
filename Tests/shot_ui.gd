@@ -34,7 +34,43 @@ func _run() -> void:
 	GameEvents.SettingsMenuButtonPressed.emit()
 	await get_tree().create_timer(0.6).timeout
 	await _shot(out_dir.path_join("ui_settings.png"))
+	(main.get_node("SettingsMenu") as Control).hide()
+	for overlay_name: String in ["CreditsMenu", "SaveSlotsMenu"]:
+		var overlay := main.get_node(overlay_name) as Control
+		if overlay.has_method("open"):
+			overlay.call("open")
+		else:
+			overlay.show()
+		await get_tree().create_timer(0.3).timeout
+		await _shot(out_dir.path_join("ui_%s.png" % overlay_name.to_snake_case()))
+		overlay.hide()
+	(menu as CanvasItem).hide()
+	await _shoot_unlocked_garage(main, out_dir)
+	var upgrades_menu := main.get_node("UpgradesMenu") as Control
+	upgrades_menu.hide()
+	GameEvents.UpgradesMenuVisibilityChanged.emit(false)
+	var follow_panel := _find_by_script(main, "FollowInfoPanel.gd") as FollowInfoPanel
+	follow_panel.set_target(track.call("_all_karts")[0] as Kart)
+	await get_tree().create_timer(0.3).timeout
+	await _shot(out_dir.path_join("ui_follow.png"))
 	get_tree().quit()
+
+
+func _shoot_unlocked_garage(main: Node, out_dir: String) -> void:
+	GameEvents.CheatAddCurrency.emit(500000)
+	var cards: Node = main.get_node("UpgradesMenu/Buttons")
+	for purchase_round in 4:
+		for card in cards.get_children():
+			if card is UpgradeNode and card.tier == UpgradeNode.RevealTier.AVAILABLE and card.level < card.upgradeData.maxLevel:
+				GameEvents.UpgradeRequested.emit(card.upgradeData)
+		await get_tree().create_timer(0.3).timeout
+	await get_tree().create_timer(1.0).timeout
+	await _shot(out_dir.path_join("ui_garage_unlocked.png"))
+	for card in cards.get_children():
+		if card is UpgradeNode and card.visible and UpgradeNode.track_level_for(card.upgradeData) >= 0:
+			card.NodeHovered.emit(card)
+	await get_tree().create_timer(0.3).timeout
+	await _shot(out_dir.path_join("ui_garage_kart.png"))
 
 
 func _shot(path: String) -> void:

@@ -5,7 +5,7 @@
 [ext_resource type="Theme" path="res://Resources/UI/RaceTheme.tres" id="3_theme"]
 [ext_resource type="FontFile" path="res://Resources/UI/fonts/Silkscreen-Bold.ttf" id="4_bold"]
 
-[node name="UpgradeButton" type="Node2D" unique_id=1495566354 node_paths=PackedStringArray("upgradeNameNode", "upgradeLevelNode", "textureButtonNode", "costNode", "backgroundNode", "questionNode", "iconPlateNode")]
+[node name="UpgradeButton" type="Node2D" unique_id=1495566354 node_paths=PackedStringArray("upgradeNameNode", "upgradeLevelNode", "textureButtonNode", "costNode", "backgroundNode", "questionNode", "iconPlateNode", "headerNode")]
 script = ExtResource("2_6vefb")
 upgradeNameNode = NodePath("Control/UpgradeName")
 upgradeLevelNode = NodePath("Control/UpgradeLevel")
@@ -14,6 +14,7 @@ costNode = NodePath("Control/Cost")
 backgroundNode = NodePath("Control/Background")
 questionNode = NodePath("Control/QuestionLabel")
 iconPlateNode = NodePath("Control/IconPlate")
+headerNode = NodePath("Control/HeaderPlate")
 
 [node name="Control" type="Control" parent="."]
 layout_mode = 3
@@ -31,20 +32,26 @@ offset_right = 176.0
 offset_bottom = 176.0
 mouse_filter = 2
 
+[node name="HeaderPlate" type="Panel" parent="Control"]
+layout_mode = 0
+offset_right = 176.0
+offset_bottom = 50.0
+mouse_filter = 2
+
 [node name="IconPlate" type="Panel" parent="Control"]
 layout_mode = 0
-offset_left = 36.0
-offset_top = 36.0
-offset_right = 140.0
-offset_bottom = 140.0
+offset_left = 43.0
+offset_top = 56.0
+offset_right = 133.0
+offset_bottom = 142.0
 mouse_filter = 2
 
 [node name="TextureButton" type="TextureButton" parent="Control"]
 layout_mode = 0
-offset_left = 46.0
-offset_top = 46.0
-offset_right = 130.0
-offset_bottom = 130.0
+offset_left = 52.0
+offset_top = 63.0
+offset_right = 124.0
+offset_bottom = 135.0
 texture_normal = ExtResource("1_v14of")
 ignore_texture_size = true
 stretch_mode = 5
@@ -53,12 +60,12 @@ stretch_mode = 5
 visible = false
 layout_mode = 0
 offset_left = 34.0
-offset_top = 38.0
+offset_top = 44.0
 offset_right = 142.0
 offset_bottom = 146.0
 mouse_filter = 2
 theme_override_colors/font_outline_color = Color(0.07, 0.07, 0.08, 1)
-theme_override_constants/outline_size = 3
+theme_override_constants/outline_size = 0
 theme_override_font_sizes/font_size = 72
 text = "?"
 horizontal_alignment = 1
@@ -69,20 +76,23 @@ layout_mode = 1
 anchors_preset = 10
 anchor_right = 1.0
 offset_left = 4.0
-offset_top = 8.0
+offset_top = 5.0
 offset_right = -4.0
-offset_bottom = 34.0
+offset_bottom = 48.0
 grow_horizontal = 2
 mouse_filter = 2
 theme_override_colors/font_color = Color(0.95, 0.94, 0.9, 1)
 theme_override_colors/font_outline_color = Color(0.07, 0.07, 0.08, 1)
-theme_override_constants/outline_size = 3
+theme_override_constants/line_spacing = -2
+theme_override_constants/outline_size = 0
 theme_override_fonts/font = ExtResource("4_bold")
-theme_override_font_sizes/font_size = 14
+theme_override_font_sizes/font_size = 16
 text = "Speed"
 horizontal_alignment = 1
 vertical_alignment = 1
+autowrap_mode = 2
 text_overrun_behavior = 3
+max_lines_visible = 2
 
 [node name="UpgradeLevel" type="Label" parent="Control"]
 layout_mode = 1
@@ -100,7 +110,7 @@ grow_vertical = 0
 mouse_filter = 2
 theme_override_colors/font_color = Color(0.95, 0.94, 0.9, 1)
 theme_override_colors/font_outline_color = Color(0.07, 0.07, 0.08, 1)
-theme_override_constants/outline_size = 3
+theme_override_constants/outline_size = 0
 theme_override_font_sizes/font_size = 16
 text = "0/3"
 horizontal_alignment = 2
@@ -119,9 +129,9 @@ grow_vertical = 0
 mouse_filter = 2
 theme_override_colors/font_color = Color(0.95, 0.94, 0.9, 1)
 theme_override_colors/font_outline_color = Color(0.07, 0.07, 0.08, 1)
-theme_override_constants/outline_size = 3
+theme_override_constants/outline_size = 0
 theme_override_fonts/font = ExtResource("4_bold")
-theme_override_font_sizes/font_size = 18
+theme_override_font_sizes/font_size = 16
 text = "$10"
 vertical_alignment = 1
 

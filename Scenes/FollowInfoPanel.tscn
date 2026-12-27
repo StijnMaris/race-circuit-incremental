@@ -33,9 +33,9 @@ theme_override_constants/separation = 6
 [node name="ClassLabel" type="Label" parent="VBox"]
 layout_mode = 2
 mouse_filter = 2
-theme_override_colors/font_color = Color(0.95, 0.79, 0.3, 1)
+theme_override_colors/font_color = Color(0.97, 0.97, 0.97, 1)
 theme_override_fonts/font = ExtResource("2_bold")
-theme_override_font_sizes/font_size = 20
+theme_override_font_sizes/font_size = 24
 text = "Kart"
 
 [node name="SpeedLabel" type="Label" parent="VBox"]
@@ -68,7 +68,7 @@ theme_type_variation = &"SecondaryLabel"
 text = "Fuel"
 
 [node name="FuelBar" type="ProgressBar" parent="VBox"]
-custom_minimum_size = Vector2(0, 8)
+custom_minimum_size = Vector2(0, 12)
 layout_mode = 2
 mouse_filter = 2
 max_value = 100.0
@@ -82,7 +82,7 @@ theme_type_variation = &"SecondaryLabel"
 text = "Tyres"
 
 [node name="TyreBar" type="ProgressBar" parent="VBox"]
-custom_minimum_size = Vector2(0, 8)
+custom_minimum_size = Vector2(0, 12)
 layout_mode = 2
 mouse_filter = 2
 max_value = 100.0

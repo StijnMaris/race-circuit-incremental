@@ -89,10 +89,10 @@ horizontal_alignment = 1
 layout_mode = 2
 mouse_filter = 2
 theme_type_variation = &"HeadingLabel"
-theme_override_colors/font_color = Color(0.95, 0.79000002, 0.30000001, 1)
+theme_override_colors/font_color = Color(0.97, 0.97, 0.97, 1)
 theme_override_colors/font_outline_color = Color(0.07, 0.07, 0.08, 1)
 theme_override_constants/outline_size = 3
-theme_override_font_sizes/font_size = 20
+theme_override_font_sizes/font_size = 24
 text = "INCREMENTAL"
 horizontal_alignment = 1
 
@@ -104,29 +104,29 @@ layout_mode = 2
 theme_override_constants/separation = 12
 
 [node name="PlayButton" type="Button" parent="CenterVBox/MenuCard/CardVBox"]
-custom_minimum_size = Vector2(0, 50)
+custom_minimum_size = Vector2(0, 60)
 layout_mode = 2
 theme_type_variation = &"PrimaryButton"
 text = "Play"
 
 [node name="ChangeSaveButton" type="Button" parent="CenterVBox/MenuCard/CardVBox"]
 visible = false
-custom_minimum_size = Vector2(0, 50)
+custom_minimum_size = Vector2(0, 60)
 layout_mode = 2
 text = "Change Save"
 
 [node name="SettingsButton" type="Button" parent="CenterVBox/MenuCard/CardVBox"]
-custom_minimum_size = Vector2(0, 50)
+custom_minimum_size = Vector2(0, 60)
 layout_mode = 2
 text = "Settings"
 
 [node name="CreditsButton" type="Button" parent="CenterVBox/MenuCard/CardVBox"]
-custom_minimum_size = Vector2(0, 50)
+custom_minimum_size = Vector2(0, 60)
 layout_mode = 2
 text = "Credits"
 
 [node name="QuitButton" type="Button" parent="CenterVBox/MenuCard/CardVBox"]
-custom_minimum_size = Vector2(0, 50)
+custom_minimum_size = Vector2(0, 60)
 layout_mode = 2
 text = "Quit"
 
