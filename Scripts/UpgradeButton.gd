@@ -11,26 +11,16 @@ enum RevealTier {
 	HIDDEN
 }
 
-const INK := Color(0.05, 0.05, 0.06)
-const CARD := Color(0.12, 0.12, 0.135)
-const CARD_HOVER := Color(0.18, 0.18, 0.2)
-const CARD_DEEP := Color(0.05, 0.05, 0.06)
-const HEADER := Color(0.22, 0.22, 0.24)
 const ACCENT := Color(0.9, 0.07, 0.1)
-const AFFORD_GREEN := Color(0.35, 0.9, 0.45)
-const WHITE_TEXT := Color(0.97, 0.97, 0.97)
-const MUTED_TEXT := Color(0.7, 0.7, 0.72)
-const TOO_EXPENSIVE_RED := Color(1.0, 0.45, 0.4)
-const GLOBAL_CLASS_COLOR := Color(0.9, 0.07, 0.1)
 const CLASS_HUE_START: float = 0.55
 const CLASS_HUE_STEP: float = 0.618
-const SLANT := Vector2(0.2, 0.0)
+const LOCKED_TINT := Color(0.62, 0.66, 0.74)
+const LOCKED_CONTENT := Color(1.0, 1.0, 1.0, 0.5)
+const BLANK_TEXT := Color(0.25, 0.27, 0.3)
 
 const TrackScript := preload("res://Scripts/Track.gd")
-const TRACK_TAG_FONT: FontFile = preload("res://Resources/UI/fonts/Silkscreen-Bold.ttf")
 const TRACK_NAMES: Array[String] = ["Kart Track", "Club Track", "GP Track"]
 const TRACK_SHORT_NAMES: Array[String] = ["KART", "CLUB", "GP"]
-const TRACK_COLORS: Array[Color] = [Color(0.95, 0.79, 0.30), Color(0.36, 0.70, 0.95), Color(0.95, 0.45, 0.40)]
 
 const PALETTE_BG := Color(0.101960786, 0.11372549, 0.13333334, 1.0)
 const PALETTE_SURFACE := Color(0.13725491, 0.14901961, 0.1764706, 1.0)
@@ -52,7 +42,7 @@ var cluster_owned: bool = false
 
 var _previous_tier: int = RevealTier.HIDDEN
 var _flare_tween: Tween = null
-var _track_tag: Label = null
+var _card_home: Vector2 = Vector2.ZERO
 
 @export var kartIcon: Texture2D
 
@@ -61,17 +51,21 @@ var _track_tag: Label = null
 @export var upgradeLevelNode: Label
 @export var textureButtonNode: TextureButton
 @export var costNode: Label
+@export var cardNode: Control
 @export var backgroundNode: Panel
+@export var paperNode: TextureRect
+@export var borderNode: Panel
+@export var stripeNode: ColorRect
+@export var pinNode: TextureRect
+@export var stampNode: TextureRect
+@export var trackTagNode: Label
 @export var questionNode: Label
-@export var iconPlateNode: Panel
-@export var headerNode: Panel
 
 func _ready() -> void:
 	set_notify_transform(true)
-	if textureButtonNode != null:
-		textureButtonNode.mouse_entered.connect(_on_mouse_entered)
-		textureButtonNode.mouse_exited.connect(_on_mouse_exited)
-	_apply_icon_plate_style()
+	_card_home = cardNode.position
+	textureButtonNode.mouse_entered.connect(_on_mouse_entered)
+	textureButtonNode.mouse_exited.connect(_on_mouse_exited)
 
 func _on_pressed() -> void:
 	if Engine.is_editor_hint():
@@ -107,64 +101,57 @@ func UpdateVisuals(new_tier: int, button_level: int, afford: bool) -> void:
 	can_afford = afford
 	if not is_node_ready():
 		return
-	var render_tier: int = tier
-	if not cluster_owned and tier == RevealTier.VISIBLE_LOCKED:
-		render_tier = RevealTier.MARKED
 	visible = tier != RevealTier.HIDDEN
-	modulate = Color.WHITE
-	if upgradeData == null or textureButtonNode == null or upgradeNameNode == null or upgradeLevelNode == null or costNode == null:
-		_previous_tier = tier
-		_apply_style()
-		return
-	match render_tier:
-		RevealTier.AVAILABLE:
-			if questionNode != null:
-				questionNode.visible = false
-			textureButtonNode.visible = true
-			textureButtonNode.texture_normal = _icon_for(upgradeData)
-			upgradeNameNode.set_text(upgradeData.displayName)
-			upgradeNameNode.add_theme_color_override("font_color", INK if button_level >= upgradeData.maxLevel else WHITE_TEXT)
-			if button_level >= upgradeData.maxLevel:
-				upgradeLevelNode.set_text("%d/%d" % [button_level, upgradeData.maxLevel])
-				costNode.set_text("MAX")
-				costNode.add_theme_color_override("font_color", MUTED_TEXT)
-				textureButtonNode.set_self_modulate(Color.WHITE)
-			else:
-				upgradeLevelNode.set_text("%d/%d" % [button_level, upgradeData.maxLevel])
-				costNode.set_text("$%d" % upgradeData.cost_at(button_level))
-				costNode.add_theme_color_override("font_color", AFFORD_GREEN if can_afford else TOO_EXPENSIVE_RED)
-				textureButtonNode.set_self_modulate(Color.WHITE if can_afford else MUTED_TEXT)
-			upgradeLevelNode.add_theme_color_override("font_color", WHITE_TEXT)
-		RevealTier.VISIBLE_LOCKED:
-			if questionNode != null:
-				questionNode.visible = false
-			textureButtonNode.visible = true
-			textureButtonNode.texture_normal = _icon_for(upgradeData)
-			textureButtonNode.set_self_modulate(MUTED_TEXT)
-			upgradeNameNode.set_text(upgradeData.displayName)
-			upgradeNameNode.add_theme_color_override("font_color", MUTED_TEXT)
-			upgradeLevelNode.set_text("%d/%d" % [button_level, upgradeData.maxLevel])
-			upgradeLevelNode.add_theme_color_override("font_color", MUTED_TEXT)
-			costNode.set_text("$%d" % upgradeData.cost_at(button_level))
-			costNode.add_theme_color_override("font_color", MUTED_TEXT)
-		RevealTier.MARKED:
-			textureButtonNode.visible = false
-			modulate = Color(0.7, 0.7, 0.7, 0.85)
-			if questionNode != null:
-				questionNode.visible = true
-				questionNode.text = "?"
-				questionNode.add_theme_color_override("font_color", MUTED_TEXT)
-			upgradeNameNode.set_text("???")
-			upgradeNameNode.add_theme_color_override("font_color", MUTED_TEXT)
-			upgradeLevelNode.set_text("")
-			costNode.set_text("")
-		RevealTier.HIDDEN:
-			pass
-	_update_track_tag(render_tier)
+	if upgradeData != null:
+		_show_content(_render_tier())
 	_apply_style()
 	_previous_tier = tier
 	if old_tier in [RevealTier.HIDDEN, RevealTier.MARKED] and tier not in [RevealTier.HIDDEN, RevealTier.MARKED]:
 		TriggerRevealFlare()
+
+func _render_tier() -> int:
+	if not cluster_owned and tier == RevealTier.VISIBLE_LOCKED:
+		return RevealTier.MARKED
+	return tier
+
+func _show_content(render_tier: int) -> void:
+	var blank: bool = render_tier == RevealTier.MARKED
+	var locked: bool = render_tier == RevealTier.VISIBLE_LOCKED
+	var maxed: bool = render_tier == RevealTier.AVAILABLE and level >= upgradeData.maxLevel
+	var content_tint: Color = LOCKED_CONTENT if locked else Color.WHITE
+
+	questionNode.visible = blank
+	textureButtonNode.visible = not blank
+	stripeNode.visible = not blank
+	paperNode.visible = not blank
+	stampNode.visible = maxed
+
+	paperNode.self_modulate = LOCKED_TINT if locked else Color.WHITE
+	for content: CanvasItem in [upgradeNameNode, textureButtonNode, stripeNode, upgradeLevelNode]:
+		content.modulate = content_tint
+
+	if blank:
+		upgradeNameNode.text = "???"
+		upgradeNameNode.add_theme_color_override("font_color", BLANK_TEXT)
+		upgradeLevelNode.text = ""
+		costNode.text = ""
+	else:
+		upgradeNameNode.text = upgradeData.displayName
+		upgradeNameNode.remove_theme_color_override("font_color")
+		textureButtonNode.texture_normal = _icon_for(upgradeData)
+		stripeNode.color = class_color_for(upgradeData)
+		upgradeLevelNode.text = "%d/%d" % [level, upgradeData.maxLevel]
+		costNode.text = "MAXED" if maxed else "$%d" % upgradeData.cost_at(level)
+		costNode.add_theme_color_override("font_color", _price_color(locked, maxed))
+	_update_track_tag(render_tier)
+
+func _price_color(locked: bool, maxed: bool) -> Color:
+	var color_name: StringName = &"price"
+	if locked:
+		color_name = &"price_locked"
+	elif not can_afford and not maxed:
+		color_name = &"price_poor"
+	return costNode.get_theme_color(color_name, &"Garage")
 
 static func track_level_for(data: UpgradeData) -> int:
 	if data == null:
@@ -181,82 +168,34 @@ static func track_level_for(data: UpgradeData) -> int:
 
 func _update_track_tag(render_tier: int) -> void:
 	var track_level: int = track_level_for(upgradeData)
-	var shown: bool = track_level >= 0 and render_tier != RevealTier.MARKED and render_tier != RevealTier.HIDDEN
-	if _track_tag == null:
-		if not shown:
-			return
-		_track_tag = _make_track_tag(track_level)
-		textureButtonNode.get_parent().add_child(_track_tag)
-	_track_tag.visible = shown
-
-func _make_track_tag(track_level: int) -> Label:
-	var tag := Label.new()
-	tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	tag.position = Vector2(10.0, 117.0)
-	tag.size = Vector2(156.0, 24.0)
-	tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	tag.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	tag.add_theme_font_override("font", TRACK_TAG_FONT)
-	tag.add_theme_font_size_override("font_size", 16)
-	tag.add_theme_color_override("font_color", INK)
-	tag.add_theme_constant_override("outline_size", 0)
-	var fill := StyleBoxFlat.new()
-	fill.bg_color = TRACK_COLORS[track_level]
-	fill.skew = SLANT
-	tag.add_theme_stylebox_override("normal", fill)
-	tag.text = TRACK_NAMES[track_level].to_upper()
-	return tag
+	trackTagNode.visible = track_level >= 0 and render_tier != RevealTier.MARKED and render_tier != RevealTier.HIDDEN
+	if trackTagNode.visible and trackTagNode.text.is_empty():
+		trackTagNode.text = TRACK_SHORT_NAMES[track_level]
 
 func set_track_use(used: int, limit: int) -> void:
-	if _track_tag == null:
-		return
 	var short_name: String = TRACK_SHORT_NAMES[track_level_for(upgradeData)]
-	_track_tag.text = "%s FULL" % short_name if used >= limit else "%s %d/%d" % [short_name, used, limit]
+	trackTagNode.text = "%s FULL" % short_name if used >= limit else "%s %d/%d" % [short_name, used, limit]
 
 func _apply_style() -> void:
-	if backgroundNode == null:
+	if cardNode == null or not is_node_ready():
 		return
-	var maxed: bool = upgradeData != null and level >= upgradeData.maxLevel
-	var render_tier: int = tier
-	if not cluster_owned and tier == RevealTier.VISIBLE_LOCKED:
-		render_tier = RevealTier.MARKED
-	var bg: Color = CARD if render_tier == RevealTier.AVAILABLE else CARD_DEEP
-	if is_hovered:
-		bg = CARD_HOVER
-	var card_style := StyleBoxFlat.new()
-	card_style.bg_color = bg
-	if is_selected or is_hovered:
-		card_style.border_color = ACCENT
-		card_style.set_border_width_all(3)
-		card_style.set_expand_margin_all(6.0)
-	backgroundNode.add_theme_stylebox_override("panel", card_style)
-	_apply_header_style(render_tier, maxed)
+	var lifted: bool = is_selected or is_hovered
+	var lift: float = cardNode.get_theme_constant(&"card_lift", &"Garage") if lifted else 0.0
+	cardNode.position = _card_home - Vector2(0.0, lift)
+	if _render_tier() == RevealTier.MARKED:
+		backgroundNode.theme_type_variation = &"CardBlank"
+	else:
+		backgroundNode.theme_type_variation = &"CardLifted" if lifted else &"CardBack"
+	borderNode.theme_type_variation = &"CardSelected" if lifted else &"CardBorder"
 
-func _apply_header_style(render_tier: int, maxed: bool) -> void:
-	if headerNode == null:
-		return
-	var is_revealed: bool = render_tier == RevealTier.AVAILABLE or render_tier == RevealTier.VISIBLE_LOCKED
-	var class_color: Color = class_color_for(upgradeData) if is_revealed else HEADER
-	var style := StyleBoxFlat.new()
-	style.skew = SLANT
-	style.bg_color = WHITE_TEXT if maxed and render_tier == RevealTier.AVAILABLE else HEADER
-	style.border_color = class_color
-	style.border_width_bottom = 5
-	headerNode.add_theme_stylebox_override("panel", style)
+func pin_offset() -> Vector2:
+	return _card_home + pinNode.position + pinNode.size * 0.5
 
 static func class_color_for(data: UpgradeData) -> Color:
 	var index: int = UpgradeTreeLayout.GROUP_PROGRESSION.find(String(UpgradeTreeLayout.group_key(data)))
 	if index < 0:
-		return GLOBAL_CLASS_COLOR
+		return ACCENT
 	return Color.from_hsv(fposmod(CLASS_HUE_START + index * CLASS_HUE_STEP, 1.0), 0.55, 1.0)
-
-func _apply_icon_plate_style() -> void:
-	if iconPlateNode == null:
-		return
-	var style := StyleBoxFlat.new()
-	style.bg_color = CARD_DEEP
-	style.skew = SLANT
-	iconPlateNode.add_theme_stylebox_override("panel", style)
 
 func _icon_for(data: UpgradeData) -> Texture2D:
 	if kartIcon != null and _is_kart_purchase(data):
@@ -298,11 +237,6 @@ static func TierForOwnedSet(upgrade: UpgradeData, owned: Dictionary) -> int:
 	if steps > 1 and not UpgradeTreeLayout.has_any_owned(owned):
 		return RevealTier.HIDDEN
 	return UpgradeTreeLayout.tier_for_steps(steps)
-
-func _with_alpha(color: Color, alpha: float) -> Color:
-	var result := color
-	result.a = alpha
-	return result
 
 func _notification(notificationType):
 	if notificationType == NOTIFICATION_TRANSFORM_CHANGED:

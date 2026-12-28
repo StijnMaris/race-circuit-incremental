@@ -8,16 +8,9 @@ const VIEW_MOVE_SECONDS: float = 0.45
 var pan_limit: Vector2 = Vector2(700.0, 500.0)
 var _min_zoom: float = 0.4
 
-const WHITE_TEXT: Color = Color(0.97, 0.97, 0.97)
-const AFFORD_GREEN: Color = Color(0.35, 0.9, 0.45)
-const CANNOT_AFFORD_RED: Color = Color(1.0, 0.45, 0.4)
-
-const LINE_OWNED: Color = Color(0.97, 0.97, 0.97)
-const LINE_AFFORDABLE: Color = Color(0.35, 0.9, 0.45)
-const LINE_LOCKED: Color = Color(0.5, 0.5, 0.53)
-const LINE_MARKED: Color = Color(0.26, 0.26, 0.28)
-const LINE_WIDTH: float = 8.0
-const LINE_WIDTH_MARKED: float = 4.0
+const MIN_STRING_SCREEN_WIDTH: float = 1.5
+const STRING_SOLID: Texture2D = preload("res://Content/Art/Garage/string.svg")
+const STRING_DASHED: Texture2D = preload("res://Content/Art/Garage/string_dashed.svg")
 
 const KART_SPRITE_PATH: String = "res://Content/Art/f1_pixel.png"
 
@@ -26,15 +19,20 @@ const KART_SPRITE_PATH: String = "res://Content/Art/f1_pixel.png"
 @export var upgradeButtonScene: PackedScene
 @export var upgradeManagerNode: Node
 @export var trackNode: Node
+@export var wallNode: ColorRect
 @export var moneyLabel: Label
 @export var detailPanel: PanelContainer
 @export var detailNameLabel: Label
+@export var detailIcon: TextureRect
+@export var detailUnknownLabel: Label
+@export var detailPips: LevelPips
 @export var detailLevelLabel: Label
 @export var detailStatusLabel: Label
 @export var detailDescLabel: Label
 @export var detailEffectLabel: Label
+@export var detailIncomeLabel: Label
+@export var detailTrackLabel: Label
 @export var detailPrereqLabel: Label
-@export var detailCostLabel: Label
 @export var buyButton: Button
 @export var closeButton: Button
 @export var resetViewButton: Button
@@ -85,9 +83,6 @@ func _ready() -> void:
 		if DisplayServer.get_name() == "headless":
 			call_deferred("_headless_zoom_click_check")
 
-	var colorRect := get_node_or_null("ColorRect") as ColorRect
-	if colorRect != null:
-		colorRect.mouse_filter = Control.MOUSE_FILTER_PASS
 	process_mode = PROCESS_MODE_INHERIT if visible else PROCESS_MODE_DISABLED
 
 func _manager() -> UpgradeManager:
@@ -360,7 +355,6 @@ func GenerateConnections() -> void:
 	for child in connectionsNode.get_children():
 		connectionsNode.remove_child(child)
 		child.free()
-	var positions: Dictionary = _ensure_layout_positions()
 	var owned_set: Dictionary = _build_owned_set()
 	var base_pay: UpgradeData = null
 	for entry in manager.GetUpgrades():
@@ -373,24 +367,30 @@ func GenerateConnections() -> void:
 		if tier == UpgradeNode.RevealTier.HIDDEN:
 			continue
 		var renders_marked: bool = (tier == UpgradeNode.RevealTier.MARKED) or (tier == UpgradeNode.RevealTier.VISIBLE_LOCKED and not _group_has_owned(UpgradeTreeLayout.group_key(upgradeData), owned_set, manager))
-		var line_color: Color = LINE_LOCKED
-		if renders_marked:
-			line_color = LINE_MARKED
-		elif int(manager.levels.get(upgradeData, 0)) > 0:
-			line_color = LINE_OWNED
-		elif tier == UpgradeNode.RevealTier.AVAILABLE and current_money >= _cost_of(upgradeData):
-			line_color = LINE_AFFORDABLE
+		var owned: bool = int(manager.levels.get(upgradeData, 0)) > 0
 		var prerequisites: Array = upgradeData.prerequisites.duplicate()
 		if base_pay != null and upgradeData != base_pay and prerequisites.is_empty():
 			prerequisites.append(base_pay)
 		for prerequisiteData in prerequisites:
-			var line := Line2D.new()
-			line.add_point(positions.get(prerequisiteData, prerequisiteData.editorPosition) as Vector2)
-			line.add_point(positions.get(upgradeData, upgradeData.editorPosition) as Vector2)
-			line.default_color = line_color
-			line.width = LINE_WIDTH_MARKED if renders_marked else LINE_WIDTH
-			line.antialiased = true
-			connectionsNode.add_child(line)
+			connectionsNode.add_child(_make_string(prerequisiteData, upgradeData, owned, renders_marked))
+
+func _make_string(from: UpgradeData, to: UpgradeData, owned: bool, faint: bool) -> Line2D:
+	var line := Line2D.new()
+	line.add_point(_pin_position(from))
+	line.add_point(_pin_position(to))
+	line.default_color = get_theme_color(&"string_faint" if faint else &"string", &"Garage")
+	line.width = _string_width()
+	line.texture = STRING_SOLID if owned else STRING_DASHED
+	line.texture_mode = Line2D.LINE_TEXTURE_TILE
+	line.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
+	return line
+
+func _string_width() -> float:
+	return maxf(get_theme_constant(&"string_width", &"Garage"), MIN_STRING_SCREEN_WIDTH / zoom)
+
+func _pin_position(upgradeData: UpgradeData) -> Vector2:
+	var card_position := _ensure_layout_positions().get(upgradeData, upgradeData.editorPosition) as Vector2
+	return card_position + (buttonMap[upgradeData] as UpgradeNode).pin_offset()
 
 func SelectData(upgradeData: UpgradeData) -> void:
 	selected_data = upgradeData
@@ -524,6 +524,14 @@ func _apply_pan() -> void:
 		buttonsNode.position = pan_offset
 	if connectionsNode != null:
 		connectionsNode.position = pan_offset
+	_update_wall()
+
+func _update_wall() -> void:
+	if wallNode == null:
+		return
+	var wall_material := wallNode.material as ShaderMaterial
+	wall_material.set_shader_parameter(&"pan", pan_offset)
+	wall_material.set_shader_parameter(&"zoom", zoom)
 
 func _apply_zoom() -> void:
 	var clamped: float = clampf(zoom, _min_zoom, 1.0)
@@ -533,6 +541,9 @@ func _apply_zoom() -> void:
 		buttonsNode.scale = s
 	if connectionsNode != null:
 		connectionsNode.scale = s
+		for line: Line2D in connectionsNode.get_children():
+			line.width = _string_width()
+	_update_wall()
 
 func _clamp_pan() -> void:
 	pan_offset.x = clampf(pan_offset.x, reset_pan_offset.x - pan_limit.x, reset_pan_offset.x + pan_limit.x)
@@ -577,95 +588,85 @@ func RefreshDetailPanel() -> void:
 		return
 	var manager := _manager()
 	if selected_data == null or manager == null:
-		detailNameLabel.set_text("Select an upgrade")
-		detailLevelLabel.set_text("")
-		detailStatusLabel.set_text("Hover or click a part to see its details.")
-		detailStatusLabel.add_theme_color_override("font_color", UpgradeNode.PALETTE_TEXT_DIM)
-		detailDescLabel.set_text("")
-		detailEffectLabel.set_text("")
-		detailPrereqLabel.set_text("")
-		detailCostLabel.set_text("")
-		if buyButton != null:
-			buyButton.disabled = true
-			buyButton.set_text("Fit part")
+		_show_unrevealed("Select an upgrade", "Hover or click a blueprint to see its details.", "")
 		return
 
 	var tier: int = int(tierMap.get(selected_data, UpgradeNode.RevealTier.HIDDEN))
-	var lvl: int = int(manager.levels.get(selected_data, 0))
-	var maxed: bool = lvl >= selected_data.maxLevel
-
 	if tier == UpgradeNode.RevealTier.MARKED or tier == UpgradeNode.RevealTier.HIDDEN:
-		detailNameLabel.set_text("???")
-		detailLevelLabel.set_text("")
-		detailStatusLabel.set_text("Not yet revealed")
-		detailStatusLabel.add_theme_color_override("font_color", UpgradeNode.PALETTE_TEXT_DIM)
-		detailDescLabel.set_text("This upgrade is still hidden. Buy the upgrades before it to reveal what it does.")
-		detailEffectLabel.set_text("")
-		detailCostLabel.set_text("")
-		detailPrereqLabel.set_text(_reveal_hint_text(selected_data))
-		if buyButton != null:
-			buyButton.disabled = true
-			buyButton.set_text("Not revealed")
+		_show_unrevealed("???", "This upgrade is still hidden. Buy the upgrades before it to reveal what it does.", _reveal_hint_text(selected_data))
 		return
 
-	detailNameLabel.set_text(selected_data.displayName)
-	detailLevelLabel.set_text("Level %d / %d" % [lvl, selected_data.maxLevel])
-	var earnings: String = _earnings_text(selected_data, maxed)
-	var description: String = selected_data.description
-	var track_level: int = UpgradeNode.track_level_for(selected_data)
-	if track_level >= 0:
-		description += "\nRaces on: " + UpgradeNode.TRACK_NAMES[track_level]
-		if trackNode != null:
-			var used: int = _cars_on_track_of(selected_data)
-			var limit: int = trackNode.call("get_field_capacity")
-			description += "\nCars there: %d of %d%s" % [used, limit, " (full)" if used >= limit else ""]
-	if not earnings.is_empty():
-		description += "\n\n" + earnings
-	detailDescLabel.set_text(description)
+	var lvl: int = int(manager.levels.get(selected_data, 0))
+	var maxed: bool = lvl >= selected_data.maxLevel
+	var locked: bool = tier == UpgradeNode.RevealTier.VISIBLE_LOCKED
+	var effects: String = _format_effects(selected_data)
 	if _is_kart_purchase(selected_data):
 		var stats: String = CarCard.stats_text(selected_data)
-		var unlocks: String = _format_effects(selected_data)
-		detailEffectLabel.set_text(stats if not stats.is_empty() else unlocks)
-	else:
-		detailEffectLabel.set_text(_format_effects(selected_data))
-	detailPrereqLabel.set_text(_prereq_text(selected_data) + "\n" + _cluster_summary_text(selected_data))
-	var afford: bool = current_money >= _cost_of(selected_data)
-	if maxed:
-		detailCostLabel.set_text("Cost: MAXED")
-	else:
-		detailCostLabel.set_text("Cost: $%d" % _cost_of(selected_data))
-	detailCostLabel.add_theme_color_override("font_color", WHITE_TEXT)
+		if not stats.is_empty():
+			effects = stats
+	detailNameLabel.set_text(selected_data.displayName)
+	_show_hero((buttonMap[selected_data] as UpgradeNode).textureButtonNode.texture_normal)
+	detailPips.set_level(lvl, selected_data.maxLevel)
+	_set_optional(detailLevelLabel, "Level %d of %d" % [lvl, selected_data.maxLevel])
+	_set_optional(detailStatusLabel, "Maxed out" if maxed else "")
+	_set_optional(detailDescLabel, selected_data.description)
+	_set_stat(detailEffectLabel, effects)
+	_set_stat(detailIncomeLabel, _earnings_text(selected_data, maxed))
+	_set_optional(detailTrackLabel, _track_text(selected_data))
+	_set_optional(detailPrereqLabel, _prereq_text(selected_data) if locked else "")
+	_refresh_buy_button(maxed, locked)
 
+func _show_unrevealed(title: String, description: String, hint: String) -> void:
+	detailNameLabel.set_text(title)
+	_show_hero(null)
+	detailPips.set_level(0, 0)
+	_set_optional(detailLevelLabel, "")
+	_set_optional(detailStatusLabel, "")
+	_set_optional(detailDescLabel, description)
+	_set_stat(detailEffectLabel, "")
+	_set_stat(detailIncomeLabel, "")
+	_set_optional(detailTrackLabel, "")
+	_set_optional(detailPrereqLabel, hint)
 	if buyButton != null:
-		if maxed:
-			buyButton.disabled = true
-			buyButton.set_text("Maxed out")
-		elif tier == UpgradeNode.RevealTier.VISIBLE_LOCKED:
-			buyButton.disabled = true
-			buyButton.set_text("Locked")
-		elif afford:
-			buyButton.disabled = false
-			buyButton.set_text("%s - $%d" % [_buy_verb(selected_data), _cost_of(selected_data)])
-		else:
-			buyButton.disabled = true
-			buyButton.set_text("Need $%d more" % (_cost_of(selected_data) - current_money))
+		buyButton.disabled = true
+		buyButton.set_text("Not revealed")
 
+func _show_hero(icon: Texture2D) -> void:
+	detailIcon.texture = icon
+	detailUnknownLabel.visible = icon == null
+
+func _set_optional(label: Label, text: String) -> void:
+	label.set_text(text)
+	label.visible = not text.is_empty()
+
+func _set_stat(label: Label, text: String) -> void:
+	label.set_text(text)
+	(label.get_parent() as Control).visible = not text.is_empty()
+
+func _track_text(upgradeData: UpgradeData) -> String:
+	var track_level: int = UpgradeNode.track_level_for(upgradeData)
+	if track_level < 0:
+		return ""
+	var text: String = "Races on: " + UpgradeNode.TRACK_NAMES[track_level]
+	if trackNode != null:
+		var used: int = _cars_on_track_of(upgradeData)
+		var limit: int = trackNode.call("get_field_capacity")
+		text += "\nCars there: %d of %d%s" % [used, limit, " (full)" if used >= limit else ""]
+	return text
+
+func _refresh_buy_button(maxed: bool, locked: bool) -> void:
+	if buyButton == null:
+		return
+	var cost: int = _cost_of(selected_data)
+	buyButton.disabled = maxed or locked or current_money < cost
 	if maxed:
-		detailStatusLabel.set_text("Maxed out - this upgrade is complete.")
-		detailStatusLabel.add_theme_color_override("font_color", WHITE_TEXT)
-	elif tier == UpgradeNode.RevealTier.VISIBLE_LOCKED:
-		var blocker := _first_unowned_prereq(selected_data)
-		if blocker != null:
-			detailStatusLabel.set_text("Locked - buy %s first." % blocker.displayName.trim_prefix("Buy "))
-		else:
-			detailStatusLabel.set_text("Locked - buy its prerequisites first.")
-		detailStatusLabel.add_theme_color_override("font_color", CANNOT_AFFORD_RED)
-	elif afford:
-		detailStatusLabel.set_text("Available - you can afford this.")
-		detailStatusLabel.add_theme_color_override("font_color", AFFORD_GREEN)
+		buyButton.set_text("Maxed out")
+	elif locked:
+		buyButton.set_text("Locked")
+	elif current_money >= cost:
+		buyButton.set_text("%s - $%d" % [_buy_verb(selected_data), cost])
 	else:
-		detailStatusLabel.set_text("Available - you need $%d more." % (_cost_of(selected_data) - current_money))
-		detailStatusLabel.add_theme_color_override("font_color", CANNOT_AFFORD_RED)
+		buyButton.set_text("Need $%d more" % (cost - current_money))
 
 func _cost_of(upgradeData: UpgradeData) -> int:
 	return upgradeData.cost_at(int(_manager().levels.get(upgradeData, 0)))
@@ -686,15 +687,6 @@ func _earnings_text(upgradeData: UpgradeData, maxed: bool) -> String:
 			return CarCard.income_upgrade_text(owned, tier, 0.0 if maxed else effect.valuePerLevel / 100.0 * float(manager.currentIncomePerLap))
 	return ""
 
-func _first_unowned_prereq(upgradeData: UpgradeData) -> UpgradeData:
-	var manager := _manager()
-	if manager == null:
-		return null
-	for prerequisite in upgradeData.prerequisites:
-		if int(manager.levels.get(prerequisite, 0)) <= 0:
-			return prerequisite
-	return null
-
 func _prereq_text(upgradeData: UpgradeData) -> String:
 	var manager := _manager()
 	if manager == null:
@@ -710,34 +702,6 @@ func _prereq_text(upgradeData: UpgradeData) -> String:
 			var pLvl: int = int(manager.levels.get(prerequisite, 0))
 			parts.append("%s (Lv %d/%d)" % [prerequisite.displayName, pLvl, prerequisite.maxLevel])
 	return "Requires: " + ", ".join(parts)
-
-func _cluster_summary_text(upgradeData: UpgradeData) -> String:
-	var manager := _manager()
-	if upgradeData == null or manager == null:
-		return ""
-	var key: StringName = UpgradeTreeLayout.group_key(upgradeData)
-	var siblings: Array = []
-	for ud in manager.GetUpgrades():
-		if UpgradeTreeLayout.group_key(ud as UpgradeData) == key:
-			siblings.append(ud)
-	siblings.sort_custom(func(a, b):
-		return String((a as UpgradeData).saveID) < String((b as UpgradeData).saveID)
-	)
-	var lines: Array[String] = []
-	lines.append("Cluster: %s" % String(key))
-	for ud in siblings:
-		var node_data := ud as UpgradeData
-		if node_data == null:
-			continue
-		var tier: int = int(tierMap.get(node_data, UpgradeNode.RevealTier.HIDDEN))
-		if tier == UpgradeNode.RevealTier.MARKED or tier == UpgradeNode.RevealTier.HIDDEN:
-			continue
-		var lvl: int = int(manager.levels.get(node_data, 0))
-		var status: String = "Lv %d/%d" % [lvl, node_data.maxLevel]
-		if lvl >= node_data.maxLevel:
-			status = "MAXED"
-		lines.append("- %s (%s)" % [node_data.displayName, status])
-	return "\n".join(lines)
 
 func _reveal_hint_text(upgradeData: UpgradeData) -> String:
 	for prerequisite in upgradeData.prerequisites:
