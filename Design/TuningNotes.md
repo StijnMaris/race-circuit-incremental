@@ -501,6 +501,14 @@ Corner pins for the shared racing line, found from the centre-line shape alone (
 - **_unhandled_input**: debug-only dev key list (F1..F5), hidden by default. It toggles independently of Track.gd's F1 debug drawer without consuming the key event.
 - **_update_boost_meter**: reads Track's boost spool value (1.0 up to `ConfigData.boost_max_multiplier`) without touching Track.gd.
 
+## Garage look (UpgradeButton, UpgradesMenu, GarageRopes, wall.gdshader)
+
+- **CARD_SIZE** (216 x 244): big enough for two-line names at 22 px and a 42 px price band; with today's tree spacing no cards overlap and no rope crosses a card (`Tests/tree_layout_test.gd`).
+- **ROPE_WIDTH / PATH_WIDTH_SCALE / MIN_SCREEN_WIDTH**: 12 px matches the rope picture's height; the selected path is half as wide again so it stands out without relying on colour; the screen minimum keeps ropes visible on the fully zoomed-out tree.
+- **FAR_ZOOM** (0.45): below this, names and prices are unreadable, so cards switch to one large symbol.
+- **darken** (0.5): the raw pegboard competed with the cards.
+- **Mipmaps** (all garage PNGs): without them the pixel art shimmers when zoomed out.
+
 ## Tests
 
 Context moved out of the harness comments in `Tests/*.gd`. Output lines are short summaries; every harness must quit on a watchdog timer.

@@ -1,6 +1,6 @@
 # Garage Look Design (pinned blueprints, pixel art)
 
-Status: decided
+Status: shipped 2026-12-28
 Build plan: [GarageLookExecutionPlan.md](GarageLookExecutionPlan.md)
 Vision doc: [GameVision.md](GameVision.md)
 Playable mockup: [Mockups/play.html](Mockups/play.html). Where this text and the mockup differ, the mockup shows the intended look.
@@ -134,7 +134,7 @@ Car purchases show the car's stats compared with the previous car, and "Track is
 ## Art
 
 - The originals are the `.jpeg` files in `Content/Art/`; they are never edited.
-- `Content/Art/Garage/` holds a first, smaller cut. The mockup uses a larger, cleaner cut in `Design/Mockups/art_hd/`, and the game should use that one.
+- `Content/Art/Garage/` holds the game's pictures, taken from the larger, cleaner cut in `Design/Mockups/art_hd/` plus the icons cut from `icon set 2.jpeg`.
 - Made from the user's art by recolouring: `cards/card_done.png` (brown, from the grey card), and `parts/pin_green.png` and `parts/pin_brown.png` (from the red pin). They exist only in `art_hd` and must still be copied to `Content/Art/Garage/`.
 - No longer used: the gold card, gold pin, rosette and padlock.
 - Examples from 12 other games: [Mockups/upgrade_tree_examples.png](Mockups/upgrade_tree_examples.png).
@@ -173,6 +173,6 @@ Starting values from the mockup, designed at 1920 x 1080. They belong in the UI 
 
 ## Risks
 
-- The mockup has 10 cards; the real tree has 83. Measured 2026-12-28 with today's smaller cards: no ropes cross, and none pass over another card. Measure again with the larger cards before finishing the rest.
+- The mockup has 10 cards; the real tree has 83. Measured 2026-12-28 with the 216 x 244 cards: no cards overlap, no ropes cross, and none pass over another card.
 - Pixel art shimmers at in-between zoom levels. Check while zooming; fixed zoom steps are the fallback.
 - The garage will look unlike the rest of the game until the other screens follow.

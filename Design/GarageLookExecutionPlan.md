@@ -135,7 +135,7 @@ Phase 4: Finish
 
 ## Phase 3: The screen
 
-### [~] Session 3.1: The card `[VISUAL CHECK]`
+### [x] Session 3.1: The card `[VISUAL CHECK]`
 - **Depends on:** Sessions 1.2, 2.1, 2.3
 - **Files to create:**
   - `Scripts/CornerBrackets.gd` (`class_name CornerBrackets extends Control`, draws four white corners, 36 px long and 6 px thick)
@@ -157,7 +157,7 @@ Phase 4: Finish
 - **Done criteria:** verification is clean, the smoke run still prints `SMOKE zoom click_ok=1`, and `Tests/shot_garage.tscn` shows all five states. No name of the 83 is cut off: the session prints any that need more than two lines or do not fit.
 - **Visual check (user):** press F5 and open the garage. Say which cards you can buy, cannot afford, have maxed and have locked, without clicking.
 
-### [~] Session 3.2: Ropes, wall, bar and clipboard `[VISUAL CHECK]`
+### [x] Session 3.2: Ropes, wall, bar and clipboard `[VISUAL CHECK]`
 - **Depends on:** Sessions 2.2, 3.1
 - **Files to create:** None
 - **Files to modify:**
@@ -176,7 +176,9 @@ Phase 4: Finish
 
 ## Phase 4: Finish
 
-### [ ] Session 4.1: Speed check and clean-up
+### [x] Session 4.1: Speed check and clean-up
+
+Done 2026-12-28: RefreshAll `5.1` ms, frame `3.39` ms. `save_test`, `economy_upgrades_test` and `tree_layout_test` pass; `nested_tracks_test` has 2 zoom failures that also happen at `1ab05de`, before this plan.
 - **Depends on:** Session 3.2
 - **Files to create:** None
 - **Files to modify:**
