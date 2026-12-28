@@ -421,20 +421,20 @@ Corner pins for the shared racing line, found from the centre-line shape alone (
 
 ## Scripts/UpgradeButton.gd
 
-- **RevealTier**: driven by distance from the buyable frontier (see UpgradesMenu). AVAILABLE = prerequisites owned, can be bought (or maxed out). VISIBLE_LOCKED = shown in full, prerequisite not bought. MARKED = "?" placeholder, name / icon / cost hidden. HIDDEN = not drawn.
+- **RevealTier**: driven by distance from the buyable frontier (see UpgradesMenu). AVAILABLE = prerequisites owned, can be bought (or maxed out). VISIBLE_LOCKED and MARKED = drawn as an unknown card (`???`, question mark). HIDDEN = not drawn.
 - **Palette**: INK..SHADOW is the "kart livery" palette from the UI style spec (chunky bodywork, INK outlines, hard shadow). PALETTE_* is the shared garage palette and the single source for upgrade-tree colours; values mirror `Resources/UI/RaceTheme.tres` (graphite surface, off-white text, marshal yellow, rental amber, sport teal). UpgradesMenu.gd reads these too.
-- **cluster_owned / SetClusterOwned()**: set by UpgradesMenu. When false, locked nodes in the cluster render as the MARKED silhouette instead of the full VISIBLE_LOCKED preview. The stored `tier` keeps the menu's value so the menu can still reason about lock state; only the local render_tier is downgraded.
+- **cluster_owned / SetClusterOwned()**: set by UpgradesMenu. When false, locked nodes use the MARKED render tier. Both locked tiers currently look the same; the stored `tier` keeps the menu's value.
 - **_previous_tier**: used by UpdateVisuals to fire the reveal flare on hidden / marked -> visible transitions.
 - **kartIcon**: shown instead of the SVG part icon on kart purchases (CAR_AMOUNT). Assigned by UpgradesMenu when the tile is spawned; stays null when the local sprite file is missing, keeping the SVG icon.
 - **_on_pressed**: only the AVAILABLE tier is buyable; other tiers just select the node, and the detail panel explains what has to be bought first.
-- **_apply_style**: buyable cards use ASPHALT, locked / unknown cards ASPHALT_DEEP, maxed cards RACING_RED; hovered non-maxed cards ASPHALT_RAISED. Selected or hovered cards swap the INK outline for STRIPE_YELLOW so the focused card reads without moving pixels. MARKED modulate (0.7, 0.7, 0.7, 0.85) desaturates and mutes.
+- **_apply_style**: maxed cards are dimmed (DONE_TINT), sit on a smaller shadow and ignore hover, so they never draw the eye.
 - **_make_card_style**: INK outline 3 (6 on the base), 4 px stepped corners, crisp edges (anti-aliasing off), hard 4x4 offset shadow. Children are absolutely positioned in the scene, so the thicker base border does not move them.
 - **_apply_icon_plate_style**: dark inset plate = deep asphalt recess with a thin INK outline, stepped corners, no shadow.
 - **TriggerRevealFlare**: scale pulse (1 -> 1.12 in 0.12 s, back to 1 in 0.18 s); triggered from UpdateVisuals on reveal. The menu may also call it directly.
 
 ## Scripts/UpgradesMenu.gd
 
-- **Reveal tiers**: AVAILABLE = prerequisites owned, buyable now (teal tint when affordable). MARKED = one or two steps ahead, "?" placeholder, identity hidden until it can be bought, also when another upgrade in its group is owned. VISIBLE_LOCKED (full greyed-out preview) is no longer assigned. HIDDEN = three or more steps ahead, not drawn. While nothing is owned, only the buyable root (Better Base Pay) and the row above it (as MARKED "?") are drawn; everything further is HIDDEN.
+- **Reveal tiers**: AVAILABLE = prerequisites owned, buyable now (teal tint when affordable). MARKED = one step ahead, "?" placeholder, identity hidden until it can be bought, also when another upgrade in its group is owned. VISIBLE_LOCKED (full greyed-out preview) is no longer assigned. HIDDEN = two or more steps ahead, not drawn, so there is only ever one row of "?" (2026-12-28: two rows read as clutter after the first purchase).
 - **Colours**: RACING_RED / LIVERY_WHITE / STRIPE_YELLOW / AFFORD_GREEN / CANNOT_AFFORD_RED are the livery palette from the UI style spec (same values as RaceTheme.tres), used for the chequer strip and the detail panel status and cost text. Other colours come from the shared palette in UpgradeButton.gd.
 - **Chequer strip**: 8 px squares alternating livery white / racing red (same motif as the HUD strip), pinned to the top bar's top edge, y 0..8 (the title starts at y 12, so nothing is covered).
 - **EMBLEM_PATH / HAZARD_STRIP_PATH / KERB_STRIP_PATHS**: chrome-art nodes added in the scene; textures and styles come from MenuArt, only the node paths live here. Panel, plate and button styling comes from RaceTheme.tres (TitlePlate, PrimaryButton, Panel). `_apply_menu_art` is presentation only.
@@ -580,7 +580,7 @@ Context moved out of the harness comments in `Tests/*.gd`. Output lines are shor
 
 ### paid_px_per_sec
 
-Paid lap length (authored_lap_length x lap_pay_multiplier) divided by a solo lap time: 6 drivers, mistakes off, no kits or driver training. Shown as money per minute on the car card. Re-measure with `Tests/diag_class_earnings.tscn` after changing class stats, track shapes or lap_pay_multiplier.
+Paid lap length (authored_lap_length x lap_pay_multiplier) divided by a solo lap time: 6 drivers, mistakes off, no kits or driver training. Re-measure with `Tests/diag_class_earnings.tscn` after changing class stats, track shapes or lap_pay_multiplier.
 
 ### pay_multiplier
 

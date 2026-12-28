@@ -9,6 +9,8 @@ Breaks down [GarageLookDesign.md](GarageLookDesign.md) (vision: [GameVision.md](
 - `Tests/tree_layout_test.tscn` on the real tree today: 83 upgrades, `crossing_count=0`, `edge_tile_hit_count=0`, closest cards 260 px apart. Measured with the old card size and with ropes going from card centre to card centre.
 - The project runs at 1920 x 1080.
 
+**Decided 2026-12-28:** the reveal rules stay, so no card is ever Locked. Sessions 3.1 and 3.2 build four states (can buy, too expensive, maxed, unknown); skip the padlock, the "LOCKED" band and "Buy X first".
+
 ## How to Use This Plan
 
 1. Pick a session whose **Depends on** items are `[x]`. `[~]` does not count.
@@ -54,7 +56,7 @@ Phase 4: Finish
 
 ## Phase 1: Foundations
 
-### [ ] Session 1.1: Game-ready art `[PARALLEL GROUP A]`
+### [x] Session 1.1: Game-ready art `[PARALLEL GROUP A]`
 - **Depends on:** None
 - **Files to create:**
   - `Content/Art/Garage/parts/rope_open.png`, `rope_locked.png`, `rope_path.png`, `rope_shadow.png`, `ring.png`
@@ -68,7 +70,7 @@ Phase 4: Finish
   4. Import, then turn on mipmaps (smaller ready-made copies, so pictures do not flicker when zoomed out) for all PNGs in the three folders and import again.
 - **Done criteria:** 4 cards, 41 icons and 17 parts load without errors; `panel.png` is 560 x 960 and cards are 224 x 224; no pink pixels (red and blue both more than 70 above green) in any PNG.
 
-### [ ] Session 1.2: Screenshot and timing test `[PARALLEL GROUP A]`
+### [x] Session 1.2: Screenshot and timing test `[PARALLEL GROUP A]`
 - **Depends on:** None
 - **Files to create:**
   - `Tests/shot_garage.gd`, `Tests/shot_garage.tscn`
@@ -78,9 +80,9 @@ Phase 4: Finish
   2. Set situations through `menu.upgradeManagerNode.levels` and `menu.OnMoneyChanged(amount)`, then `menu.RefreshAll()`; do not buy anything.
   3. Save four pictures: `start` (nothing owned), `states` (one view holding can-buy, can't-afford, maxed, locked and unknown cards), `path` (a deep upgrade selected with `SelectData`), `full` (everything maxed, zoomed out fully).
   4. Print the average time of 100 `RefreshAll()` calls, and the average frame time over 120 frames while moving `pan_offset` on the full tree.
-- **Done criteria:** run with a window, all four pictures are saved and both numbers print. Record them here as the "before" numbers: RefreshAll `___` ms, frame `___` ms.
+- **Done criteria:** run with a window, all four pictures are saved and both numbers print. Record them here as the "before" numbers: RefreshAll `18.9` ms, frame `4.16` ms (looks like a 240 fps cap, so only a slowdown past it will show).
 
-### [ ] Session 1.3: Do big cards and ropes fit? `[PARALLEL GROUP A]`
+### [x] Session 1.3: Do big cards and ropes fit? `[PARALLEL GROUP A]`
 - **Depends on:** None
 - **Files to create:** None
 - **Files to modify:**
@@ -93,7 +95,7 @@ Phase 4: Finish
 
 ## Phase 2: Pieces
 
-### [ ] Session 2.1: Theme `[PARALLEL GROUP B]`
+### [x] Session 2.1: Theme `[PARALLEL GROUP B]`
 - **Depends on:** Session 1.1
 - **Files to create:** None
 - **Files to modify:**
@@ -107,7 +109,7 @@ Phase 4: Finish
   6. Keep every style name the scenes use today, so nothing breaks before 3.1 and 3.2.
 - **Done criteria:** verification is clean and the garage opens without missing-style errors. It will look half-finished until 3.2.
 
-### [ ] Session 2.2: Rope node `[PARALLEL GROUP B]`
+### [x] Session 2.2: Rope node `[PARALLEL GROUP B]`
 - **Depends on:** Sessions 1.1, 1.3
 - **Files to create:**
   - `Scripts/GarageRopes.gd`
@@ -120,7 +122,7 @@ Phase 4: Finish
   5. `clear() -> void` and `has_ropes() -> bool`.
 - **Done criteria:** the editor scan registers `GarageRopes`; a temporary scene outside `Tests/` with one rope per state runs without errors and is removed afterwards.
 
-### [ ] Session 2.3: Upgrade icons `[PARALLEL GROUP B]`
+### [x] Session 2.3: Upgrade icons `[PARALLEL GROUP B]`
 - **Depends on:** Session 1.1
 - **Files to create:** None
 - **Files to modify:**
@@ -133,7 +135,7 @@ Phase 4: Finish
 
 ## Phase 3: The screen
 
-### [ ] Session 3.1: The card `[VISUAL CHECK]`
+### [~] Session 3.1: The card `[VISUAL CHECK]`
 - **Depends on:** Sessions 1.2, 2.1, 2.3
 - **Files to create:**
   - `Scripts/CornerBrackets.gd` (`class_name CornerBrackets extends Control`, draws four white corners, 36 px long and 6 px thick)
@@ -155,7 +157,7 @@ Phase 4: Finish
 - **Done criteria:** verification is clean, the smoke run still prints `SMOKE zoom click_ok=1`, and `Tests/shot_garage.tscn` shows all five states. No name of the 83 is cut off: the session prints any that need more than two lines or do not fit.
 - **Visual check (user):** press F5 and open the garage. Say which cards you can buy, cannot afford, have maxed and have locked, without clicking.
 
-### [ ] Session 3.2: Ropes, wall, bar and clipboard `[VISUAL CHECK]`
+### [~] Session 3.2: Ropes, wall, bar and clipboard `[VISUAL CHECK]`
 - **Depends on:** Sessions 2.2, 3.1
 - **Files to create:** None
 - **Files to modify:**

@@ -282,13 +282,6 @@ static func _is_owned(upgrade: UpgradeData, owned: Dictionary) -> bool:
 	return _level_of(upgrade, owned) > 0
 
 
-static func has_any_owned(owned: Dictionary) -> bool:
-	for upgrade in owned:
-		if _is_owned(upgrade, owned):
-			return true
-	return false
-
-
 static func _is_unlocked(upgrade: UpgradeData, owned: Dictionary) -> bool:
 	if upgrade == null:
 		return false
@@ -318,7 +311,7 @@ static func _steps_away(upgrade: UpgradeData, owned: Dictionary, seen: Dictionar
 static func tier_for_steps(steps: int) -> int:
 	if steps <= 0:
 		return 0
-	if steps <= 2:
+	if steps <= 1:
 		return 2
 	return 3
 

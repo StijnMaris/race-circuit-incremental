@@ -35,42 +35,6 @@ static func previous_class(upgrade: UpgradeData) -> StringName:
 	return &""
 
 
-static func kart_earnings_text(upgrade: UpgradeData, owned: Array[StringName], income_tier: float, has_room: bool, maxed: bool) -> String:
-	var car: VehicleClassData = vehicle(class_of(upgrade))
-	if car == null:
-		return ""
-	var now: float = fleet_per_minute(owned, income_tier)
-	var lines: Array[String] = ["Total now: %s/min" % money(now)]
-	if not maxed and has_room:
-		var added: float = per_minute(car, income_tier)
-		lines.append("After: %s/min (+%s)" % [money(now + added), money(added)])
-	elif not maxed:
-		lines.append("Track is full: a new kart earns nothing until there is room")
-	lines.append("One %s: %s/min" % [car.display_name, money(per_minute(car, income_tier))])
-	var previous: VehicleClassData = vehicle(previous_class(upgrade))
-	if previous != null:
-		lines.append("One %s: %s/min" % [previous.display_name, money(per_minute(previous, income_tier))])
-	return "\n".join(lines)
-
-
-static func income_upgrade_text(owned: Array[StringName], income_tier: float, added_tiers: float) -> String:
-	var now: float = fleet_per_minute(owned, income_tier)
-	var lines: Array[String] = ["Total now: %s/min" % money(now)]
-	if added_tiers > 0.0:
-		var after: float = fleet_per_minute(owned, income_tier + added_tiers)
-		lines.append("After: %s/min (+%s)" % [money(after), money(after - now)])
-	return "\n".join(lines)
-
-
-static func fleet_per_minute(owned: Array[StringName], income_tier: float) -> float:
-	var total: float = 0.0
-	for class_id: StringName in owned:
-		var car: VehicleClassData = vehicle(class_id)
-		if car != null:
-			total += per_minute(car, income_tier)
-	return total
-
-
 static func per_minute(car: VehicleClassData, income_tier: float) -> float:
 	return car.paid_px_per_sec * car.pay_multiplier * CONFIG.base_pay_rate_per_px * income_tier * 60.0
 

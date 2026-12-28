@@ -7,47 +7,55 @@
 [ext_resource type="Texture2D" uid="uid://cky2517iun4w5" path="res://addons/at-icons/control/car.svg" id="3_75htk"]
 [ext_resource type="Texture2D" uid="uid://dxepek2fbgoae" path="res://addons/at-icons/control/wing.svg" id="3_gd61q"]
 [ext_resource type="Texture2D" uid="uid://deecm65ayj74o" path="res://addons/at-icons/control/baseball_bat.svg" id="7_o2iy8"]
-[ext_resource type="Texture2D" path="res://Content/Art/Icons/lap_pay.svg" id="eco_lap"]
-[ext_resource type="Texture2D" path="res://Content/Art/Icons/pass_pay.svg" id="eco_pass"]
-[ext_resource type="Texture2D" path="res://Content/Art/Icons/pit_pay.svg" id="eco_pit"]
-[ext_resource type="Texture2D" path="res://Content/Art/Icons/sponsor.svg" id="eco_sponsor"]
-[ext_resource type="Texture2D" path="res://Content/Art/Icons/base_pay.svg" id="ico_base_pay"]
-[ext_resource type="Texture2D" path="res://Content/Art/Icons/speed.svg" id="ico_speed"]
-[ext_resource type="Texture2D" path="res://Content/Art/Icons/acceleration.svg" id="ico_acceleration"]
-[ext_resource type="Texture2D" path="res://Content/Art/Icons/max_speed.svg" id="ico_max_speed"]
-[ext_resource type="Texture2D" path="res://Content/Art/Icons/turbo.svg" id="ico_turbo"]
-[ext_resource type="Texture2D" path="res://Content/Art/Icons/overdrive.svg" id="ico_overdrive"]
-[ext_resource type="Texture2D" path="res://Content/Art/Icons/boost.svg" id="ico_boost"]
-[ext_resource type="Texture2D" path="res://Content/Art/Icons/extra_car.svg" id="ico_extra_car"]
-[ext_resource type="Texture2D" path="res://Content/Art/Icons/income.svg" id="ico_income"]
-[ext_resource type="Texture2D" path="res://Content/Art/Icons/prize.svg" id="ico_prize"]
-[ext_resource type="Texture2D" path="res://Content/Art/Icons/sponsorship.svg" id="ico_sponsorship"]
-[ext_resource type="Texture2D" path="res://Content/Art/Icons/club_track.svg" id="ico_club_track"]
-[ext_resource type="Texture2D" path="res://Content/Art/Icons/power_kit.svg" id="ico_power_kit"]
-[ext_resource type="Texture2D" path="res://Content/Art/Icons/corner_kit.svg" id="ico_corner_kit"]
-[ext_resource type="Texture2D" path="res://Content/Art/Icons/gp_track.svg" id="ico_gp_track"]
-[ext_resource type="Texture2D" path="res://Content/Art/Icons/fuel_rig.svg" id="ico_fuel_rig"]
-[ext_resource type="Texture2D" path="res://Content/Art/Icons/fuel_fast.svg" id="ico_fuel_fast"]
-[ext_resource type="Texture2D" path="res://Content/Art/Icons/tyre_crew.svg" id="ico_tyre_crew"]
-[ext_resource type="Texture2D" path="res://Content/Art/Icons/tyre_fast.svg" id="ico_tyre_fast"]
-[ext_resource type="Texture2D" path="res://Content/Art/Icons/multi_bay.svg" id="ico_multi_bay"]
-[ext_resource type="Texture2D" path="res://Content/Art/Icons/venue.svg" id="ico_venue"]
-[ext_resource type="Texture2D" path="res://Content/Art/Icons/school.svg" id="ico_school"]
-[ext_resource type="Texture2D" path="res://Content/Art/Icons/fitness.svg" id="ico_fitness"]
-[ext_resource type="Texture2D" path="res://Content/Art/Icons/throttle.svg" id="ico_throttle"]
-[ext_resource type="Texture2D" path="res://Content/Art/Icons/cornering.svg" id="ico_cornering"]
-[ext_resource type="Texture2D" path="res://Content/Art/Icons/braking.svg" id="ico_braking"]
-[ext_resource type="Texture2D" path="res://Content/Art/Icons/weight.svg" id="ico_weight"]
-[ext_resource type="Texture2D" path="res://Content/Art/Icons/trail_braking.svg" id="ico_trail_braking"]
-[ext_resource type="Texture2D" path="res://Content/Art/Icons/awareness.svg" id="ico_awareness"]
-[ext_resource type="Texture2D" path="res://Content/Art/Icons/recovery.svg" id="ico_recovery"]
-[ext_resource type="Texture2D" path="res://Content/Art/Icons/slipstream.svg" id="ico_slipstream"]
-[ext_resource type="Texture2D" path="res://Content/Art/Icons/overtaking.svg" id="ico_overtaking"]
-[ext_resource type="Texture2D" path="res://Content/Art/Icons/slingshot.svg" id="ico_slingshot"]
-[ext_resource type="Texture2D" path="res://Content/Art/Icons/tyre_care.svg" id="ico_tyre_care"]
-[ext_resource type="Texture2D" path="res://Content/Art/Icons/fuel_care.svg" id="ico_fuel_care"]
-[ext_resource type="Texture2D" path="res://Content/Art/Icons/pit_lane.svg" id="ico_pit_lane"]
-[ext_resource type="Texture2D" path="res://Content/Art/Icons/coaching.svg" id="ico_coaching"]
+[ext_resource type="Texture2D" path="res://Content/Art/Garage/icons/lap_pay.png" id="eco_lap"]
+[ext_resource type="Texture2D" path="res://Content/Art/Garage/icons/pass_pay.png" id="eco_pass"]
+[ext_resource type="Texture2D" path="res://Content/Art/Garage/icons/pit_pay.png" id="eco_pit"]
+[ext_resource type="Texture2D" path="res://Content/Art/Garage/icons/sponsor.png" id="eco_sponsor"]
+[ext_resource type="Texture2D" path="res://Content/Art/Garage/icons/base_pay.png" id="ico_base_pay"]
+[ext_resource type="Texture2D" path="res://Content/Art/Garage/icons/speed.png" id="ico_speed"]
+[ext_resource type="Texture2D" path="res://Content/Art/Garage/icons/acceleration.png" id="ico_acceleration"]
+[ext_resource type="Texture2D" path="res://Content/Art/Garage/icons/max_speed.png" id="ico_max_speed"]
+[ext_resource type="Texture2D" path="res://Content/Art/Garage/icons/turbo.png" id="ico_turbo"]
+[ext_resource type="Texture2D" path="res://Content/Art/Garage/icons/overdrive.png" id="ico_overdrive"]
+[ext_resource type="Texture2D" path="res://Content/Art/Garage/icons/boost.png" id="ico_boost"]
+[ext_resource type="Texture2D" path="res://Content/Art/Garage/icons/extra_car.png" id="ico_extra_car"]
+[ext_resource type="Texture2D" path="res://Content/Art/Garage/icons/income.png" id="ico_income"]
+[ext_resource type="Texture2D" path="res://Content/Art/Garage/icons/prize.png" id="ico_prize"]
+[ext_resource type="Texture2D" path="res://Content/Art/Garage/icons/sponsorship.png" id="ico_sponsorship"]
+[ext_resource type="Texture2D" path="res://Content/Art/Garage/icons/club_track.png" id="ico_club_track"]
+[ext_resource type="Texture2D" path="res://Content/Art/Garage/icons/power_kit.png" id="ico_power_kit"]
+[ext_resource type="Texture2D" path="res://Content/Art/Garage/icons/corner_kit.png" id="ico_corner_kit"]
+[ext_resource type="Texture2D" path="res://Content/Art/Garage/icons/gp_track.png" id="ico_gp_track"]
+[ext_resource type="Texture2D" path="res://Content/Art/Garage/icons/fuel_rig.png" id="ico_fuel_rig"]
+[ext_resource type="Texture2D" path="res://Content/Art/Garage/icons/fuel_fast.png" id="ico_fuel_fast"]
+[ext_resource type="Texture2D" path="res://Content/Art/Garage/icons/tyre_crew.png" id="ico_tyre_crew"]
+[ext_resource type="Texture2D" path="res://Content/Art/Garage/icons/tyre_fast.png" id="ico_tyre_fast"]
+[ext_resource type="Texture2D" path="res://Content/Art/Garage/icons/multi_bay.png" id="ico_multi_bay"]
+[ext_resource type="Texture2D" path="res://Content/Art/Garage/icons/venue.png" id="ico_venue"]
+[ext_resource type="Texture2D" path="res://Content/Art/Garage/icons/school.png" id="ico_school"]
+[ext_resource type="Texture2D" path="res://Content/Art/Garage/icons/fitness.png" id="ico_fitness"]
+[ext_resource type="Texture2D" path="res://Content/Art/Garage/icons/throttle.png" id="ico_throttle"]
+[ext_resource type="Texture2D" path="res://Content/Art/Garage/icons/cornering.png" id="ico_cornering"]
+[ext_resource type="Texture2D" path="res://Content/Art/Garage/icons/braking.png" id="ico_braking"]
+[ext_resource type="Texture2D" path="res://Content/Art/Garage/icons/weight.png" id="ico_weight"]
+[ext_resource type="Texture2D" path="res://Content/Art/Garage/icons/trail_braking.png" id="ico_trail_braking"]
+[ext_resource type="Texture2D" path="res://Content/Art/Garage/icons/awareness.png" id="ico_awareness"]
+[ext_resource type="Texture2D" path="res://Content/Art/Garage/icons/recovery.png" id="ico_recovery"]
+[ext_resource type="Texture2D" path="res://Content/Art/Garage/icons/slipstream.png" id="ico_slipstream"]
+[ext_resource type="Texture2D" path="res://Content/Art/Garage/icons/overtaking.png" id="ico_overtaking"]
+[ext_resource type="Texture2D" path="res://Content/Art/Garage/icons/slingshot.png" id="ico_slingshot"]
+[ext_resource type="Texture2D" path="res://Content/Art/Garage/icons/tyre_care.png" id="ico_tyre_care"]
+[ext_resource type="Texture2D" path="res://Content/Art/Garage/icons/fuel_care.png" id="ico_fuel_care"]
+[ext_resource type="Texture2D" path="res://Content/Art/Garage/icons/pit_lane.png" id="ico_pit_lane"]
+[ext_resource type="Texture2D" path="res://Content/Art/Garage/icons/coaching.png" id="ico_coaching"]
+[ext_resource type="Texture2D" path="res://Content/Art/Garage/icons/tv.png" id="ico_tv"]
+[ext_resource type="Texture2D" path="res://Content/Art/Garage/icons/world_feed.png" id="ico_world_feed"]
+[ext_resource type="Texture2D" path="res://Content/Art/Garage/icons/merch.png" id="ico_merch"]
+[ext_resource type="Texture2D" path="res://Content/Art/Garage/icons/banner.png" id="ico_banner"]
+[ext_resource type="Texture2D" path="res://Content/Art/Garage/icons/fuel_deal.png" id="ico_fuel_deal"]
+[ext_resource type="Texture2D" path="res://Content/Art/Garage/icons/tyre_deal.png" id="ico_tyre_deal"]
+[ext_resource type="Texture2D" path="res://Content/Art/Garage/icons/overtake_bonus.png" id="ico_overtake_bonus"]
+[ext_resource type="Texture2D" path="res://Content/Art/Garage/icons/sticker.png" id="ico_sticker"]
 
 [sub_resource type="Resource" id="Resource_bpay1"]
 script = ExtResource("3_7p76q")
@@ -1894,7 +1902,7 @@ costGrowth = 1.8
 maxLevel = 5
 prerequisites = Array[ExtResource("2_32kba")]([SubResource("Resource_bpay2")])
 description = "Local shops pay to put their name on every car"
-icon = ExtResource("eco_lap")
+icon = ExtResource("ico_sticker")
 
 [sub_resource type="Resource" id="eco_banners"]
 script = ExtResource("2_32kba")
@@ -1906,7 +1914,7 @@ costGrowth = 1.7
 maxLevel = 5
 prerequisites = Array[ExtResource("2_32kba")]([SubResource("eco_stickers")])
 description = "Sell the space along the barriers"
-icon = ExtResource("eco_lap")
+icon = ExtResource("ico_banner")
 
 [sub_resource type="Resource" id="eco_merch"]
 script = ExtResource("2_32kba")
@@ -1917,7 +1925,7 @@ baseCost = 900
 maxLevel = 1
 prerequisites = Array[ExtResource("2_32kba")]([SubResource("eco_banners")])
 description = "Caps and shirts for the fans"
-icon = ExtResource("eco_lap")
+icon = ExtResource("ico_merch")
 
 [sub_resource type="Resource" id="eco_tv"]
 script = ExtResource("2_32kba")
@@ -1928,7 +1936,7 @@ baseCost = 2500
 maxLevel = 1
 prerequisites = Array[ExtResource("2_32kba")]([SubResource("eco_banners")])
 description = "Your races are shown on national television"
-icon = ExtResource("eco_sponsor")
+icon = ExtResource("ico_tv")
 
 [sub_resource type="Resource" id="eco_title"]
 script = ExtResource("2_32kba")
@@ -1951,7 +1959,7 @@ costGrowth = 1.3
 maxLevel = 10
 prerequisites = Array[ExtResource("2_32kba")]([SubResource("eco_title")])
 description = "Each level adds more countries that watch your races"
-icon = ExtResource("eco_sponsor")
+icon = ExtResource("ico_world_feed")
 
 [sub_resource type="Resource" id="eco_pass1"]
 script = ExtResource("2_32kba")
@@ -1963,7 +1971,7 @@ costGrowth = 3.0
 maxLevel = 2
 prerequisites = Array[ExtResource("2_32kba")]([SubResource("eco_stickers")])
 description = "Fans pay more when cars fight for position"
-icon = ExtResource("eco_pass")
+icon = ExtResource("ico_overtake_bonus")
 
 [sub_resource type="Resource" id="eco_pass2"]
 script = ExtResource("2_32kba")
@@ -1986,7 +1994,7 @@ baseCost = 50
 costGrowth = 2.2
 maxLevel = 3
 prerequisites = Array[ExtResource("2_32kba")]([SubResource("eco_stickers")])
-description = "Every pit stop brings in money"
+description = "Drivers stop for fuel, fans stop for snacks"
 icon = ExtResource("eco_pit")
 
 [sub_resource type="Resource" id="eco_tyre"]
@@ -1999,7 +2007,7 @@ costGrowth = 2.0
 maxLevel = 2
 prerequisites = Array[ExtResource("2_32kba")]([SubResource("eco_shop")])
 description = "A tyre brand pays to be seen in your pits"
-icon = ExtResource("eco_pit")
+icon = ExtResource("ico_tyre_deal")
 
 [sub_resource type="Resource" id="eco_fuel"]
 script = ExtResource("2_32kba")
@@ -2011,7 +2019,7 @@ costGrowth = 2.0
 maxLevel = 2
 prerequisites = Array[ExtResource("2_32kba")]([SubResource("eco_shop")])
 description = "A fuel brand pays to be seen in your pits"
-icon = ExtResource("eco_pit")
+icon = ExtResource("ico_fuel_deal")
 
 [sub_resource type="Resource" id="eco_perfect"]
 script = ExtResource("2_32kba")
@@ -2022,8 +2030,8 @@ baseCost = 80
 costGrowth = 2.5
 maxLevel = 3
 prerequisites = Array[ExtResource("2_32kba")]([SubResource("eco_shop")])
-description = "Win a prize when you tap a pit stop at the perfect moment"
-icon = ExtResource("eco_pit")
+description = "Tap a pit stop at the perfect moment to win a prize"
+icon = ExtResource("ico_tyre_fast")
 
 [resource]
 script = ExtResource("1_ei8lx")

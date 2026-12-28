@@ -6,19 +6,21 @@
 [ext_resource type="Resource" uid="uid://vvfse7ih5blb" path="res://Resources/UpgradeDatabase.tres" id="4_ysjen"]
 [ext_resource type="Theme" path="res://Resources/UI/GarageTheme.tres" id="5_theme"]
 [ext_resource type="Shader" path="res://Content/Art/Garage/wall.gdshader" id="6_wall"]
-[ext_resource type="Texture2D" path="res://Content/Art/Garage/pegboard.svg" id="7_peg"]
-[ext_resource type="Texture2D" path="res://Content/Art/Garage/paper.svg" id="8_paper"]
+[ext_resource type="Texture2D" path="res://Content/Art/Garage/parts/wall.png" id="7_wallart"]
+[ext_resource type="Texture2D" path="res://Content/Art/Garage/parts/question.png" id="8_question"]
 [ext_resource type="Script" path="res://Scripts/LevelPips.gd" id="9_pips"]
+[ext_resource type="Script" path="res://Scripts/GarageRopes.gd" id="10_ropes"]
 
 [sub_resource type="ShaderMaterial" id="wall_material"]
 shader = ExtResource("6_wall")
-shader_parameter/tile = ExtResource("7_peg")
-shader_parameter/tile_size = Vector2(26, 26)
+shader_parameter/tile = ExtResource("7_wallart")
+shader_parameter/tile_size = Vector2(512, 512)
+shader_parameter/darken = 0.5
 
-[node name="UpgradesMenu" type="Control" unique_id=18762419 node_paths=PackedStringArray("connectionsNode", "buttonsNode", "upgradeManagerNode", "wallNode", "moneyLabel", "detailPanel", "detailNameLabel", "detailIcon", "detailUnknownLabel", "detailPips", "detailLevelLabel", "detailStatusLabel", "detailDescLabel", "detailEffectLabel", "detailIncomeLabel", "detailTrackLabel", "detailPrereqLabel", "buyButton", "closeButton", "resetViewButton", "zoomToNextButton")]
+[node name="UpgradesMenu" type="Control" unique_id=18762419 node_paths=PackedStringArray("connectionsNode", "buttonsNode", "upgradeManagerNode", "wallNode", "moneyLabel", "rateLabel", "rateTimer", "detailPanel", "detailNameLabel", "detailIcon", "detailPips", "detailStatusLabel", "detailDescLabel", "detailEffectHeadLabel", "detailEffectLabel", "detailTipLabel", "detailTrackLabel", "buyButton", "closeButton", "resetViewButton", "zoomToNextButton")]
 z_index = 10
 z_as_relative = false
-texture_filter = 4
+texture_filter = 3
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -33,22 +35,23 @@ upgradeButtonScene = ExtResource("1_fkamj")
 upgradeManagerNode = NodePath("UpgradeManager")
 wallNode = NodePath("Wall")
 moneyLabel = NodePath("MoneyLabel")
+rateLabel = NodePath("MoneyLabel/RateLabel")
+rateTimer = NodePath("RateTimer")
 detailPanel = NodePath("DetailPanel")
 detailNameLabel = NodePath("DetailPanel/DetailVBox/DetailNameLabel")
-detailIcon = NodePath("DetailPanel/DetailVBox/Hero/Icon")
-detailUnknownLabel = NodePath("DetailPanel/DetailVBox/Hero/Unknown")
+detailIcon = NodePath("DetailPanel/DetailVBox/Hero")
+unknownIcon = ExtResource("8_question")
 detailPips = NodePath("DetailPanel/DetailVBox/Pips")
-detailLevelLabel = NodePath("DetailPanel/DetailVBox/DetailLevelLabel")
 detailStatusLabel = NodePath("DetailPanel/DetailVBox/DetailStatusLabel")
 detailDescLabel = NodePath("DetailPanel/DetailVBox/DetailDescLabel")
-detailEffectLabel = NodePath("DetailPanel/DetailVBox/EffectBox/DetailEffectLabel")
-detailIncomeLabel = NodePath("DetailPanel/DetailVBox/IncomeBox/DetailIncomeLabel")
+detailEffectHeadLabel = NodePath("DetailPanel/DetailVBox/EffectBox/Sections/Rule/DetailEffectHeadLabel")
+detailEffectLabel = NodePath("DetailPanel/DetailVBox/EffectBox/Sections/Rule/DetailEffectLabel")
+detailTipLabel = NodePath("DetailPanel/DetailVBox/EffectBox/Sections/Tip/DetailTipLabel")
 detailTrackLabel = NodePath("DetailPanel/DetailVBox/DetailTrackLabel")
-detailPrereqLabel = NodePath("DetailPanel/DetailVBox/DetailPrereqLabel")
 buyButton = NodePath("DetailPanel/DetailVBox/BuyButton")
-closeButton = NodePath("CloseButton")
-resetViewButton = NodePath("ResetViewButton")
-zoomToNextButton = NodePath("ZoomToNextButton")
+closeButton = NodePath("TopBar/Row/CloseButton")
+resetViewButton = NodePath("TopBar/Row/ResetViewButton")
+zoomToNextButton = NodePath("TopBar/Row/ZoomToNextButton")
 
 [node name="Wall" type="ColorRect" parent="."]
 material = SubResource("wall_material")
@@ -61,42 +64,101 @@ grow_vertical = 2
 mouse_filter = 1
 
 [node name="Connections" type="Node2D" parent="."]
+z_index = 1
+texture_filter = 3
+script = ExtResource("10_ropes")
 
 [node name="Buttons" type="Node2D" parent="."]
 
-[node name="TopBar" type="Panel" parent="."]
+[node name="BarShadow" type="ColorRect" parent="."]
+z_index = 3
 layout_mode = 1
 anchors_preset = 10
 anchor_right = 1.0
-offset_bottom = 80.0
+offset_top = 100.0
+offset_bottom = 108.0
 grow_horizontal = 2
 mouse_filter = 2
+color = Color(0, 0, 0, 0.44)
+
+[node name="TopBar" type="Panel" parent="."]
+z_index = 3
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_bottom = 100.0
+grow_horizontal = 2
 theme_type_variation = &"HudBar"
 
-[node name="TitleLabel" type="Label" parent="."]
-layout_mode = 0
-offset_left = 32.0
-offset_top = 12.0
-offset_right = 210.0
-offset_bottom = 64.0
+[node name="Row" type="HBoxContainer" parent="TopBar"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 74.0
+offset_right = -74.0
+grow_horizontal = 2
+grow_vertical = 2
 mouse_filter = 2
-theme_type_variation = &"HeadingLabel"
-theme_override_colors/font_color = Color(1, 0.914, 0.722, 1)
+theme_override_constants/separation = 26
+
+[node name="TitleLabel" type="Label" parent="TopBar/Row"]
+layout_mode = 2
+theme_type_variation = &"BarTitle"
 text = "GARAGE"
-vertical_alignment = 1
+
+[node name="Gap" type="Control" parent="TopBar/Row"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+
+[node name="ZoomToNextButton" type="Button" parent="TopBar/Row"]
+custom_minimum_size = Vector2(0, 62)
+layout_mode = 2
+size_flags_vertical = 4
+tooltip_text = "Frames the next part you can buy"
+text = "Zoom to next"
+
+[node name="ResetViewButton" type="Button" parent="TopBar/Row"]
+custom_minimum_size = Vector2(0, 62)
+layout_mode = 2
+size_flags_vertical = 4
+text = "Reset view"
+
+[node name="CloseButton" type="Button" parent="TopBar/Row"]
+custom_minimum_size = Vector2(0, 62)
+layout_mode = 2
+size_flags_vertical = 4
+text = "Close"
 
 [node name="MoneyLabel" type="Label" parent="." unique_id=987654321]
+z_index = 3
 layout_mode = 0
-offset_left = 226.0
-offset_top = 14.0
-offset_right = 386.0
-offset_bottom = 64.0
+offset_left = 316.0
+offset_top = 18.0
+offset_right = 400.0
+offset_bottom = 82.0
 mouse_filter = 2
 theme_type_variation = &"MoneyPlate"
 text = "$0"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="RateLabel" type="Label" parent="MoneyLabel"]
+layout_mode = 1
+anchors_preset = 11
+anchor_left = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 30.0
+offset_right = 230.0
+grow_vertical = 2
+theme_type_variation = &"BarRate"
+text = "+$0/min"
 vertical_alignment = 1
 
 [node name="HintLabel" type="Label" parent="."]
+z_index = 3
 layout_mode = 1
 anchors_preset = 2
 anchor_top = 1.0
@@ -125,55 +187,17 @@ grow_vertical = 2
 mouse_filter = 2
 theme_type_variation = &"TickerPanel"
 
-[node name="ResetViewButton" type="Button" parent="."]
-layout_mode = 1
-anchors_preset = 1
-anchor_left = 1.0
-anchor_right = 1.0
-offset_left = -400.0
-offset_top = 14.0
-offset_right = -170.0
-offset_bottom = 64.0
-grow_horizontal = 0
-text = "Reset view"
-
-[node name="ZoomToNextButton" type="Button" parent="."]
-layout_mode = 1
-anchors_preset = 1
-anchor_left = 1.0
-anchor_right = 1.0
-offset_left = -676.0
-offset_top = 14.0
-offset_right = -412.0
-offset_bottom = 64.0
-grow_horizontal = 0
-tooltip_text = "Frames the next part you can buy"
-text = "Zoom to next"
-
-[node name="CloseButton" type="Button" parent="."]
-layout_mode = 1
-anchors_preset = 1
-anchor_left = 1.0
-anchor_right = 1.0
-offset_left = -158.0
-offset_top = 14.0
-offset_right = -16.0
-offset_bottom = 64.0
-grow_horizontal = 0
-text = "Close"
-
 [node name="DetailPanel" type="PanelContainer" parent="."]
+z_index = 3
 layout_mode = 1
-anchors_preset = 11
+anchors_preset = 1
 anchor_left = 1.0
 anchor_right = 1.0
-anchor_bottom = 1.0
-offset_left = -496.0
-offset_top = 100.0
-offset_right = -16.0
-offset_bottom = -16.0
+offset_left = -568.0
+offset_top = 112.0
+offset_right = -8.0
+offset_bottom = 1072.0
 grow_horizontal = 0
-grow_vertical = 2
 
 [node name="DetailVBox" type="VBoxContainer" parent="DetailPanel"]
 layout_mode = 2
@@ -186,70 +210,24 @@ theme_type_variation = &"HeadingLabel"
 text = "Select an upgrade"
 horizontal_alignment = 1
 autowrap_mode = 2
+uppercase = true
 
 [node name="Hero" type="TextureRect" parent="DetailPanel/DetailVBox"]
-custom_minimum_size = Vector2(0, 180)
+custom_minimum_size = Vector2(0, 136)
 layout_mode = 2
-mouse_filter = 2
-texture = ExtResource("8_paper")
-expand_mode = 1
-stretch_mode = 1
-
-[node name="Border" type="Panel" parent="DetailPanel/DetailVBox/Hero"]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-mouse_filter = 2
-theme_type_variation = &"CardBorder"
-
-[node name="Icon" type="TextureRect" parent="DetailPanel/DetailVBox/Hero"]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-offset_top = 24.0
-offset_bottom = -24.0
 mouse_filter = 2
 expand_mode = 1
 stretch_mode = 5
 
-[node name="Unknown" type="Label" parent="DetailPanel/DetailVBox/Hero"]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-mouse_filter = 2
-theme_type_variation = &"HeadingLabel"
-theme_override_font_sizes/font_size = 96
-text = "?"
-horizontal_alignment = 1
-vertical_alignment = 1
-
 [node name="Pips" type="Control" parent="DetailPanel/DetailVBox"]
-custom_minimum_size = Vector2(0, 12)
+custom_minimum_size = Vector2(0, 18)
 layout_mode = 2
 mouse_filter = 2
 script = ExtResource("9_pips")
 
-[node name="DetailLevelLabel" type="Label" parent="DetailPanel/DetailVBox"]
-layout_mode = 2
-mouse_filter = 2
-theme_type_variation = &"SecondaryLabel"
-horizontal_alignment = 1
-autowrap_mode = 2
-
-[node name="DetailStatusLabel" type="Label" parent="DetailPanel/DetailVBox"]
-layout_mode = 2
-mouse_filter = 2
-theme_type_variation = &"CardValue"
-horizontal_alignment = 1
-autowrap_mode = 2
-
 [node name="DetailDescLabel" type="Label" parent="DetailPanel/DetailVBox"]
 layout_mode = 2
 mouse_filter = 2
-horizontal_alignment = 1
 autowrap_mode = 2
 
 [node name="EffectBox" type="PanelContainer" parent="DetailPanel/DetailVBox"]
@@ -257,20 +235,45 @@ layout_mode = 2
 mouse_filter = 2
 theme_type_variation = &"StatBox"
 
-[node name="DetailEffectLabel" type="Label" parent="DetailPanel/DetailVBox/EffectBox"]
+[node name="Sections" type="VBoxContainer" parent="DetailPanel/DetailVBox/EffectBox"]
 layout_mode = 2
 mouse_filter = 2
-theme_type_variation = &"CardValue"
+theme_override_constants/separation = 10
+
+[node name="Rule" type="VBoxContainer" parent="DetailPanel/DetailVBox/EffectBox/Sections"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 0
+
+[node name="DetailEffectHeadLabel" type="Label" parent="DetailPanel/DetailVBox/EffectBox/Sections/Rule"]
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"StatText"
+uppercase = true
 autowrap_mode = 2
 
-[node name="IncomeBox" type="PanelContainer" parent="DetailPanel/DetailVBox"]
+[node name="DetailEffectLabel" type="Label" parent="DetailPanel/DetailVBox/EffectBox/Sections/Rule"]
 layout_mode = 2
 mouse_filter = 2
-theme_type_variation = &"StatBox"
+theme_type_variation = &"StatValue"
+autowrap_mode = 2
 
-[node name="DetailIncomeLabel" type="Label" parent="DetailPanel/DetailVBox/IncomeBox"]
+[node name="Tip" type="VBoxContainer" parent="DetailPanel/DetailVBox/EffectBox/Sections"]
 layout_mode = 2
 mouse_filter = 2
+theme_override_constants/separation = 0
+
+[node name="TipHeadLabel" type="Label" parent="DetailPanel/DetailVBox/EffectBox/Sections/Tip"]
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"StatText"
+text = "GOOD WITH"
+autowrap_mode = 2
+
+[node name="DetailTipLabel" type="Label" parent="DetailPanel/DetailVBox/EffectBox/Sections/Tip"]
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"StatTip"
 autowrap_mode = 2
 
 [node name="DetailTrackLabel" type="Label" parent="DetailPanel/DetailVBox"]
@@ -279,11 +282,12 @@ mouse_filter = 2
 theme_type_variation = &"SecondaryLabel"
 autowrap_mode = 2
 
-[node name="DetailPrereqLabel" type="Label" parent="DetailPanel/DetailVBox"]
+[node name="DetailStatusLabel" type="Label" parent="DetailPanel/DetailVBox"]
 layout_mode = 2
 mouse_filter = 2
-theme_type_variation = &"SecondaryLabel"
+theme_type_variation = &"StatusLocked"
 autowrap_mode = 2
+uppercase = true
 
 [node name="Spacer" type="Control" parent="DetailPanel/DetailVBox"]
 layout_mode = 2
@@ -291,11 +295,14 @@ size_flags_vertical = 3
 mouse_filter = 2
 
 [node name="BuyButton" type="Button" parent="DetailPanel/DetailVBox"]
-custom_minimum_size = Vector2(0, 64)
+custom_minimum_size = Vector2(0, 92)
 layout_mode = 2
 theme_type_variation = &"PrimaryButton"
 disabled = true
 text = "Fit part"
+
+[node name="RateTimer" type="Timer" parent="."]
+autostart = true
 
 [node name="UpgradeManager" type="Node" parent="." unique_id=900610647]
 script = ExtResource("3_435jb")

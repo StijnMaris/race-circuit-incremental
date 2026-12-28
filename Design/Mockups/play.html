@@ -32,12 +32,32 @@ img,canvas{image-rendering:pixelated;pointer-events:none}
 .poor .fill{position:absolute;left:0;top:0;bottom:0;background:#8b2a33}
 .max{background-image:url(art_hd/cards/card_max.png)}
 .max .band{background:#ffc81f;color:#3a2600;box-shadow:inset 0 4px 0 #fff3b0,inset 0 -4px 0 #c98a00}
+.calm .max{background-image:url(art_hd/cards/card_done.png);filter:brightness(.88) drop-shadow(4px 5px 0 #0006)}
+.calm .max:hover{filter:drop-shadow(4px 5px 0 #0006)}
+.calm .max .name{color:#f3dcb0;text-shadow:2px 2px 0 #3a2110}
+.calm .max .pips i.on{background:#2b1708;border-color:#2b1708}
+.calm .max .band{background:#4a2c16;color:#e0c391;box-shadow:none}
+.calm .max .rosette{display:none}
+.tick{width:27px;height:21px;margin-right:10px;fill:#e0c391;shape-rendering:crispEdges}
+.plus{width:18px;height:18px;margin-right:8px;fill:#04230a;shape-rendering:crispEdges;flex:none}
+.sym{display:none}
+.far .card .name,.far .card .pips,.far .card .band,.far .card .rosette{display:none}
+.far .card>.ico{width:170px;height:170px;margin-top:37px}
+.far .card.buy>.ico,.far .card.max>.ico{display:none}
+.far .card.buy,.far .card.max{align-items:center;justify-content:center}
+.far .card.buy{background:#38c94a}
+.far .card.buy .sym,.far .card.max .sym{display:flex}
+.far .sym svg{width:160px;height:160px;margin:0}
+.far .sym .plus{fill:#fff}
+.far .sel::after{inset:-26px;border:20px solid var(--pick);background:none}
+.far #pins{display:none}
+.calm .status.s-max{background:#0c3563;border-color:#f3e4c2;color:#f3e4c2}
 .rosette{position:absolute;right:-14px;top:72px;width:60px;height:80px;filter:drop-shadow(4px 4px 0 #0006)}
 .locked,.unknown{background-image:url(art_hd/cards/card_locked.png)}
 .locked .name,.unknown .name{color:#23282f;text-shadow:none}
 .locked .band,.unknown .band{background:#23282f;color:#c3c8ce;font-size:21px}
 .unknown .ico{filter:grayscale(1)}
-.sel::after{--c:#fff;content:"";position:absolute;inset:-13px;pointer-events:none;background:linear-gradient(var(--c) 0 0) 0 0/36px 6px,linear-gradient(var(--c) 0 0) 0 0/6px 36px,linear-gradient(var(--c) 0 0) 100% 0/36px 6px,linear-gradient(var(--c) 0 0) 100% 0/6px 36px,linear-gradient(var(--c) 0 0) 0 100%/36px 6px,linear-gradient(var(--c) 0 0) 0 100%/6px 36px,linear-gradient(var(--c) 0 0) 100% 100%/36px 6px,linear-gradient(var(--c) 0 0) 100% 100%/6px 36px;background-repeat:no-repeat}
+.sel::after{--c:var(--pick);content:"";position:absolute;inset:-13px;pointer-events:none;background:linear-gradient(var(--c) 0 0) 0 0/36px 6px,linear-gradient(var(--c) 0 0) 0 0/6px 36px,linear-gradient(var(--c) 0 0) 100% 0/36px 6px,linear-gradient(var(--c) 0 0) 100% 0/6px 36px,linear-gradient(var(--c) 0 0) 0 100%/36px 6px,linear-gradient(var(--c) 0 0) 0 100%/6px 36px,linear-gradient(var(--c) 0 0) 100% 100%/36px 6px,linear-gradient(var(--c) 0 0) 100% 100%/6px 36px;background-repeat:no-repeat}
 #pins img{position:absolute;width:40px;height:60px;filter:drop-shadow(4px 5px 0 #0006)}
 .pop{animation:pop .35s steps(5)}
 @keyframes pop{40%{transform:scale(1.12);filter:brightness(1.7)}}
@@ -57,8 +77,10 @@ h2{font:700 32px/36px Silk;letter-spacing:-1px;text-align:center;text-shadow:3px
 aside .pips{height:18px;margin:0;gap:8px}
 aside .pips i{flex:1;height:18px;border-width:3px}
 p{font-size:21px;line-height:28px;color:#dcebfb}
-.stat{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;background:#0c3563;font-size:20px;color:#b9d3ee}
-.stat b{font-size:26px;letter-spacing:-1px;color:#ffe27a}
+.stat{display:flex;flex-direction:column;padding:12px 16px;background:#0c3563;font-size:18px;line-height:24px;color:#9dbfe2}
+.stat b{font-size:21px;line-height:27px;letter-spacing:-1px;color:#ffe27a}
+.stat b+span{margin-top:10px}
+.stat .tip{color:#fff}
 .status{padding:13px 16px;font:700 22px/28px Silk;letter-spacing:-1px;border-left:10px solid}
 .status.s-buy{background:#124f2a;border-color:#38c94a;color:#a6ffb0}
 .status.s-poor{background:#3a141b;border-color:#ff7d70;color:#ffc2ba}
@@ -71,24 +93,29 @@ p{font-size:21px;line-height:28px;color:#dcebfb}
 <body>
 <div id="screen">
 <div id="world"><div id="wall"></div><div id="light"></div><div id="cards"></div><canvas id="ropes" width="460" height="440"></canvas><div id="pins"></div></div>
-<header><h1>GARAGE</h1><div id="money"></div><div id="rate"></div><div class="sp"></div><button class="btn" id="cheat">+$500</button><button class="btn" id="empty">EMPTY</button><button class="btn" id="pause">PAUSE</button><button class="btn" id="reset">RESET</button></header>
+<header><h1>GARAGE</h1><div id="money"></div><div id="rate"></div><div class="sp"></div><button class="btn" id="zoom">ZOOM OUT</button><button class="btn" id="cheat">+$500</button><button class="btn" id="empty">EMPTY</button><button class="btn" id="pause">PAUSE</button><button class="btn" id="reset">RESET</button></header>
 <aside></aside>
 </div>
 <script>
 const W=216,H=244,PX=3,TOP=-240;
 const at=(c,r)=>({x:34+c*264,y:790-r*312});
 const N={
-sticker:{n:'Sponsor Stickers',i:'sponsorship',...at(2,0),base:40,g:1.6,max:5,d:'Local shops pay to put their name on every car.',inc:2},
-pass:{n:'Overtake Bonus',i:'overtaking',...at(0,1),base:90,g:1.8,max:2,up:'sticker',d:'Earn extra for every clean pass.',inc:4},
-shop:{n:'Pit Shop',i:'pit_pay',...at(2,1),base:110,g:1.7,max:3,up:'sticker',d:'Sell drinks and parts in the pit lane.',inc:5},
-banner:{n:'Track Banners',i:'venue',...at(4,1),base:130,g:1.6,max:5,up:'sticker',d:'Banners around the circuit pay every second.',inc:5},
-reel:{n:'Highlight Reel',i:'pass_pay',...at(0,2),base:300,g:2,max:2,up:'pass',d:'Sell clips of the best overtakes.',inc:12},
-fuel:{n:'Fuel Deal',i:'fuel_rig',...at(1,2),base:200,g:1.8,max:2,up:'shop',d:'A fuel firm pays for every refill.',inc:8},
-stop:{n:'Perfect Stop',i:'tyre_fast',...at(2,2),base:80,g:1.7,max:3,up:'shop',d:'A bonus for a clean pit stop.',inc:4},
-tyre:{n:'Tyre Deal',i:'tyre_crew',...at(3,2),base:200,g:1.8,max:2,up:'shop',d:'A tyre maker pays for every change.',inc:8},
-tv:{n:'TV Deal',i:'awareness',...at(4,2),base:400,g:1,max:1,up:'banner',d:'A local station films your races.',inc:30},
-trophy:{n:'Title Sponsor',i:'sponsor',...at(4,3),base:2000,g:1,max:1,up:'tv',d:'One big company names your whole series.',inc:120}};
+sticker:{n:'Sponsor Stickers',i:'sponsorship',...at(2,0),base:40,g:1.6,max:5,d:'Local shops pay to put their name on every car.',fx:v=>`+${10*v}% lap pay`,tip:'More cars, faster laps',inc:2},
+pass:{n:'Overtake Bonus',i:'overtaking',...at(0,1),base:90,g:1.8,max:2,up:'sticker',d:'Fans pay more when cars fight for position.',fx:v=>`+$${v} per overtake`,tip:'A full track',inc:4},
+shop:{n:'Pit Shop',i:'pit_pay',...at(2,1),base:110,g:1.7,max:3,up:'sticker',d:'Drivers stop for fuel, fans stop for snacks.',fx:v=>`Pit stops pay ${3*v}% of the lap pay since the last stop`,tip:'Lap pay upgrades',inc:5},
+banner:{n:'Track Banners',i:'venue',...at(4,1),base:130,g:1.6,max:5,up:'sticker',d:'Sell the space along the barriers.',fx:v=>`+${10*v}% lap pay`,tip:'More cars, faster laps',inc:5},
+reel:{n:'Highlight Reel',i:'pass_pay',...at(0,2),base:300,g:2,max:2,up:'pass',d:'The best passes are sold as video clips.',fx:v=>`+$${v} per overtake`,tip:'A full track',inc:12},
+fuel:{n:'Fuel Deal',i:'fuel_rig',...at(1,2),base:200,g:1.8,max:2,up:'shop',d:'A fuel brand pays to be seen in your pits.',fx:v=>`Pit stops pay ${3*v}% of the lap pay since the last stop`,tip:'Lap pay upgrades',inc:8},
+stop:{n:'Perfect Stop',i:'tyre_fast',...at(2,2),base:80,g:1.7,max:3,up:'shop',d:'Tap a pit stop at the perfect moment to win a prize.',fx:v=>`+$${5*v} per perfect stop`,tip:'Quick fingers',inc:4},
+tyre:{n:'Tyre Deal',i:'tyre_crew',...at(3,2),base:200,g:1.8,max:2,up:'shop',d:'A tyre brand pays to be seen in your pits.',fx:v=>`Pit stops pay ${3*v}% of the lap pay since the last stop`,tip:'Lap pay upgrades',inc:8},
+tv:{n:'TV Deal',i:'awareness',...at(4,2),base:400,g:1,max:1,up:'banner',d:'Your races are shown on national television.',fx:v=>`+${30*v}% lap pay`,tip:'More cars, faster laps',inc:30},
+trophy:{n:'Title Sponsor',i:'sponsor',...at(4,3),base:2000,g:1,max:1,up:'tv',d:'One big brand puts its name on the whole circuit.',fx:v=>`+${50*v}% lap pay`,tip:'More cars, faster laps',inc:120}};
+const TICK='<svg class="tick" viewBox="0 0 9 7"><path d="M8 0h1v2h-1v1h-1v1h-1v1h-1v1h-1v1h-1v-1h-1v-1h-1v-1h-1v-2h1v1h1v1h1v1h1v-1h1v-1h1v-1h1v-1h1z"/></svg>';
+const PLUS='<svg class="plus" viewBox="0 0 6 6"><path d="M2 0h2v2h2v2h-2v2h-2v-2h-2v-2h2z"/></svg>';
+const FAR_ZOOM=.45,FULL_TREE_ZOOM=.16;
 const keys=Object.keys(N),$=s=>document.querySelector(s);
+let calm=true;
+$('#screen').classList.add('calm');
 let money,rate,lv,sel,paused=false,seen='',cam={x:0,y:0,z:1};
 const art=(path,cls='ico')=>`<img class="${cls}" src="art_hd/${path}.png">`;
 const cost=k=>Math.round(N[k].base*N[k].g**lv[k]);
@@ -96,7 +123,7 @@ function state(k){
 if(lv[k]>=N[k].max)return 'max';
 let steps=0;
 for(let u=N[k].up;u&&!lv[u];u=N[u].up)steps++;
-return steps===0?(money>=cost(k)?'buy':'poor'):['','locked','unknown'][steps]||'hidden';
+return steps===0?(money>=cost(k)?'buy':'poor'):['','unknown','unknown'][steps]||'hidden';
 }
 const pips=k=>`<div class="pips">${Array.from({length:N[k].max},(_,i)=>`<i class="${i<lv[k]?'on':''}"></i>`).join('')}</div>`;
 const progress=k=>Math.min(100,money/cost(k)*100)+'%';
@@ -104,44 +131,48 @@ function card(k){
 const s=state(k),c=N[k];
 if(s==='hidden')return '';
 const picture={locked:art('parts/padlock'),unknown:art('parts/question')}[s]||art('icons/'+c.i);
-const band={buy:`<span>BUY $${cost(k)}</span>`,poor:`<div class="fill" style="width:${progress(k)}"></div><span>$${cost(k)}</span>`,max:'<span>MAXED</span>',locked:'<span>LOCKED</span>',unknown:'<span>UNKNOWN</span>'}[s];
-return `<div class="card ${s} ${k===sel?'sel':''}" data-k="${k}" style="left:${c.x}px;top:${c.y}px"><div class="name">${s==='unknown'?'???':c.n.toUpperCase().replace(' ','<br>')}</div>${picture}${['locked','unknown'].includes(s)?'':pips(k)}<div class="band">${band}</div>${s==='max'?art('parts/rosette','rosette'):''}</div>`;
+const band={buy:`${PLUS}<span>BUY $${cost(k)}</span>`,poor:`<div class="fill" style="width:${progress(k)}"></div><span>$${cost(k)}</span>`,max:calm?''+TICK+'<span>MAX</span>':'<span>MAXED</span>',locked:'<span>LOCKED</span>',unknown:'<span>UNKNOWN</span>'}[s];
+return `<div class="card ${s} ${k===sel?'sel':''}" data-k="${k}" style="left:${c.x}px;top:${c.y}px"><div class="name">${s==='unknown'?'???':c.n.toUpperCase().replace(' ','<br>')}</div>${picture}${['locked','unknown'].includes(s)?'':pips(k)}<div class="band">${band}</div><div class="sym">${s==='buy'?PLUS:s==='max'?TICK:''}</div>${s==='max'?art('parts/rosette','rosette'):''}</div>`;
 }
 function panel(){
 const c=N[sel],s=state(sel),need=Math.ceil(cost(sel)-money),unknown=s==='unknown',up=c.up?N[c.up].n.toUpperCase():'';
-const text={buy:'YOU CAN BUY THIS',poor:`$${need} MORE NEEDED<br>${paused?'INCOME PAUSED':`READY IN ${Math.ceil(need/rate)} SEC`}`,max:'FULLY UPGRADED',locked:`BUY ${up}<br>FIRST`,unknown:'NOT DISCOVERED YET'}[s];
+const text={buy:'YOU CAN BUY THIS',poor:`$${need} MORE NEEDED<br>${paused?'INCOME PAUSED':`READY IN ${Math.ceil(need/rate)} SEC`}`,max:'FULLY UPGRADED',locked:`BUY ${up}<br>FIRST`,unknown:c.up&&state(c.up)!=='unknown'?`BUY ${up}<br>TO REVEAL`:'NOT DISCOVERED YET'}[s];
 $('aside').innerHTML=`<h2>${unknown?'???':c.n.toUpperCase()}</h2><div class="hero">${art(unknown?'parts/question':'icons/'+c.i)}</div>${unknown?'':pips(sel)}
 <p>${unknown?'Buy the upgrades leading here to find out.':c.d}</p>
-${unknown?'':`<div class="stat"><span>${s==='max'?'EARNS':'INCOME'}</span><b>${s==='max'?`+$${c.inc*c.max}/SEC`:`$${rate} > $${rate+c.inc}/SEC`}</b></div>`}
+${unknown?'':`<div class="stat"><span>${s==='max'?'YOU HAVE':c.max>1?'EACH LEVEL':'EFFECT'}</span><b>${c.fx(s==='max'?c.max:1)}</b><span>GOOD WITH</span><b class="tip">${c.tip}</b></div>`}
 <div class="status s-${s}">${text}</div>
-<button id="go" ${s==='buy'?'':'disabled'}>${{buy:`BUY $${cost(sel)}`,poor:`$${cost(sel)}`,max:'MAXED',locked:'LOCKED',unknown:'???'}[s]}</button>`;
+<button id="go" ${s==='buy'?'':'disabled'}>${{buy:`BUY $${cost(sel)}`,poor:`$${cost(sel)}`,max:calm?'MAX':'MAXED',locked:'LOCKED',unknown:'???'}[s]}</button>`;
 $('#go').onpointerdown=()=>buy(sel);
 }
+const isLocked=k=>['locked','unknown'].includes(state(k));
+const ropeType=k=>onPath(k)?'path':isLocked(k)?'dim':({max:'spent',buy:'buy',poor:'open'})[state(k)];
 const onPath=k=>{for(let s=sel;s;s=N[s].up)if(s===k)return true;return false};
-const ROPE={dim:['#17120f','#8b929b','#6a7078'],open:['#2b0705','#f0503a','#b3231a'],path:['#2b1c00','#ffe65c','#e8a100']};
+const ROPE={spent:['#1c0f07','#7d5030','#5c3820'],dim:['#17120f','#8b929b','#6a7078'],open:['#2b0705','#f0503a','#b3231a'],buy:['#04230a','#5cf06e','#1f9a35'],path:['#04222b','#4df3ff','#12a9c9']};
+$('#screen').style.setProperty('--pick',ROPE.path[1]);
+const PIN={buy:'green',poor:'red',max:'brown',locked:'grey',unknown:'grey'};
 const ropes=$('#ropes').getContext('2d');
 function rope(k,layer){
-const c=N[k],p=N[c.up],type=onPath(k)?'path':['locked','unknown'].includes(state(k))?'dim':'open';
+const c=N[k],p=N[c.up],type=ropeType(k);
 const ax=(p.x+W/2)/PX,ay=(p.y+12-TOP)/PX,bx=(c.x+W/2)/PX,by=(c.y+H-3-TOP)/PX;
 const len=Math.hypot(bx-ax,by-ay),mx=(ax+bx)/2,my=(ay+by)/2+Math.min(3,len/14),steps=Math.ceil(len*1.5),[edge,light,dark]=ROPE[type];
 for(let i=0;i<=steps;i++){
 const t=i/steps,u=1-t,x=Math.round(u*u*ax+2*u*t*mx+t*t*bx),y=Math.round(u*u*ay+2*u*t*my+t*t*by),stripe=Math.floor(t*len/3)%2;
 if(type==='dim'&&Math.floor(t*len/5)%2)continue;
 if(layer===0){ropes.fillStyle='#0a0300';ropes.fillRect(x+1,y+3,2,2)}
-if(layer===1){ropes.fillStyle=edge;ropes.fillRect(x-1,y-1,4,4)}
-if(layer===2){ropes.fillStyle=stripe?light:dark;ropes.fillRect(x,y,2,2)}
+if(layer===1){ropes.fillStyle=edge;type==='path'?ropes.fillRect(x-2,y-2,6,6):ropes.fillRect(x-1,y-1,4,4)}
+if(layer===2){ropes.fillStyle=stripe?light:dark;type==='path'?ropes.fillRect(x-1,y-1,4,4):ropes.fillRect(x,y,2,2)}
 }
-if(layer===2){const x=Math.round(bx),y=Math.round(by);ropes.fillStyle='#17120f';ropes.fillRect(x-2,y-3,6,6);ropes.fillStyle=type==='dim'?'#8b929b':'#ffcf4a';ropes.fillRect(x-1,y-2,4,4);ropes.fillStyle='#17120f';ropes.fillRect(x,y-1,2,2)}
+if(layer===2){const x=Math.round(bx),y=Math.round(by);ropes.fillStyle='#17120f';ropes.fillRect(x-2,y-3,6,6);ropes.fillStyle=type==='dim'?'#8b929b':type==='spent'?'#8a6a45':'#ffcf4a';ropes.fillRect(x-1,y-2,4,4);ropes.fillStyle='#17120f';ropes.fillRect(x,y-1,2,2)}
 return type;
 }
 function drawRopes(){
 ropes.clearRect(0,0,460,440);
-const list=keys.filter(k=>N[k].up&&state(k)!=='hidden'),rank=k=>onPath(k)?2:['locked','unknown'].includes(state(k))?0:1;
+const list=keys.filter(k=>N[k].up&&state(k)!=='hidden'),rank=k=>({spent:0,dim:0,open:1,buy:2,path:3})[ropeType(k)];
 list.sort((a,b)=>rank(a)-rank(b));
 ropes.globalAlpha=.45;list.forEach(k=>rope(k,0));ropes.globalAlpha=1;
 list.forEach(k=>{rope(k,1);rope(k,2)});
 }
-function move(){$('#world').style.transform=`translate(${cam.x}px,${cam.y}px) scale(${cam.z})`}
+function move(){$('#screen').classList.toggle('far',cam.z<FAR_ZOOM);$('#zoom').textContent=cam.z<FAR_ZOOM?'ZOOM IN':'ZOOM OUT';$('#world').style.transform=`translate(${cam.x}px,${cam.y}px) scale(${cam.z})`}
 function frame(){
 const shown=keys.filter(k=>state(k)!=='hidden'),top=Math.min(166,...shown.map(k=>N[k].y))-56,z=Math.min(1,966/(1050-top));
 cam={x:(1352-1340*z)/2,y:108-top*z,z};move();
@@ -149,10 +180,10 @@ cam={x:(1352-1340*z)/2,y:108-top*z,z};move();
 const signature=()=>keys.map(state).join()+keys.map(k=>lv[k])+sel;
 function draw(){
 $('#cards').innerHTML=keys.map(card).join('');
-$('#pins').innerHTML=keys.filter(k=>state(k)!=='hidden').map(k=>{const s=state(k);return `<img src="art_hd/parts/pin_${s==='max'?'gold':['locked','unknown'].includes(s)?'grey':'red'}.png" style="left:${N[k].x+W/2-6}px;top:${N[k].y-42}px">`}).join('');
+$('#pins').innerHTML=keys.filter(k=>state(k)!=='hidden').map(k=>{return `<img src="art_hd/parts/pin_${PIN[state(k)]}.png" style="left:${N[k].x+W/2-6}px;top:${N[k].y-42}px">`}).join('');
 drawRopes();
 const shown=keys.filter(k=>state(k)!=='hidden').join();
-if(shown!==seen){seen=shown;frame()}
+if(shown!==seen){seen=shown;if(cam.z>=FAR_ZOOM)frame()}
 drawn=signature();live();
 }
 let drawn='';
@@ -178,6 +209,9 @@ $('#cheat').onclick=()=>{money+=500;refresh()};
 $('#empty').onclick=()=>{money=0;refresh()};
 $('#pause').onclick=()=>{paused=!paused;$('#pause').textContent=paused?'RESUME':'PAUSE';refresh()};
 $('#reset').onclick=reset;
+function zoomAt(x,y,z){z=Math.max(FULL_TREE_ZOOM,Math.min(1,z));cam.x=x-(x-cam.x)*z/cam.z;cam.y=y-(y-cam.y)*z/cam.z;cam.z=z;move()}
+$('#screen').addEventListener('wheel',e=>{e.preventDefault();zoomAt(e.clientX/scale(),e.clientY/scale(),cam.z*(e.deltaY<0?1.15:1/1.15))},{passive:false});
+$('#zoom').onclick=()=>cam.z<FAR_ZOOM?frame():zoomAt(676,590,FULL_TREE_ZOOM);
 const fit=()=>$('#screen').style.transform=`scale(${scale()})`;
 addEventListener('resize',fit);fit();
 setInterval(()=>{if(!paused){money+=rate;refresh()}},1000);

@@ -3,66 +3,106 @@
 [ext_resource type="Texture2D" uid="uid://d4xnxxgvwybr" path="res://icon.svg" id="1_v14of"]
 [ext_resource type="Script" uid="uid://b2rdtlipc1pje" path="res://Scripts/UpgradeButton.gd" id="2_6vefb"]
 [ext_resource type="Theme" path="res://Resources/UI/GarageTheme.tres" id="3_theme"]
-[ext_resource type="Texture2D" path="res://Content/Art/Garage/paper.svg" id="4_paper"]
-[ext_resource type="Texture2D" path="res://Content/Art/Garage/pin.svg" id="5_pin"]
-[ext_resource type="Texture2D" path="res://Content/Art/Garage/stamp.svg" id="6_stamp"]
+[ext_resource type="Script" path="res://Scripts/LevelPips.gd" id="4_pips"]
+[ext_resource type="Script" path="res://Scripts/CornerBrackets.gd" id="5_brackets"]
+[ext_resource type="Texture2D" path="res://Content/Art/Garage/parts/pin_red.png" id="6_pin_red"]
+[ext_resource type="Texture2D" path="res://Content/Art/Garage/parts/pin_green.png" id="7_pin_green"]
+[ext_resource type="Texture2D" path="res://Content/Art/Garage/parts/pin_brown.png" id="11_pin_brown"]
+[ext_resource type="Texture2D" path="res://Content/Art/Garage/parts/pin_grey.png" id="8_pin_grey"]
+[ext_resource type="Texture2D" path="res://Content/Art/Garage/parts/question.png" id="9_question"]
 
-[node name="UpgradeButton" type="Node2D" unique_id=1495566354 node_paths=PackedStringArray("upgradeNameNode", "upgradeLevelNode", "textureButtonNode", "costNode", "cardNode", "backgroundNode", "paperNode", "borderNode", "stripeNode", "pinNode", "stampNode", "trackTagNode", "questionNode")]
-texture_filter = 4
+[sub_resource type="Shader" id="shader_dull"]
+code = "shader_type canvas_item;
+
+uniform float saturation = 1.0;
+uniform float brightness = 1.0;
+
+void fragment() {
+	float grey = dot(COLOR.rgb, vec3(0.2126, 0.7152, 0.0722));
+	COLOR.rgb = mix(vec3(grey), COLOR.rgb, saturation) * brightness;
+}
+"
+
+[sub_resource type="ShaderMaterial" id="material_poor"]
+shader = SubResource("shader_dull")
+shader_parameter/saturation = 0.45
+shader_parameter/brightness = 0.75
+
+[sub_resource type="ShaderMaterial" id="material_unknown"]
+shader = SubResource("shader_dull")
+shader_parameter/saturation = 0.0
+shader_parameter/brightness = 1.0
+
+[sub_resource type="StyleBoxEmpty" id="hitbox_empty"]
+
+[node name="UpgradeButton" type="Node2D" unique_id=1495566354 node_paths=PackedStringArray("upgradeNameNode", "pipsNode", "textureButtonNode", "costNode", "cardNode", "faceNode", "shadowNode", "backgroundNode", "stripeNode", "bandNode", "fillNode", "pinNode", "buyMarkNode", "doneMarkNode", "farPlusNode", "farTickNode", "trackTagNode", "questionNode", "bracketsNode", "hitboxNode")]
+texture_filter = 3
 script = ExtResource("2_6vefb")
-upgradeNameNode = NodePath("Control/UpgradeName")
-upgradeLevelNode = NodePath("Control/UpgradeLevel")
-textureButtonNode = NodePath("Control/TextureButton")
-costNode = NodePath("Control/Cost")
+upgradeNameNode = NodePath("Control/Face/UpgradeName")
+pipsNode = NodePath("Control/Face/Pips")
+textureButtonNode = NodePath("Control/Face/TextureButton")
+costNode = NodePath("Control/Face/Band/Cost")
 cardNode = NodePath("Control")
-backgroundNode = NodePath("Control/Background")
-paperNode = NodePath("Control/Paper")
-borderNode = NodePath("Control/Border")
-stripeNode = NodePath("Control/Stripe")
+faceNode = NodePath("Control/Face")
+shadowNode = NodePath("Control/Face/Shadow")
+backgroundNode = NodePath("Control/Face/Background")
+stripeNode = NodePath("Control/Face/Stripe")
+bandNode = NodePath("Control/Face/Band")
+fillNode = NodePath("Control/Face/Band/Fill")
 pinNode = NodePath("Control/Pin")
-stampNode = NodePath("Control/Stamp")
-trackTagNode = NodePath("Control/TrackTag")
-questionNode = NodePath("Control/QuestionLabel")
+buyMarkNode = NodePath("Control/Face/Band/BuyMark")
+doneMarkNode = NodePath("Control/Face/Band/DoneMark")
+farPlusNode = NodePath("Control/Face/FarPlus")
+farTickNode = NodePath("Control/Face/FarTick")
+trackTagNode = NodePath("Control/Face/TrackTag")
+questionNode = NodePath("Control/Face/Question")
+bracketsNode = NodePath("Control/Brackets")
+hitboxNode = NodePath("Control/Hitbox")
+pinRed = ExtResource("6_pin_red")
+pinGreen = ExtResource("7_pin_green")
+pinBrown = ExtResource("11_pin_brown")
+pinGrey = ExtResource("8_pin_grey")
+poorMaterial = SubResource("material_poor")
 
 [node name="Control" type="Control" parent="."]
 layout_mode = 3
 anchors_preset = 0
-offset_left = -88.0
-offset_top = -88.0
-offset_right = 88.0
-offset_bottom = 88.0
+offset_left = -108.0
+offset_top = -122.0
+offset_right = 108.0
+offset_bottom = 122.0
+mouse_filter = 2
 theme = ExtResource("3_theme")
+
+[node name="Face" type="Control" parent="Control"]
+layout_mode = 0
+offset_right = 216.0
+offset_bottom = 244.0
 mouse_filter = 2
 
-[node name="Background" type="Panel" parent="Control"]
+[node name="Shadow" type="Panel" parent="Control/Face"]
+self_modulate = Color(0, 0, 0, 0.47)
 layout_mode = 0
-offset_right = 176.0
-offset_bottom = 176.0
-mouse_filter = 2
-theme_type_variation = &"CardBack"
-
-[node name="Paper" type="TextureRect" parent="Control"]
-layout_mode = 0
-offset_right = 176.0
-offset_bottom = 176.0
-mouse_filter = 2
-texture = ExtResource("4_paper")
-expand_mode = 1
-stretch_mode = 1
-
-[node name="Border" type="Panel" parent="Control"]
-layout_mode = 0
-offset_right = 176.0
-offset_bottom = 176.0
-mouse_filter = 2
-theme_type_variation = &"CardBorder"
-
-[node name="UpgradeName" type="Label" parent="Control"]
-layout_mode = 0
-offset_left = 4.0
+offset_left = 8.0
 offset_top = 10.0
-offset_right = 172.0
-offset_bottom = 56.0
+offset_right = 224.0
+offset_bottom = 254.0
+mouse_filter = 2
+theme_type_variation = &"CardNormal"
+
+[node name="Background" type="Panel" parent="Control/Face"]
+layout_mode = 0
+offset_right = 216.0
+offset_bottom = 244.0
+mouse_filter = 2
+theme_type_variation = &"CardNormal"
+
+[node name="UpgradeName" type="Label" parent="Control/Face"]
+layout_mode = 0
+offset_left = 10.0
+offset_top = 20.0
+offset_right = 206.0
+offset_bottom = 78.0
 mouse_filter = 2
 theme_type_variation = &"CardName"
 text = "Speed"
@@ -71,93 +111,162 @@ vertical_alignment = 1
 autowrap_mode = 2
 text_overrun_behavior = 3
 max_lines_visible = 2
+uppercase = true
 
-[node name="Stripe" type="ColorRect" parent="Control"]
+[node name="Stripe" type="ColorRect" parent="Control/Face"]
 layout_mode = 0
-offset_left = 12.0
-offset_top = 56.0
-offset_right = 164.0
-offset_bottom = 60.0
+offset_left = 40.0
+offset_top = 77.0
+offset_right = 176.0
+offset_bottom = 81.0
 mouse_filter = 2
 
-[node name="TextureButton" type="TextureButton" parent="Control"]
+[node name="TextureButton" type="TextureButton" parent="Control/Face"]
 layout_mode = 0
-offset_left = 52.0
-offset_top = 67.0
-offset_right = 124.0
-offset_bottom = 139.0
+offset_left = 64.0
+offset_top = 83.0
+offset_right = 152.0
+offset_bottom = 171.0
+focus_mode = 0
+mouse_filter = 2
 texture_normal = ExtResource("1_v14of")
 ignore_texture_size = true
 stretch_mode = 5
 
-[node name="QuestionLabel" type="Label" parent="Control"]
+[node name="Question" type="TextureRect" parent="Control/Face"]
 visible = false
+material = SubResource("material_unknown")
 layout_mode = 0
-offset_right = 176.0
-offset_bottom = 176.0
+offset_left = 64.0
+offset_top = 83.0
+offset_right = 152.0
+offset_bottom = 171.0
 mouse_filter = 2
-theme_type_variation = &"CardName"
-theme_override_colors/font_color = Color(0.36, 0.38, 0.41, 1)
-theme_override_font_sizes/font_size = 72
-text = "?"
-horizontal_alignment = 1
-vertical_alignment = 1
+texture = ExtResource("9_question")
+expand_mode = 1
+stretch_mode = 5
 
-[node name="UpgradeLevel" type="Label" parent="Control"]
+[node name="Pips" type="Control" parent="Control/Face"]
 layout_mode = 0
-offset_left = 110.0
-offset_top = 143.0
-offset_right = 166.0
-offset_bottom = 169.0
+offset_left = 18.0
+offset_top = 175.0
+offset_right = 198.0
+offset_bottom = 185.0
 mouse_filter = 2
-theme_type_variation = &"CardValue"
-text = "0/3"
-horizontal_alignment = 2
-vertical_alignment = 1
+script = ExtResource("4_pips")
 
-[node name="Cost" type="Label" parent="Control"]
+[node name="Band" type="Panel" parent="Control/Face"]
+clip_contents = true
 layout_mode = 0
-offset_left = 10.0
-offset_top = 143.0
-offset_right = 110.0
-offset_bottom = 169.0
+offset_left = 13.0
+offset_top = 189.0
+offset_right = 203.0
+offset_bottom = 231.0
+mouse_filter = 2
+theme_type_variation = &"BandPoor"
+
+[node name="Fill" type="ColorRect" parent="Control/Face/Band"]
+layout_mode = 1
+anchors_preset = 9
+anchor_right = 0.0
+anchor_bottom = 1.0
+mouse_filter = 2
+
+[node name="Cost" type="Label" parent="Control/Face/Band"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
 mouse_filter = 2
 theme_type_variation = &"CardValue"
 text = "$10"
+horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="Stamp" type="TextureRect" parent="Control"]
+[node name="BuyMark" type="Polygon2D" parent="Control/Face/Band"]
 visible = false
-layout_mode = 0
-offset_left = 158.0
-offset_top = -18.0
-offset_right = 190.0
-offset_bottom = 14.0
-rotation = 0.2
-mouse_filter = 2
-texture = ExtResource("6_stamp")
-expand_mode = 1
+color = Color(0.016, 0.137, 0.039, 1)
+polygon = PackedVector2Array(6, 0, 12, 0, 12, 6, 18, 6, 18, 12, 12, 12, 12, 18, 6, 18, 6, 12, 0, 12, 0, 6, 6, 6)
 
-[node name="TrackTag" type="Label" parent="Control"]
+[node name="DoneMark" type="Polygon2D" parent="Control/Face/Band"]
+visible = false
+color = Color(0.878, 0.765, 0.569, 1)
+polygon = PackedVector2Array(24, 0, 27, 0, 27, 6, 24, 6, 24, 9, 21, 9, 21, 12, 18, 12, 18, 15, 15, 15, 15, 18, 12, 18, 12, 21, 9, 21, 9, 18, 6, 18, 6, 15, 3, 15, 3, 12, 0, 12, 0, 6, 3, 6, 3, 9, 6, 9, 6, 12, 9, 12, 9, 15, 12, 15, 12, 12, 15, 12, 15, 9, 18, 9, 18, 6, 21, 6, 21, 3, 24, 3)
+
+[node name="FarPlus" type="Polygon2D" parent="Control/Face"]
+visible = false
+position = Vector2(28, 42)
+color = Color(1, 1, 1, 1)
+polygon = PackedVector2Array(53.33, 0, 106.67, 0, 106.67, 53.33, 160, 53.33, 160, 106.67, 106.67, 106.67, 106.67, 160, 53.33, 160, 53.33, 106.67, 0, 106.67, 0, 53.33, 53.33, 53.33)
+
+[node name="FarTick" type="Polygon2D" parent="Control/Face"]
+visible = false
+position = Vector2(28, 60)
+color = Color(0.878, 0.765, 0.569, 1)
+polygon = PackedVector2Array(142.22, 0, 160, 0, 160, 35.56, 142.22, 35.56, 142.22, 53.33, 124.44, 53.33, 124.44, 71.11, 106.67, 71.11, 106.67, 88.89, 88.89, 88.89, 88.89, 106.67, 71.11, 106.67, 71.11, 124.44, 53.33, 124.44, 53.33, 106.67, 35.56, 106.67, 35.56, 88.89, 17.78, 88.89, 17.78, 71.11, 0, 71.11, 0, 35.56, 17.78, 35.56, 17.78, 53.33, 35.56, 53.33, 35.56, 71.11, 53.33, 71.11, 53.33, 88.89, 71.11, 88.89, 71.11, 71.11, 88.89, 71.11, 88.89, 53.33, 106.67, 53.33, 106.67, 35.56, 124.44, 35.56, 124.44, 17.78, 142.22, 17.78)
+
+[node name="TrackTag" type="Label" parent="Control/Face"]
 visible = false
 layout_mode = 0
-offset_left = 28.0
-offset_top = 168.0
-offset_right = 148.0
-offset_bottom = 192.0
+offset_left = -48.0
+offset_top = 120.0
+offset_right = 56.0
+offset_bottom = 142.0
+grow_horizontal = 2
+grow_vertical = 2
+rotation = -1.5707964
+pivot_offset_ratio = Vector2(0.5, 0.5)
 mouse_filter = 2
 theme_type_variation = &"CardTag"
+theme_override_font_sizes/font_size = 14
 horizontal_alignment = 1
 vertical_alignment = 1
 
 [node name="Pin" type="TextureRect" parent="Control"]
+z_index = 2
 layout_mode = 0
-offset_left = 76.0
-offset_top = -10.0
-offset_right = 100.0
-offset_bottom = 14.0
+offset_left = 102.0
+offset_top = -42.0
+offset_right = 142.0
+offset_bottom = 18.0
 mouse_filter = 2
-texture = ExtResource("5_pin")
+texture = ExtResource("6_pin_red")
 expand_mode = 1
 
-[connection signal="pressed" from="Control/TextureButton" to="." method="_on_pressed"]
+[node name="Shadow" type="TextureRect" parent="Control/Pin"]
+show_behind_parent = true
+self_modulate = Color(0, 0, 0, 0.4)
+layout_mode = 0
+offset_left = 4.0
+offset_top = 5.0
+offset_right = 44.0
+offset_bottom = 65.0
+mouse_filter = 2
+texture = ExtResource("6_pin_red")
+expand_mode = 1
+
+[node name="Brackets" type="Control" parent="Control"]
+visible = false
+layout_mode = 0
+offset_left = -13.0
+offset_top = -13.0
+offset_right = 229.0
+offset_bottom = 257.0
+mouse_filter = 2
+script = ExtResource("5_brackets")
+
+[node name="Hitbox" type="Button" parent="Control"]
+layout_mode = 0
+offset_right = 216.0
+offset_bottom = 244.0
+focus_mode = 0
+theme_override_styles/normal = SubResource("hitbox_empty")
+theme_override_styles/hover = SubResource("hitbox_empty")
+theme_override_styles/pressed = SubResource("hitbox_empty")
+theme_override_styles/hover_pressed = SubResource("hitbox_empty")
+theme_override_styles/disabled = SubResource("hitbox_empty")
+theme_override_styles/focus = SubResource("hitbox_empty")
+
+[connection signal="pressed" from="Control/Hitbox" to="." method="_on_pressed"]

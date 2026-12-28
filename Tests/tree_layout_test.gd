@@ -1,6 +1,10 @@
 extends Node
 
 const NODE_BLOCK_RADIUS: float = 96.0
+const CARD_SIZE := Vector2(216, 244)
+const CARD_SPACE: float = 8.0
+const ROPE_HALF_WIDTH: float = 6.0
+const MAX_PRINTED_HITS: int = 30
 
 
 func _ready() -> void:
@@ -132,6 +136,7 @@ func _run() -> void:
 				edge_tile_hit_count += 1
 				print("TREE LAYOUT edge_tile_hit %s->%s passes %s" % [a.saveID, b.saveID, u.saveID])
 	print("TREE LAYOUT crossing_count=%d edge_tile_hit_count=%d" % [crossing_count, edge_tile_hit_count])
+	_check_cards_and_ropes(positions, edges)
 
 	var extra_root_count: int = 0
 	for entry in upgrades:
@@ -236,6 +241,80 @@ func _run() -> void:
 
 	print("TREE LAYOUT ALL DONE")
 	get_tree().quit()
+
+
+func _check_cards_and_ropes(positions: Dictionary, edges: Array) -> void:
+	var cards: Array = positions.keys()
+	var overlaps: PackedStringArray = []
+	for i in range(cards.size()):
+		for j in range(i + 1, cards.size()):
+			var first := cards[i] as UpgradeData
+			var second := cards[j] as UpgradeData
+			if _card_rect(positions[first]).grow(CARD_SPACE).intersects(_card_rect(positions[second]).grow(CARD_SPACE)):
+				overlaps.append("%s + %s" % [first.saveID, second.saveID])
+
+	var names: PackedStringArray = []
+	var ropes: Array[PackedVector2Array] = []
+	var card_hits: PackedStringArray = []
+	var own_hits: PackedStringArray = []
+	for edge in edges:
+		var needed := edge[0] as UpgradeData
+		var unlocked := edge[1] as UpgradeData
+		var rope := _rope_points(positions[needed], positions[unlocked])
+		var rope_name := "%s->%s" % [needed.saveID, unlocked.saveID]
+		ropes.append(rope)
+		names.append(rope_name)
+		for node in cards:
+			var card := node as UpgradeData
+			if card == needed or card == unlocked:
+				if _segment_hits_rect(rope[0], rope[1], _card_rect(positions[card]).grow(-1.0)):
+					own_hits.append("%s over %s" % [rope_name, card.saveID])
+			elif _segment_hits_rect(rope[0], rope[1], _card_rect(positions[card]).grow(ROPE_HALF_WIDTH)):
+				card_hits.append("%s over %s" % [rope_name, card.saveID])
+
+	var crossings: PackedStringArray = []
+	for i in range(ropes.size()):
+		for j in range(i + 1, ropes.size()):
+			var a := ropes[i]
+			var b := ropes[j]
+			if a[0] == b[0] or a[0] == b[1] or a[1] == b[0] or a[1] == b[1]:
+				continue
+			if _segments_intersect(a[0], a[1], b[0], b[1]):
+				crossings.append("%s x %s" % [names[i], names[j]])
+
+	_print_hits("card_overlap", overlaps)
+	_print_hits("rope_card_hits", card_hits)
+	_print_hits("rope_crossings", crossings)
+	_print_hits("rope_own_card_hits", own_hits)
+
+
+func _card_rect(centre: Vector2) -> Rect2:
+	return Rect2(centre - CARD_SIZE * 0.5, CARD_SIZE)
+
+
+func _rope_points(needed: Vector2, unlocked: Vector2) -> PackedVector2Array:
+	var half := CARD_SIZE * 0.5
+	var to_needed := needed - unlocked
+	var end := unlocked + Vector2(signf(to_needed.x) * half.x, 0.0)
+	if absf(to_needed.y) > half.y:
+		end = unlocked + Vector2(0.0, signf(to_needed.y) * half.y)
+	return PackedVector2Array([needed + Vector2(0.0, -half.y), end])
+
+
+func _segment_hits_rect(a: Vector2, b: Vector2, rect: Rect2) -> bool:
+	if rect.has_point(a) or rect.has_point(b):
+		return true
+	var corners: Array[Vector2] = [rect.position, Vector2(rect.end.x, rect.position.y), rect.end, Vector2(rect.position.x, rect.end.y)]
+	for i in range(corners.size()):
+		if _segments_intersect(a, b, corners[i], corners[(i + 1) % corners.size()]):
+			return true
+	return false
+
+
+func _print_hits(label: String, hits: PackedStringArray) -> void:
+	print("TREE LAYOUT %s=%d" % [label, hits.size()])
+	for i in range(mini(hits.size(), MAX_PRINTED_HITS)):
+		print("TREE LAYOUT   %s: %s" % [label, hits[i]])
 
 
 func _point_segment_distance(p: Vector2, a: Vector2, b: Vector2) -> float:

@@ -1,114 +1,191 @@
 [gd_resource type="Theme" format=3]
 
-[ext_resource type="FontFile" path="res://Resources/UI/fonts/Nunito.ttf" id="1_nunito"]
+[ext_resource type="FontFile" path="res://Resources/UI/fonts/Silkscreen-Regular.ttf" id="1_regular"]
+[ext_resource type="FontFile" path="res://Resources/UI/fonts/Silkscreen-Bold.ttf" id="2_bold"]
+[ext_resource type="Texture2D" path="res://Content/Art/Garage/cards/card_normal.png" id="card_normal"]
+[ext_resource type="Texture2D" path="res://Content/Art/Garage/cards/card_buy.png" id="card_buy"]
+[ext_resource type="Texture2D" path="res://Content/Art/Garage/cards/card_done.png" id="card_done"]
+[ext_resource type="Texture2D" path="res://Content/Art/Garage/cards/card_locked.png" id="card_locked"]
+[ext_resource type="Texture2D" path="res://Content/Art/Garage/parts/plank.png" id="plank"]
+[ext_resource type="Texture2D" path="res://Content/Art/Garage/parts/button_cream.png" id="button_cream"]
+[ext_resource type="Texture2D" path="res://Content/Art/Garage/parts/button_orange.png" id="button_orange"]
+[ext_resource type="Texture2D" path="res://Content/Art/Garage/parts/button_grey.png" id="button_grey"]
+[ext_resource type="Texture2D" path="res://Content/Art/Garage/parts/panel.png" id="panel"]
 
-[sub_resource type="FontVariation" id="font_body"]
-base_font = ExtResource("1_nunito")
-variation_opentype = {
-2003265652: 700.0
-}
+[sub_resource type="FontVariation" id="font_tight"]
+base_font = ExtResource("2_bold")
+spacing_glyph = -1
 
-[sub_resource type="FontVariation" id="font_bold"]
-base_font = ExtResource("1_nunito")
-variation_opentype = {
-2003265652: 900.0
-}
+[sub_resource type="StyleBoxTexture" id="btn_normal"]
+content_margin_left = 24.0
+content_margin_top = 16.0
+content_margin_right = 24.0
+content_margin_bottom = 20.0
+texture_margin_left = 26.0
+texture_margin_top = 26.0
+texture_margin_right = 26.0
+texture_margin_bottom = 26.0
+texture = ExtResource("button_cream")
 
-[sub_resource type="StyleBoxFlat" id="btn_normal"]
-content_margin_left = 16.0
-content_margin_top = 8.0
-content_margin_right = 16.0
-content_margin_bottom = 8.0
-bg_color = Color(0.953, 0.894, 0.761, 1)
-corner_radius_top_left = 8
-corner_radius_top_right = 8
-corner_radius_bottom_right = 8
-corner_radius_bottom_left = 8
-shadow_color = Color(0, 0, 0, 0.35)
-shadow_size = 1
-shadow_offset = Vector2(3, 4)
+[sub_resource type="StyleBoxTexture" id="btn_hover"]
+content_margin_left = 24.0
+content_margin_top = 16.0
+content_margin_right = 24.0
+content_margin_bottom = 20.0
+texture_margin_left = 26.0
+texture_margin_top = 26.0
+texture_margin_right = 26.0
+texture_margin_bottom = 26.0
+modulate_color = Color(1.12, 1.12, 1.12, 1)
+texture = ExtResource("button_cream")
 
-[sub_resource type="StyleBoxFlat" id="btn_hover"]
-content_margin_left = 16.0
-content_margin_top = 8.0
-content_margin_right = 16.0
-content_margin_bottom = 8.0
-bg_color = Color(1, 0.965, 0.863, 1)
-corner_radius_top_left = 8
-corner_radius_top_right = 8
-corner_radius_bottom_right = 8
-corner_radius_bottom_left = 8
-shadow_color = Color(0, 0, 0, 0.35)
-shadow_size = 1
-shadow_offset = Vector2(3, 4)
-
-[sub_resource type="StyleBoxFlat" id="btn_pressed"]
-content_margin_left = 16.0
-content_margin_top = 8.0
-content_margin_right = 16.0
-content_margin_bottom = 8.0
-bg_color = Color(0.847, 0.769, 0.608, 1)
-corner_radius_top_left = 8
-corner_radius_top_right = 8
-corner_radius_bottom_right = 8
-corner_radius_bottom_left = 8
+[sub_resource type="StyleBoxTexture" id="btn_pressed"]
+content_margin_left = 24.0
+content_margin_top = 16.0
+content_margin_right = 24.0
+content_margin_bottom = 20.0
+texture_margin_left = 26.0
+texture_margin_top = 26.0
+texture_margin_right = 26.0
+texture_margin_bottom = 26.0
+modulate_color = Color(0.85, 0.85, 0.85, 1)
+texture = ExtResource("button_cream")
 
 [sub_resource type="StyleBoxEmpty" id="btn_focus"]
 
-[sub_resource type="StyleBoxFlat" id="buy_normal"]
-content_margin_left = 16.0
-content_margin_top = 14.0
-content_margin_right = 16.0
-content_margin_bottom = 14.0
-bg_color = Color(0.91, 0.341, 0.165, 1)
-corner_radius_top_left = 10
-corner_radius_top_right = 10
-corner_radius_bottom_right = 10
-corner_radius_bottom_left = 10
-shadow_color = Color(0, 0, 0, 0.35)
-shadow_size = 1
-shadow_offset = Vector2(4, 5)
+[sub_resource type="StyleBoxTexture" id="buy_normal"]
+content_margin_left = 28.0
+content_margin_top = 24.0
+content_margin_right = 28.0
+content_margin_bottom = 30.0
+texture_margin_left = 28.0
+texture_margin_top = 28.0
+texture_margin_right = 28.0
+texture_margin_bottom = 28.0
+texture = ExtResource("button_orange")
 
-[sub_resource type="StyleBoxFlat" id="buy_hover"]
-content_margin_left = 16.0
-content_margin_top = 14.0
-content_margin_right = 16.0
-content_margin_bottom = 14.0
-bg_color = Color(1, 0.45, 0.26, 1)
-corner_radius_top_left = 10
-corner_radius_top_right = 10
-corner_radius_bottom_right = 10
-corner_radius_bottom_left = 10
-shadow_color = Color(0, 0, 0, 0.35)
-shadow_size = 1
-shadow_offset = Vector2(4, 5)
+[sub_resource type="StyleBoxTexture" id="buy_hover"]
+content_margin_left = 28.0
+content_margin_top = 24.0
+content_margin_right = 28.0
+content_margin_bottom = 30.0
+texture_margin_left = 28.0
+texture_margin_top = 28.0
+texture_margin_right = 28.0
+texture_margin_bottom = 28.0
+modulate_color = Color(1.12, 1.12, 1.12, 1)
+texture = ExtResource("button_orange")
 
-[sub_resource type="StyleBoxFlat" id="buy_pressed"]
-content_margin_left = 16.0
-content_margin_top = 14.0
-content_margin_right = 16.0
-content_margin_bottom = 14.0
-bg_color = Color(0.73, 0.25, 0.1, 1)
-corner_radius_top_left = 10
-corner_radius_top_right = 10
-corner_radius_bottom_right = 10
-corner_radius_bottom_left = 10
+[sub_resource type="StyleBoxTexture" id="buy_pressed"]
+content_margin_left = 28.0
+content_margin_top = 24.0
+content_margin_right = 28.0
+content_margin_bottom = 30.0
+texture_margin_left = 28.0
+texture_margin_top = 28.0
+texture_margin_right = 28.0
+texture_margin_bottom = 28.0
+modulate_color = Color(0.85, 0.85, 0.85, 1)
+texture = ExtResource("button_orange")
 
-[sub_resource type="StyleBoxFlat" id="buy_disabled"]
-content_margin_left = 16.0
-content_margin_top = 14.0
-content_margin_right = 16.0
-content_margin_bottom = 14.0
-bg_color = Color(0.059, 0.247, 0.451, 1)
-corner_radius_top_left = 10
-corner_radius_top_right = 10
-corner_radius_bottom_right = 10
-corner_radius_bottom_left = 10
+[sub_resource type="StyleBoxTexture" id="buy_disabled"]
+content_margin_left = 28.0
+content_margin_top = 24.0
+content_margin_right = 28.0
+content_margin_bottom = 30.0
+texture_margin_left = 28.0
+texture_margin_top = 28.0
+texture_margin_right = 28.0
+texture_margin_bottom = 28.0
+texture = ExtResource("button_grey")
 
-[sub_resource type="StyleBoxFlat" id="bar"]
-bg_color = Color(0.24, 0.165, 0.094, 1)
-border_width_bottom = 5
-border_color = Color(0.122, 0.078, 0.035, 1)
+[sub_resource type="StyleBoxTexture" id="bar"]
+texture_margin_left = 60.0
+texture_margin_right = 60.0
+texture = ExtResource("plank")
+
+[sub_resource type="StyleBoxTexture" id="panel"]
+content_margin_left = 84.0
+content_margin_top = 142.0
+content_margin_right = 78.0
+content_margin_bottom = 78.0
+texture = ExtResource("panel")
+
+[sub_resource type="StyleBoxTexture" id="card_art_normal"]
+texture = ExtResource("card_normal")
+
+[sub_resource type="StyleBoxTexture" id="card_art_buy"]
+texture = ExtResource("card_buy")
+
+[sub_resource type="StyleBoxTexture" id="card_art_max"]
+texture = ExtResource("card_done")
+
+[sub_resource type="StyleBoxTexture" id="card_art_locked"]
+texture = ExtResource("card_locked")
+
+[sub_resource type="Gradient" id="grad_buy"]
+interpolation_mode = 1
+offsets = PackedFloat32Array(0, 0.0952381, 0.904762)
+colors = PackedColorArray(0.553, 1, 0.604, 1, 0.22, 0.788, 0.29, 1, 0.122, 0.541, 0.188, 1)
+
+[sub_resource type="GradientTexture2D" id="gradtex_buy"]
+gradient = SubResource("grad_buy")
+width = 4
+height = 42
+fill_to = Vector2(0, 1)
+
+[sub_resource type="StyleBoxTexture" id="band_buy"]
+texture_margin_top = 4.0
+texture_margin_bottom = 4.0
+texture = SubResource("gradtex_buy")
+
+[sub_resource type="StyleBoxFlat" id="band_max"]
+bg_color = Color(0.29, 0.173, 0.086, 1)
+
+[sub_resource type="StyleBoxFlat" id="card_far_buy"]
+bg_color = Color(0.22, 0.788, 0.29, 1)
+
+[sub_resource type="StyleBoxFlat" id="band_poor"]
+bg_color = Color(0.149, 0.051, 0.071, 1)
+
+[sub_resource type="StyleBoxFlat" id="band_locked"]
+bg_color = Color(0.137, 0.157, 0.184, 1)
+
+[sub_resource type="StyleBoxFlat" id="status_buy"]
+content_margin_left = 26.0
+content_margin_top = 13.0
+content_margin_right = 16.0
+content_margin_bottom = 13.0
+bg_color = Color(0.071, 0.31, 0.165, 1)
+border_width_left = 10
+border_color = Color(0.22, 0.788, 0.29, 1)
+
+[sub_resource type="StyleBoxFlat" id="status_poor"]
+content_margin_left = 26.0
+content_margin_top = 13.0
+content_margin_right = 16.0
+content_margin_bottom = 13.0
+bg_color = Color(0.227, 0.078, 0.106, 1)
+border_width_left = 10
+border_color = Color(1, 0.49, 0.439, 1)
+
+[sub_resource type="StyleBoxFlat" id="status_max"]
+content_margin_left = 26.0
+content_margin_top = 13.0
+content_margin_right = 16.0
+content_margin_bottom = 13.0
+bg_color = Color(0.047, 0.208, 0.388, 1)
+border_width_left = 10
+border_color = Color(0.953, 0.894, 0.761, 1)
+
+[sub_resource type="StyleBoxFlat" id="status_locked"]
+content_margin_left = 26.0
+content_margin_top = 13.0
+content_margin_right = 16.0
+content_margin_bottom = 13.0
+bg_color = Color(0.169, 0.196, 0.231, 1)
+border_width_left = 10
+border_color = Color(0.545, 0.573, 0.608, 1)
 
 [sub_resource type="StyleBoxFlat" id="ticker"]
 bg_color = Color(0.24, 0.165, 0.094, 0.95)
@@ -118,42 +195,23 @@ corner_radius_bottom_right = 8
 corner_radius_bottom_left = 8
 
 [sub_resource type="StyleBoxFlat" id="money"]
-content_margin_left = 18.0
-content_margin_right = 18.0
+content_margin_left = 26.0
+content_margin_top = 8.0
+content_margin_right = 26.0
+content_margin_bottom = 12.0
 bg_color = Color(1, 0.812, 0.29, 1)
-corner_radius_top_left = 8
-corner_radius_top_right = 8
-corner_radius_bottom_right = 8
-corner_radius_bottom_left = 8
-shadow_color = Color(0, 0, 0, 0.35)
-shadow_size = 1
-shadow_offset = Vector2(3, 4)
-
-[sub_resource type="StyleBoxFlat" id="panel"]
-content_margin_left = 24.0
-content_margin_top = 18.0
-content_margin_right = 24.0
-content_margin_bottom = 22.0
-bg_color = Color(0.078, 0.314, 0.561, 1)
-border_width_left = 3
-border_width_top = 3
-border_width_right = 3
-border_width_bottom = 3
-border_color = Color(0.918, 0.957, 1, 1)
-shadow_color = Color(0, 0, 0, 0.35)
-shadow_size = 2
-shadow_offset = Vector2(6, 7)
+border_width_left = 4
+border_width_top = 4
+border_width_right = 4
+border_width_bottom = 4
+border_color = Color(0.169, 0.071, 0.024, 1)
 
 [sub_resource type="StyleBoxFlat" id="stat"]
-content_margin_left = 14.0
-content_margin_top = 10.0
-content_margin_right = 14.0
-content_margin_bottom = 10.0
-bg_color = Color(0.059, 0.247, 0.451, 1)
-corner_radius_top_left = 6
-corner_radius_top_right = 6
-corner_radius_bottom_right = 6
-corner_radius_bottom_left = 6
+content_margin_left = 16.0
+content_margin_top = 12.0
+content_margin_right = 16.0
+content_margin_bottom = 12.0
+bg_color = Color(0.047, 0.208, 0.388, 1)
 
 [sub_resource type="StyleBoxFlat" id="card_tag"]
 content_margin_left = 8.0
@@ -167,117 +225,110 @@ shadow_color = Color(0, 0, 0, 0.35)
 shadow_size = 1
 shadow_offset = Vector2(2, 3)
 
-[sub_resource type="StyleBoxFlat" id="card_back"]
-bg_color = Color(0.078, 0.314, 0.561, 1)
-shadow_color = Color(0, 0, 0, 0.35)
-shadow_size = 1
-shadow_offset = Vector2(5, 7)
-
-[sub_resource type="StyleBoxFlat" id="card_blank"]
-bg_color = Color(0.69, 0.71, 0.73, 1)
-shadow_color = Color(0, 0, 0, 0.35)
-shadow_size = 1
-shadow_offset = Vector2(5, 7)
-
-[sub_resource type="StyleBoxFlat" id="card_lifted"]
-bg_color = Color(0.078, 0.314, 0.561, 1)
-shadow_color = Color(0, 0, 0, 0.35)
-shadow_size = 2
-shadow_offset = Vector2(8, 12)
-
-[sub_resource type="StyleBoxFlat" id="card_border"]
-draw_center = false
-border_width_left = 2
-border_width_top = 2
-border_width_right = 2
-border_width_bottom = 2
-border_color = Color(0.918, 0.957, 1, 1)
-
-[sub_resource type="StyleBoxFlat" id="card_selected"]
-draw_center = false
-border_width_left = 5
-border_width_top = 5
-border_width_right = 5
-border_width_bottom = 5
-border_color = Color(0.91, 0.341, 0.165, 1)
-expand_margin_left = 4.0
-expand_margin_top = 4.0
-expand_margin_right = 4.0
-expand_margin_bottom = 4.0
-
 [resource]
-default_font = SubResource("font_body")
-default_font_size = 18
-Button/colors/font_color = Color(0.169, 0.114, 0.063, 1)
-Button/colors/font_disabled_color = Color(0.45, 0.38, 0.28, 1)
-Button/colors/font_focus_color = Color(0.169, 0.114, 0.063, 1)
-Button/colors/font_hover_color = Color(0.169, 0.114, 0.063, 1)
-Button/colors/font_hover_pressed_color = Color(0.169, 0.114, 0.063, 1)
-Button/colors/font_pressed_color = Color(0.169, 0.114, 0.063, 1)
-Button/font_sizes/font_size = 22
-Button/fonts/font = SubResource("font_bold")
+default_font = ExtResource("1_regular")
+default_font_size = 21
+Button/colors/font_color = Color(0.227, 0.141, 0.071, 1)
+Button/colors/font_focus_color = Color(0.227, 0.141, 0.071, 1)
+Button/colors/font_hover_color = Color(0.227, 0.141, 0.071, 1)
+Button/colors/font_hover_pressed_color = Color(0.227, 0.141, 0.071, 1)
+Button/colors/font_pressed_color = Color(0.227, 0.141, 0.071, 1)
+Button/colors/font_disabled_color = Color(0.227, 0.141, 0.071, 0.55)
+Button/font_sizes/font_size = 20
+Button/fonts/font = ExtResource("2_bold")
 Button/styles/disabled = SubResource("btn_pressed")
 Button/styles/focus = SubResource("btn_focus")
 Button/styles/hover = SubResource("btn_hover")
 Button/styles/hover_pressed = SubResource("btn_pressed")
 Button/styles/normal = SubResource("btn_normal")
 Button/styles/pressed = SubResource("btn_pressed")
-CardBack/base_type = &"Panel"
-CardBack/styles/panel = SubResource("card_back")
-CardBlank/base_type = &"Panel"
-CardBlank/styles/panel = SubResource("card_blank")
-CardBorder/base_type = &"Panel"
-CardBorder/styles/panel = SubResource("card_border")
-CardLifted/base_type = &"Panel"
-CardLifted/styles/panel = SubResource("card_lifted")
-CardSelected/base_type = &"Panel"
-CardSelected/styles/panel = SubResource("card_selected")
+BarRate/base_type = &"Label"
+BarRate/colors/font_color = Color(0.553, 1, 0.604, 1)
+BarRate/colors/font_shadow_color = Color(0.169, 0.071, 0.024, 1)
+BarRate/constants/shadow_offset_x = 3
+BarRate/constants/shadow_offset_y = 3
+BarRate/font_sizes/font_size = 24
+BarRate/fonts/font = ExtResource("1_regular")
+BarTitle/base_type = &"Label"
+BarTitle/colors/font_color = Color(1, 0.914, 0.722, 1)
+BarTitle/colors/font_shadow_color = Color(0.169, 0.071, 0.024, 1)
+BarTitle/constants/shadow_offset_x = 4
+BarTitle/constants/shadow_offset_y = 4
+BarTitle/font_sizes/font_size = 42
+BarTitle/fonts/font = ExtResource("2_bold")
+BandBuy/base_type = &"Panel"
+BandBuy/styles/panel = SubResource("band_buy")
+BandMax/base_type = &"Panel"
+BandMax/styles/panel = SubResource("band_max")
+BandPoor/base_type = &"Panel"
+BandPoor/styles/panel = SubResource("band_poor")
+BandLocked/base_type = &"Panel"
+BandLocked/styles/panel = SubResource("band_locked")
+CardFarBuy/base_type = &"Panel"
+CardFarBuy/styles/panel = SubResource("card_far_buy")
+CardBuy/base_type = &"Panel"
+CardBuy/styles/panel = SubResource("card_art_buy")
+CardLocked/base_type = &"Panel"
+CardLocked/styles/panel = SubResource("card_art_locked")
+CardMax/base_type = &"Panel"
+CardMax/styles/panel = SubResource("card_art_max")
 CardName/base_type = &"Label"
 CardName/colors/font_color = Color(1, 1, 1, 1)
-CardName/constants/line_spacing = -6
-CardName/font_sizes/font_size = 16
-CardName/fonts/font = SubResource("font_bold")
+CardName/colors/font_shadow_color = Color(0.039, 0.153, 0.278, 1)
+CardName/constants/line_spacing = -3
+CardName/constants/shadow_offset_x = 2
+CardName/constants/shadow_offset_y = 2
+CardName/font_sizes/font_size = 22
+CardName/fonts/font = SubResource("font_tight")
+CardNormal/base_type = &"Panel"
+CardNormal/styles/panel = SubResource("card_art_normal")
 CardTag/base_type = &"Label"
 CardTag/colors/font_color = Color(0.078, 0.196, 0.361, 1)
 CardTag/font_sizes/font_size = 16
-CardTag/fonts/font = SubResource("font_bold")
+CardTag/fonts/font = ExtResource("2_bold")
 CardTag/styles/normal = SubResource("card_tag")
 CardValue/base_type = &"Label"
 CardValue/colors/font_color = Color(1, 1, 1, 1)
-CardValue/font_sizes/font_size = 18
-CardValue/fonts/font = SubResource("font_bold")
-Garage/colors/pip_off = Color(0.169, 0.42, 0.69, 1)
-Garage/colors/pip_on = Color(1, 0.886, 0.478, 1)
+CardValue/font_sizes/font_size = 25
+CardValue/fonts/font = SubResource("font_tight")
+Garage/colors/band_buy = Color(0.016, 0.137, 0.039, 1)
+Garage/colors/band_fill = Color(0.545, 0.165, 0.2, 1)
+Garage/colors/band_locked = Color(0.765, 0.784, 0.808, 1)
+Garage/colors/band_max = Color(0.878, 0.765, 0.569, 1)
+Garage/colors/band_poor = Color(1, 0.69, 0.651, 1)
+Garage/colors/name_max = Color(0.953, 0.863, 0.69, 1)
+Garage/colors/name_max_shadow = Color(0.227, 0.129, 0.063, 1)
+Garage/colors/pip_off = Color(0.039, 0.153, 0.278, 1)
+Garage/colors/pip_on = Color(1, 0.824, 0.247, 1)
 Garage/colors/price = Color(1, 0.886, 0.478, 1)
 Garage/colors/price_locked = Color(0.737, 0.839, 0.949, 1)
 Garage/colors/price_poor = Color(1, 0.702, 0.631, 1)
-Garage/colors/string = Color(0.784, 0.196, 0.122, 1)
-Garage/colors/string_faint = Color(0.784, 0.196, 0.122, 0.45)
-Garage/constants/card_lift = 5
-Garage/constants/string_width = 4
 HeadingLabel/base_type = &"Label"
 HeadingLabel/colors/font_color = Color(1, 1, 1, 1)
-HeadingLabel/font_sizes/font_size = 30
-HeadingLabel/fonts/font = SubResource("font_bold")
+HeadingLabel/colors/font_shadow_color = Color(0.039, 0.153, 0.278, 1)
+HeadingLabel/constants/shadow_offset_x = 3
+HeadingLabel/constants/shadow_offset_y = 3
+HeadingLabel/font_sizes/font_size = 32
+HeadingLabel/fonts/font = SubResource("font_tight")
 HudBar/base_type = &"Panel"
 HudBar/styles/panel = SubResource("bar")
-Label/colors/font_color = Color(0.918, 0.957, 1, 1)
-Label/font_sizes/font_size = 18
+Label/colors/font_color = Color(0.863, 0.922, 0.984, 1)
+Label/font_sizes/font_size = 21
 MoneyPlate/base_type = &"Label"
-MoneyPlate/colors/font_color = Color(0.169, 0.114, 0.063, 1)
-MoneyPlate/font_sizes/font_size = 30
-MoneyPlate/fonts/font = SubResource("font_bold")
+MoneyPlate/colors/font_color = Color(0.169, 0.071, 0.024, 1)
+MoneyPlate/font_sizes/font_size = 36
+MoneyPlate/fonts/font = ExtResource("2_bold")
 MoneyPlate/styles/normal = SubResource("money")
 PanelContainer/styles/panel = SubResource("panel")
 PrimaryButton/base_type = &"Button"
 PrimaryButton/colors/font_color = Color(1, 1, 1, 1)
-PrimaryButton/colors/font_disabled_color = Color(0.737, 0.839, 0.949, 1)
+PrimaryButton/colors/font_disabled_color = Color(0.169, 0.188, 0.212, 1)
 PrimaryButton/colors/font_focus_color = Color(1, 1, 1, 1)
 PrimaryButton/colors/font_hover_color = Color(1, 1, 1, 1)
 PrimaryButton/colors/font_hover_pressed_color = Color(1, 1, 1, 1)
 PrimaryButton/colors/font_pressed_color = Color(1, 1, 1, 1)
-PrimaryButton/font_sizes/font_size = 28
-PrimaryButton/fonts/font = SubResource("font_bold")
+PrimaryButton/font_sizes/font_size = 29
+PrimaryButton/fonts/font = SubResource("font_tight")
 PrimaryButton/styles/disabled = SubResource("buy_disabled")
 PrimaryButton/styles/focus = SubResource("btn_focus")
 PrimaryButton/styles/hover = SubResource("buy_hover")
@@ -285,12 +336,44 @@ PrimaryButton/styles/hover_pressed = SubResource("buy_pressed")
 PrimaryButton/styles/normal = SubResource("buy_normal")
 PrimaryButton/styles/pressed = SubResource("buy_pressed")
 SecondaryLabel/base_type = &"Label"
-SecondaryLabel/colors/font_color = Color(0.737, 0.839, 0.949, 1)
-SecondaryLabel/font_sizes/font_size = 16
+SecondaryLabel/colors/font_color = Color(0.725, 0.827, 0.933, 1)
+SecondaryLabel/font_sizes/font_size = 20
 StatBox/base_type = &"PanelContainer"
 StatBox/styles/panel = SubResource("stat")
+StatText/base_type = &"Label"
+StatText/colors/font_color = Color(0.616, 0.749, 0.886, 1)
+StatText/font_sizes/font_size = 18
+StatText/fonts/font = ExtResource("1_regular")
+StatValue/base_type = &"Label"
+StatValue/colors/font_color = Color(1, 0.886, 0.478, 1)
+StatValue/font_sizes/font_size = 21
+StatValue/fonts/font = SubResource("font_tight")
+StatTip/base_type = &"Label"
+StatTip/colors/font_color = Color(1, 1, 1, 1)
+StatTip/font_sizes/font_size = 21
+StatTip/fonts/font = SubResource("font_tight")
+StatusBuy/base_type = &"Label"
+StatusBuy/colors/font_color = Color(0.651, 1, 0.69, 1)
+StatusBuy/font_sizes/font_size = 22
+StatusBuy/fonts/font = SubResource("font_tight")
+StatusBuy/styles/normal = SubResource("status_buy")
+StatusLocked/base_type = &"Label"
+StatusLocked/colors/font_color = Color(0.827, 0.847, 0.871, 1)
+StatusLocked/font_sizes/font_size = 22
+StatusLocked/fonts/font = SubResource("font_tight")
+StatusLocked/styles/normal = SubResource("status_locked")
+StatusMax/base_type = &"Label"
+StatusMax/colors/font_color = Color(0.953, 0.894, 0.761, 1)
+StatusMax/font_sizes/font_size = 22
+StatusMax/fonts/font = SubResource("font_tight")
+StatusMax/styles/normal = SubResource("status_max")
+StatusPoor/base_type = &"Label"
+StatusPoor/colors/font_color = Color(1, 0.761, 0.729, 1)
+StatusPoor/font_sizes/font_size = 22
+StatusPoor/fonts/font = SubResource("font_tight")
+StatusPoor/styles/normal = SubResource("status_poor")
 TickerPanel/base_type = &"Panel"
 TickerPanel/styles/panel = SubResource("ticker")
-TooltipLabel/colors/font_color = Color(0.918, 0.957, 1, 1)
+TooltipLabel/colors/font_color = Color(0.863, 0.922, 0.984, 1)
 TooltipLabel/font_sizes/font_size = 16
 TooltipPanel/styles/panel = SubResource("stat")
