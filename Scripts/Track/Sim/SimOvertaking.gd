@@ -1,6 +1,10 @@
 class_name SimOvertaking
 extends RefCounted
 
+const GuideState = GameEnums.GuideState
+const MistakeType = GameEnums.MistakeType
+const SurfaceType = GameEnums.SurfaceType
+
 const LANE_PREDICT_MAX_SECONDS: float = 3.0
 const PREDICTED_LANE_CLOSE_WEIGHT: float = 0.8
 const PASS_SLACK_MARGIN: float = 0.01
@@ -16,6 +20,12 @@ var _pass_distances := PackedFloat64Array()
 var _pass_widths := PackedFloat64Array()
 var _pass_slack := PackedFloat64Array()
 var _corner_distances := PackedFloat32Array()
+var _lap_length: float = 0.0
+var _half_lap: float = 0.0
+var _slice_spacing: float = 10.0
+var _slice_count: int = 0
+var _stretch_centres := PackedFloat64Array()
+var _stretch_per_px := PackedFloat64Array()
 
 
 func _init(owner: RaceSimulator) -> void:
@@ -33,14 +43,14 @@ func _update_overtaking() -> void:
 	sim._lane_plan.update_all(iteration)
 	var wrecks: Array[Kart] = []
 	for kart in sim._sorted_karts:
-		if kart.state == GameEnums.GuideState.SPIN_RECOVERY:
+		if kart.state == GuideState.SPIN_RECOVERY:
 			wrecks.append(kart)
 	for kart in iteration:
 		if kart == null:
 			continue
-		if kart.state == GameEnums.GuideState.PIT_EXIT or kart.state == GameEnums.GuideState.PIT_ENTRY or kart.state == GameEnums.GuideState.PIT_STOP or kart.state == GameEnums.GuideState.SPIN_RECOVERY or kart.state == GameEnums.GuideState.MISTAKE:
+		if kart.state == GuideState.PIT_EXIT or kart.state == GuideState.PIT_ENTRY or kart.state == GuideState.PIT_STOP or kart.state == GuideState.SPIN_RECOVERY or kart.state == GuideState.MISTAKE:
 			continue
-		if kart.state == GameEnums.GuideState.CRUISE or kart.state == GameEnums.GuideState.FOLLOW or kart.state == GameEnums.GuideState.REJOIN_LINE:
+		if kart.state == GuideState.CRUISE or kart.state == GuideState.FOLLOW or kart.state == GuideState.REJOIN_LINE:
 			var wreck: Kart = null
 			var best_wreck_gap: float = RaceSimulator.SPIN_AVOID_DISTANCE
 			for other in wrecks:
@@ -58,7 +68,7 @@ func _update_overtaking() -> void:
 					var swerve_lane_offset: float = sim._geometry._pair_width(kart, wreck) * RaceSimulator.LANE_WIDTH_FACTOR
 					var side_away: float = -1.0 if wreck.body_lateral_offset >= kart.lateral_offset else 1.0
 					kart.pass_target = wreck
-					kart.state = GameEnums.GuideState.PASS_SETUP
+					kart.state = GuideState.PASS_SETUP
 					kart.chosen_pass_side = side_away
 					kart.target_v = clampf(wreck.body_lateral_offset + side_away * swerve_lane_offset, wreck_slice.usable_min_v, wreck_slice.usable_max_v)
 					continue
@@ -66,7 +76,7 @@ func _update_overtaking() -> void:
 		if kart.pass_target != null and is_instance_valid(kart.pass_target):
 			tracked_leader = kart.pass_target
 
-		if tracked_leader != null and (kart.state == GameEnums.GuideState.FOLLOW or kart.state == GameEnums.GuideState.PASS_SETUP):
+		if tracked_leader != null and (kart.state == GuideState.FOLLOW or kart.state == GuideState.PASS_SETUP):
 			var between: Kart = _kart_between(kart, tracked_leader)
 			if between != null:
 				kart.pass_target = between
@@ -74,10 +84,10 @@ func _update_overtaking() -> void:
 				kart.chosen_pass_side = 0.0
 				sim._pass_commit_elapsed.erase(kart)
 
-		if kart.state == GameEnums.GuideState.CRUISE or kart.state == GameEnums.GuideState.REJOIN_LINE:
-			if kart.state == GameEnums.GuideState.REJOIN_LINE:
+		if kart.state == GuideState.CRUISE or kart.state == GuideState.REJOIN_LINE:
+			if kart.state == GuideState.REJOIN_LINE:
 				if absf(kart.lateral_offset - sim._geometry.cruise_line_v(kart, kart.distance_along_track)) < RaceSimulator.REJOIN_TOLERANCE:
-					kart.state = GameEnums.GuideState.CRUISE
+					kart.state = GuideState.CRUISE
 			var nearest_leader: Kart = _nearest_leader_ahead(kart)
 			if nearest_leader != null and kart.guide_speed > nearest_leader.guide_speed + RaceSimulator.MIN_CLOSING_SPEED:
 				var nearest_gap: float = _distance_gap_ahead(kart, nearest_leader)
@@ -86,12 +96,12 @@ func _update_overtaking() -> void:
 					RaceSimulator.INTERACTION_DISTANCE + minf(closing_speed, RaceSimulator.CLOSING_SPEED_MARGIN_CAP) * RaceSimulator.CLOSING_SPEED_MARGIN_FACTOR,
 					clampf(closing_speed * RaceSimulator.SETUP_TTC_SECONDS, 0.0, RaceSimulator.MAX_SETUP_DISTANCE))
 				var overlaps: bool = absf(kart.lateral_offset - nearest_leader.lateral_offset) < sim._geometry._pair_width(kart, nearest_leader) * RaceSimulator.LATERAL_OVERLAP_FACTOR
-				var body_already_ahead: bool = _body_gap_ahead(nearest_leader, kart) >= 0.0
+				var body_already_ahead: bool = _is_body_ahead(nearest_leader, kart)
 				if nearest_gap < interaction and overlaps and not body_already_ahead:
-					kart.state = GameEnums.GuideState.FOLLOW
+					kart.state = GuideState.FOLLOW
 					kart.pass_target = nearest_leader
 
-		elif kart.state == GameEnums.GuideState.FOLLOW:
+		elif kart.state == GuideState.FOLLOW:
 			if tracked_leader == null:
 				_reset_pass_to_line(kart)
 			else:
@@ -103,22 +113,22 @@ func _update_overtaking() -> void:
 					var overlaps: bool = absf(kart.lateral_offset - tracked_leader.lateral_offset) < sim._geometry._pair_width(kart, tracked_leader) * RaceSimulator.LATERAL_OVERLAP_FACTOR
 					if _body_gap_ahead(kart, tracked_leader) < _pull_out_distance(kart, tracked_leader) and overlaps and not _pit_blocks_pass(kart) and _reaches_leader_before_corner(kart, tracked_leader, 1.0):
 						kart.chosen_pass_side = _choose_pass_side(kart, tracked_leader)
-						kart.state = GameEnums.GuideState.PASS_SETUP
+						kart.state = GuideState.PASS_SETUP
 
-		elif kart.state == GameEnums.GuideState.PASS_SETUP:
+		elif kart.state == GuideState.PASS_SETUP:
 			if tracked_leader == null:
 				_reset_pass_to_line(kart)
 			else:
 				var body_gap: float = _body_gap_ahead(kart, tracked_leader)
-				if _body_gap_ahead(tracked_leader, kart) >= 0.0:
+				if _is_body_ahead(tracked_leader, kart):
 					_reset_pass_to_line(kart)
 				elif body_gap > _setup_abort_distance(kart, tracked_leader) or _should_tuck_for_corner(kart, tracked_leader, body_gap):
-					kart.state = GameEnums.GuideState.FOLLOW
+					kart.state = GuideState.FOLLOW
 					kart.chosen_pass_side = 0.0
 				else:
 					var lane_slice: TrackSlice = sim.get_slice_at_distance(tracked_leader.body_distance_along_track)
 					if lane_slice == null:
-						kart.state = GameEnums.GuideState.FOLLOW
+						kart.state = GuideState.FOLLOW
 						kart.chosen_pass_side = 0.0
 					else:
 						var clearance: float = _pass_clearance(kart, tracked_leader)
@@ -140,14 +150,14 @@ func _update_overtaking() -> void:
 						kart.target_v = lane_v
 						if not lane_blocked and room >= clearance and _is_body_side_clear(kart, tracked_leader) and body_gap < RaceSimulator.COMMIT_DISTANCE and not _pit_blocks_pass(kart):
 							sim._pass_commit_elapsed.erase(kart)
-							kart.state = GameEnums.GuideState.PASS_COMMIT
+							kart.state = GuideState.PASS_COMMIT
 
-		elif kart.state == GameEnums.GuideState.PASS_COMMIT:
+		elif kart.state == GuideState.PASS_COMMIT:
 			if tracked_leader == null:
 				sim._pass_commit_elapsed.erase(kart)
 				kart.pass_target = null
 				kart.chosen_pass_side = 0.0
-				kart.state = GameEnums.GuideState.REJOIN_LINE
+				kart.state = GuideState.REJOIN_LINE
 			else:
 				if not sim._pass_commit_elapsed.has(kart):
 					sim._pass_commit_elapsed[kart] = 0.0
@@ -156,11 +166,11 @@ func _update_overtaking() -> void:
 				if _should_tuck_for_corner(kart, tracked_leader, _body_gap_ahead(kart, tracked_leader)):
 					sim._pass_commit_elapsed.erase(kart)
 					kart.chosen_pass_side = 0.0
-					kart.state = GameEnums.GuideState.FOLLOW
+					kart.state = GuideState.FOLLOW
 					continue
 				if _switch_closing_side(kart, tracked_leader):
 					sim._pass_commit_elapsed.erase(kart)
-					kart.state = GameEnums.GuideState.PASS_SETUP
+					kart.state = GuideState.PASS_SETUP
 					continue
 				var lane_slice: TrackSlice = sim.get_slice_at_distance(tracked_leader.body_distance_along_track)
 				if lane_slice != null:
@@ -173,26 +183,26 @@ func _update_overtaking() -> void:
 					var next_kart: Kart = _chain_target(kart, tracked_leader)
 					if next_kart != null:
 						kart.pass_target = next_kart
-						kart.state = GameEnums.GuideState.PASS_SETUP
+						kart.state = GuideState.PASS_SETUP
 					else:
 						kart.pass_target = null
 						kart.chosen_pass_side = 0.0
-						kart.state = GameEnums.GuideState.REJOIN_LINE
+						kart.state = GuideState.REJOIN_LINE
 				elif commit_elapsed >= RaceSimulator.PASS_COMMIT_TIMEOUT:
 					sim._pass_commit_elapsed.erase(kart)
 					kart.pass_target = null
 					kart.chosen_pass_side = 0.0
-					kart.state = GameEnums.GuideState.REJOIN_LINE
+					kart.state = GuideState.REJOIN_LINE
 				elif ahead_gap < 0.0 and is_nan(_planned_lane(kart)) and _is_lane_blocked(kart, tracked_leader, kart.target_v, true):
 					sim._pass_commit_elapsed.erase(kart)
-					kart.state = GameEnums.GuideState.PASS_SETUP
+					kart.state = GuideState.PASS_SETUP
 				else:
 					var fell_behind_gap: float = _body_gap_ahead(kart, tracked_leader)
 					if commit_elapsed >= 1.0 and fell_behind_gap > RaceSimulator.COMMIT_DISTANCE:
 						sim._pass_commit_elapsed.erase(kart)
 						kart.pass_target = tracked_leader
 						kart.chosen_pass_side = 0.0
-						kart.state = GameEnums.GuideState.FOLLOW
+						kart.state = GuideState.FOLLOW
 
 	sim._defense.update(iteration)
 	sim._defense.close_pace_cache()
@@ -232,6 +242,17 @@ func cache_corners() -> void:
 		var index: int = step % count
 		distance = 0.0 if sim.slices[index].corner_severity >= SimDefense.CORNER_SEVERITY_MIN else distance + sim.slice_spacing
 		_corner_distances[index] = distance
+	_lap_length = sim.lap_length
+	_half_lap = _lap_length * 0.5
+	_slice_spacing = sim.slice_spacing
+	_slice_count = count
+	_stretch_centres.resize(count)
+	_stretch_per_px.resize(count)
+	for index in range(count):
+		var slice: TrackSlice = sim.slices[index]
+		_stretch_centres[index] = slice.lane_stretch_centre
+		_stretch_per_px[index] = slice.lane_stretch_per_px
+		slice.bend_bounds = CircuitBuilder.inside_bend_bounds(slice.curvature)
 
 
 func clear_pass_tracking() -> void:
@@ -359,14 +380,14 @@ func _scan_pass_row(i: int, distances: PackedFloat64Array, widths: PackedFloat64
 		if previous_side == SIDE_UNKNOWN:
 			continue
 		if side == SIDE_AHEAD:
-			GameEvents.OvertakeCompleted.emit(_pass_roster[j], _pass_roster[i])
+			sim.announce(GameEvents.OvertakeCompleted, [_pass_roster[j], _pass_roster[i]])
 		else:
-			GameEvents.OvertakeCompleted.emit(_pass_roster[i], _pass_roster[j])
+			sim.announce(GameEvents.OvertakeCompleted, [_pass_roster[i], _pass_roster[j]])
 	return slack
 
 
 func _is_in_pit_state(kart: Kart) -> bool:
-	return kart.state == GameEnums.GuideState.PIT_ENTRY or kart.state == GameEnums.GuideState.PIT_STOP or kart.state == GameEnums.GuideState.PIT_EXIT
+	return kart.state == GuideState.PIT_ENTRY or kart.state == GuideState.PIT_STOP or kart.state == GuideState.PIT_EXIT
 
 
 func _planned_lane(kart: Kart) -> float:
@@ -387,9 +408,9 @@ func _reset_pass_to_line(kart: Kart) -> void:
 	kart.pass_target = null
 	kart.chosen_pass_side = 0.0
 	if not sim.slices.is_empty() and absf(kart.lateral_offset - sim._geometry.cruise_line_v(kart, kart.distance_along_track)) >= RaceSimulator.REJOIN_TOLERANCE:
-		kart.state = GameEnums.GuideState.REJOIN_LINE
+		kart.state = GuideState.REJOIN_LINE
 	else:
-		kart.state = GameEnums.GuideState.CRUISE
+		kart.state = GuideState.CRUISE
 
 
 func _nearest_leader_ahead(kart: Kart) -> Kart:
@@ -416,7 +437,7 @@ func _chain_target(kart: Kart, passed: Kart) -> Kart:
 	for other in sim.get_nearby_karts(kart, RaceSimulator.CACHED_NEARBY_WINDOW):
 		if other == passed or other == kart or other.elevation_layer != kart.elevation_layer or sim._is_spinning(other):
 			continue
-		if _body_gap_ahead(other, kart) >= 0.0:
+		if _is_body_ahead(other, kart):
 			continue
 		if kart.guide_speed <= other.guide_speed + RaceSimulator.MIN_CLOSING_SPEED:
 			continue
@@ -442,7 +463,7 @@ func _lane_clear_of_others(kart: Kart, leader: Kart, lane_v: float, side: float,
 		if other == leader or other == kart:
 			continue
 		var clearance: float = _pass_clearance(kart, other) + RaceSimulator.PASS_LANE_SLACK
-		if absf(other.body_lateral_offset - result) >= clearance or _body_gap_ahead(other, kart) >= 0.0:
+		if absf(other.body_lateral_offset - result) >= clearance or _is_body_ahead(other, kart):
 			continue
 		var closing: float = kart.guide_speed - other.guide_speed
 		var gap: float = _body_gap_ahead(kart, other)
@@ -467,7 +488,7 @@ func _kart_between(kart: Kart, leader: Kart) -> Kart:
 		var reach: float = sim._geometry._pair_width(kart, other) * RaceSimulator.LATERAL_OVERLAP_FACTOR
 		if absf(other.body_lateral_offset - kart.body_lateral_offset) >= reach and absf(other.body_lateral_offset - kart.target_v) >= reach:
 			continue
-		if _body_gap_ahead(other, kart) >= 0.0:
+		if _is_body_ahead(other, kart):
 			continue
 		var gap: float = _body_gap_ahead(kart, other)
 		if gap < best_gap:
@@ -543,7 +564,7 @@ func _straight_closing_speed(kart: Kart, leader: Kart) -> float:
 
 
 func _is_hampered(kart: Kart) -> bool:
-	return sim._is_spinning(kart) or kart.tyre_condition <= 0.0 or kart.fuel <= 0.0 or kart.surface == GameEnums.SurfaceType.RUNOFF or sim._active_mistake_type(kart) != int(GameEnums.MistakeType.NONE)
+	return sim._is_spinning(kart) or kart.tyre_condition <= 0.0 or kart.fuel <= 0.0 or kart.surface == SurfaceType.RUNOFF or sim._active_mistake_type(kart) != int(MistakeType.NONE)
 
 
 func _should_tuck_for_corner(kart: Kart, leader: Kart, body_gap: float) -> bool:
@@ -579,7 +600,7 @@ func _predicted_lane_room(kart: Kart, leader: Kart, side: float) -> float:
 	if future_slice == null:
 		return RaceSimulator.UNREACHABLE_GAP
 	var leader_target_v: float = leader.target_v
-	if leader.state == GameEnums.GuideState.CRUISE:
+	if leader.state == GuideState.CRUISE:
 		leader_target_v = sim._geometry.cruise_line_v(leader, future_distance) + float(sim._defense_offsets.get(leader, 0.0))
 	var leader_v: float = move_toward(leader.body_lateral_offset, leader_target_v, RaceSimulator.LATERAL_SPEED * seconds)
 	var bounds: Vector2 = _pass_lane_bounds(future_slice, kart)
@@ -618,7 +639,7 @@ func _is_lane_blocked(kart: Kart, leader: Kart, lane_v: float, strictly_ahead: b
 		var side_clear: float = half_width + other.half_extents.y + RaceSimulator.PASS_CLEARANCE_MARGIN
 		if absf(other.body_lateral_offset - lane_v) >= side_clear:
 			continue
-		if _body_gap_ahead(other, kart) >= 0.0:
+		if _is_body_ahead(other, kart):
 			continue
 		var gap: float = _body_gap_ahead(kart, other)
 		if strictly_ahead and gap <= 0.0:
@@ -640,17 +661,21 @@ func _distance_gap_ahead(from_kart: Kart, to_kart: Kart) -> float:
 
 
 func _body_gap_ahead(from_kart: Kart, to_kart: Kart) -> float:
-	var lap_length: float = sim.lap_length
-	if from_kart == null or to_kart == null or lap_length <= 0.0:
+	if from_kart == null or to_kart == null or _lap_length <= 0.0:
 		return RaceSimulator.UNREACHABLE_GAP
 	var to_distance: float = to_kart.body_distance_along_track
-	var half_lap: float = lap_length * 0.5
-	var centre_delta: float = fposmod(to_distance - from_kart.body_distance_along_track + half_lap, lap_length) - half_lap
-	var slices: Array[TrackSlice] = sim.slices
-	if not slices.is_empty():
-		var slice: TrackSlice = slices[int(fposmod(to_distance, lap_length) / sim.slice_spacing) % slices.size()]
-		centre_delta *= clampf(slice.lane_stretch_centre + slice.lane_stretch_per_px * (0.5 * (from_kart.body_lateral_offset + to_kart.body_lateral_offset)), TrackSlice.LANE_STRETCH_MIN, TrackSlice.LANE_STRETCH_MAX)
+	var centre_delta: float = fposmod(to_distance - from_kart.body_distance_along_track + _half_lap, _lap_length) - _half_lap
+	if _slice_count > 0:
+		var index: int = int(fposmod(to_distance, _lap_length) / _slice_spacing) % _slice_count
+		centre_delta *= clampf(_stretch_centres[index] + _stretch_per_px[index] * (0.5 * (from_kart.body_lateral_offset + to_kart.body_lateral_offset)), TrackSlice.LANE_STRETCH_MIN, TrackSlice.LANE_STRETCH_MAX)
 	return centre_delta - from_kart.half_extents.x - to_kart.half_extents.x
+
+
+## Same answer as _body_gap_ahead(from_kart, to_kart) >= 0.0.
+func _is_body_ahead(from_kart: Kart, to_kart: Kart) -> bool:
+	if _lap_length > 0.0 and fposmod(to_kart.body_distance_along_track - from_kart.body_distance_along_track + _half_lap, _lap_length) <= _half_lap:
+		return false
+	return _body_gap_ahead(from_kart, to_kart) >= 0.0
 
 
 func _pass_clearance(kart: Kart, leader: Kart) -> float:
@@ -662,16 +687,19 @@ func _is_body_side_clear(kart: Kart, leader: Kart) -> bool:
 
 
 func _pass_lane_bounds(slice: TrackSlice, kart: Kart) -> Vector2:
+	var painted_left: float = slice.painted_edge_left
+	var painted_right: float = slice.painted_edge_right
 	var bounds := Vector2(slice.usable_min_v, slice.usable_max_v)
-	if slice.painted_edge_left < 0.0 and slice.painted_edge_right < 0.0:
+	if painted_left < 0.0 and painted_right < 0.0:
 		return bounds
 	var half_width: float = kart.half_extents.y
-	var kerb: float = sim._cfg_pass_kerb_allowance()
-	var bend: Vector2 = CircuitBuilder.inside_bend_bounds(slice.curvature)
-	if slice.painted_edge_left >= 0.0:
-		bounds.x = maxf(bend.x, -(slice.painted_edge_left - half_width + kerb))
-	if slice.painted_edge_right >= 0.0:
-		bounds.y = minf(bend.y, slice.painted_edge_right - half_width + kerb)
+	var config: ConfigData = sim.config_data
+	var kerb: float = maxf(0.0, config.pass_kerb_allowance) if config != null else RaceSimulator.DEFAULT_PASS_KERB_ALLOWANCE
+	var bend: Vector2 = slice.bend_bounds
+	if painted_left >= 0.0:
+		bounds.x = maxf(bend.x, -(painted_left - half_width + kerb))
+	if painted_right >= 0.0:
+		bounds.y = minf(bend.y, painted_right - half_width + kerb)
 	return bounds
 
 

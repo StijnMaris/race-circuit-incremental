@@ -1,6 +1,8 @@
 class_name SimLanePlan
 extends RefCounted
 
+const GuideState = GameEnums.GuideState
+
 const MAX_OBSTACLES_AHEAD: int = 8
 const MAX_OBSTACLES_BEHIND: int = 2
 const LANE_CANDIDATES: int = 25
@@ -26,6 +28,8 @@ var plans: Dictionary = {}
 var _tick: int = 0
 var _trajectories: Dictionary = {}
 var _target_speeds := PackedFloat64Array()
+var _order_distances := PackedFloat64Array()
+var _order_half_lengths := PackedFloat64Array()
 var collect_failure_details: bool = false
 
 
@@ -52,6 +56,7 @@ func update_all(ordered: Array[Kart]) -> void:
 	if not enabled:
 		plans.clear()
 		return
+	_cache_order(ordered)
 	for index in range(ordered.size()):
 		var kart: Kart = ordered[index]
 		if kart == null or not _plans_for_state(kart):
@@ -67,9 +72,23 @@ func update_all(ordered: Array[Kart]) -> void:
 			plans[kart] = _plan_around(kart, obstacles, horizon)
 
 
+func _cache_order(ordered: Array[Kart]) -> void:
+	var count: int = ordered.size()
+	_order_distances.resize(count)
+	_order_half_lengths.resize(count)
+	for index in range(count):
+		var kart: Kart = ordered[index]
+		_order_distances[index] = kart.body_distance_along_track
+		_order_half_lengths[index] = kart.half_extents.x
+
+
 func plan_for(kart: Kart, ordered: Array[Kart], index: int) -> Dictionary:
+	_cache_order(ordered)
 	var horizon: float = horizon_seconds(kart)
 	return _plan_around(kart, _collect_obstacles(kart, ordered, index, horizon), horizon)
+
+
+## Keeps the unrounded end speed, so a longer horizon carries on exactly where a shorter one stopped.
 
 
 func _plan_around(kart: Kart, obstacles: Array[Dictionary], horizon: float) -> Dictionary:
@@ -129,26 +148,38 @@ func _lateral_rate(speed: float) -> float:
 
 func _plans_for_state(kart: Kart) -> bool:
 	match kart.state:
-		GameEnums.GuideState.CRUISE, GameEnums.GuideState.REJOIN_LINE, GameEnums.GuideState.FOLLOW, GameEnums.GuideState.PASS_SETUP, GameEnums.GuideState.PASS_COMMIT:
+		GuideState.CRUISE, GuideState.REJOIN_LINE, GuideState.FOLLOW, GuideState.PASS_SETUP, GuideState.PASS_COMMIT:
 			return true
 	return false
 
 
 func _is_pass_state(kart: Kart) -> bool:
-	return kart.state == GameEnums.GuideState.FOLLOW or kart.state == GameEnums.GuideState.PASS_SETUP or kart.state == GameEnums.GuideState.PASS_COMMIT
+	return kart.state == GuideState.FOLLOW or kart.state == GuideState.PASS_SETUP or kart.state == GuideState.PASS_COMMIT
 
 
 func _trajectory(kart: Kart, horizon: float) -> Dictionary:
 	var steps: int = int(ceilf(horizon / TRAJECTORY_DT))
 	var cached: Dictionary = _trajectories.get(kart, {})
-	if not cached.is_empty() and (cached["s"] as PackedFloat32Array).size() >= steps + 1:
-		return cached
 	var distances := PackedFloat32Array()
 	var speeds := PackedFloat32Array()
-	distances.resize(steps + 1)
-	speeds.resize(steps + 1)
-	distances[0] = 0.0
-	speeds[0] = kart.guide_speed
+	var speed: float = kart.guide_speed
+	var travelled: float = 0.0
+	var first_step: int = 1
+	if cached.is_empty():
+		distances.resize(steps + 1)
+		speeds.resize(steps + 1)
+		distances[0] = 0.0
+		speeds[0] = speed
+	else:
+		distances = cached["s"]
+		first_step = distances.size()
+		if first_step >= steps + 1:
+			return cached
+		speeds = cached["v"]
+		speed = cached["end_speed"]
+		travelled = distances[first_step - 1]
+		distances.resize(steps + 1)
+		speeds.resize(steps + 1)
 	var top: float = kart.step_top_speed * kart.form_factor * kart.boost_multiplier
 	var speed_step: float = kart.step_acceleration * sim._guide._slipstream_accel_factor(kart) * kart.boost_multiplier * kart.step_tyre_factor * TRAJECTORY_DT
 	var condition: float = kart.step_fuel_factor * kart.step_tyre_factor
@@ -156,21 +187,18 @@ func _trajectory(kart: Kart, horizon: float) -> Dictionary:
 	var corner_factor: float = kart.corner_speed_factor
 	var confidence: float = kart.corner_confidence * kart.form_factor
 	var boost: float = kart.boost_multiplier
-	var speed: float = kart.guide_speed
 	var origin: float = kart.body_distance_along_track
 	var lap_length: float = sim.lap_length
 	var spacing: float = sim.slice_spacing
 	var slice_count: int = _target_speeds.size()
-	var travelled: float = 0.0
-	for step in range(1, steps + 1):
+	for step in range(first_step, steps + 1):
 		var probe: float = clampf(speed * RaceSimulator.LOOKAHEAD_TIME_FACTOR, RaceSimulator.LOOKAHEAD_MIN_DISTANCE, RaceSimulator.LOOKAHEAD_MAX_DISTANCE)
 		var slice_index: int = int(fposmod(origin + travelled + RaceSimulator.GUIDE_LEAD_DISTANCE + probe, lap_length) / spacing) % slice_count
-		var target: float = minf(top, _target_speeds[slice_index] * grip_scale * corner_factor * confidence * boost) * condition
-		speed = move_toward(speed, target, speed_step)
+		speed = move_toward(speed, minf(top, _target_speeds[slice_index] * grip_scale * corner_factor * confidence * boost) * condition, speed_step)
 		speeds[step] = speed
 		distances[step] = travelled + speed * TRAJECTORY_DT
 		travelled = distances[step]
-	var result: Dictionary = {"s": distances, "v": speeds}
+	var result: Dictionary = {"s": distances, "v": speeds, "end_speed": speed}
 	_trajectories[kart] = result
 	return result
 
@@ -178,27 +206,28 @@ func _trajectory(kart: Kart, horizon: float) -> Dictionary:
 func _collect_obstacles(kart: Kart, ordered: Array[Kart], index: int, horizon: float) -> Array[Dictionary]:
 	var result: Array[Dictionary] = []
 	var count: int = ordered.size()
-	if count < 2 or sim.lap_length <= 0.0:
+	var lap_length: float = sim.lap_length
+	if count < 2 or lap_length <= 0.0:
 		return result
 	var ahead_count: int = mini(MAX_OBSTACLES_AHEAD, count - 1)
 	var behind_count: int = mini(MAX_OBSTACLES_BEHIND, count - 1 - ahead_count)
 	var half_length: float = kart.half_extents.x
-	var own_distance: float = kart.body_distance_along_track
-	var lap_length: float = sim.lap_length
 	var half_lap: float = lap_length * 0.5
+	var from_distance: float = kart.body_distance_along_track
 	var own_s := PackedFloat32Array()
 	var own_v := PackedFloat32Array()
 	var look_range: float = maxf(kart.guide_speed, 1.0) * horizon
 	var steps: int = int(ceilf(horizon / TRAJECTORY_DT))
 	for candidate in range(ahead_count + behind_count):
 		var offset: int = candidate + 1 if candidate < ahead_count else count - 1 - (candidate - ahead_count)
-		var other: Kart = ordered[(index + offset) % count]
-		var centre_delta: float = fposmod(other.body_distance_along_track - own_distance + half_lap, lap_length) - half_lap
-		var half_sum: float = half_length + other.half_extents.x
+		var other_index: int = (index + offset) % count
+		var centre_delta: float = fposmod(_order_distances[other_index] - from_distance + half_lap, lap_length) - half_lap
+		var half_sum: float = half_length + _order_half_lengths[other_index]
 		var gap: float = centre_delta - half_sum
 		if gap > look_range or gap <= -2.0 * half_sum:
 			continue
-		if other.elevation_layer != kart.elevation_layer or other.state == GameEnums.GuideState.PIT_STOP:
+		var other: Kart = ordered[other_index]
+		if other.elevation_layer != kart.elevation_layer or other.state == GuideState.PIT_STOP:
 			continue
 		if own_s.is_empty():
 			var own: Dictionary = _trajectory(kart, horizon)
@@ -208,7 +237,6 @@ func _collect_obstacles(kart: Kart, ordered: Array[Kart], index: int, horizon: f
 			continue
 		var other_traj: Dictionary = _trajectory(other, horizon)
 		var other_s: PackedFloat32Array = other_traj["s"]
-		var other_v: PackedFloat32Array = other_traj["v"]
 		var enter_step: int = _first_step_within(centre_delta, half_sum, other_s, own_s, 0, steps, 0.0)
 		if enter_step < 0:
 			continue
@@ -217,6 +245,7 @@ func _collect_obstacles(kart: Kart, ordered: Array[Kart], index: int, horizon: f
 			continue
 		if exit_step < 0:
 			exit_step = steps
+		var other_v: PackedFloat32Array = other_traj["v"]
 		var enter_time: float = float(enter_step) * TRAJECTORY_DT
 		var exit_time: float = float(exit_step) * TRAJECTORY_DT
 		result.append({
@@ -252,7 +281,7 @@ func _first_step_within(centre_delta: float, half_sum: float, other_s: PackedFlo
 func _predicted_lateral(other: Kart, seconds: float) -> float:
 	var future_distance: float = other.body_distance_along_track + other.guide_speed * seconds
 	var target_v: float = other.target_v
-	if other.state == GameEnums.GuideState.CRUISE:
+	if other.state == GuideState.CRUISE:
 		target_v = sim.cruise_line_v(other, future_distance) + float(sim._defense_offsets.get(other, 0.0))
 	return move_toward(other.body_lateral_offset, target_v, _lateral_rate(other.guide_speed) * maxf(seconds - BODY_LATERAL_DEAD_TIME, 0.0))
 

@@ -1,6 +1,8 @@
 class_name SimDefense
 extends RefCounted
 
+const GuideState = GameEnums.GuideState
+
 const START_MIN_GAP: float = 30.0
 const START_MAX_GAP: float = 200.0
 const RELEASE_GAP: float = 240.0
@@ -21,11 +23,22 @@ var _duels: Dictionary = {}
 var _cooldowns: Dictionary = {}
 var _pace_serial: int = 0
 var _pace_cache_open: bool = false
+var _lap_length: float = 0.0
+var _slice_spacing: float = 10.0
+var _target_speeds := PackedFloat64Array()
 var _fallback_config := ConfigData.new()
 
 
 func _init(owner: RaceSimulator) -> void:
 	sim = owner
+
+
+func cache_track() -> void:
+	_lap_length = sim.lap_length
+	_slice_spacing = sim.slice_spacing
+	_target_speeds.resize(sim.slices.size())
+	for index in range(sim.slices.size()):
+		_target_speeds[index] = sim.slices[index].target_speed
 
 
 func update(ordered: Array[Kart]) -> void:
@@ -89,22 +102,23 @@ func _config() -> ConfigData:
 
 
 func _time_ahead(kart: Kart, leader: Kart) -> float:
-	var guide: SimGuide = sim._guide
-	var fuel_factor: float = guide._fuel_speed_factor(kart)
-	var tyre_factor: float = guide._tyre_speed_factor(kart)
-	var top_speed: float = guide._eff_top_speed(kart)
-	var grip_scale: float = guide.corner_grip_scale(kart)
-	var corner_factor: float = kart.corner_speed_factor
-	var confidence: float = kart.corner_confidence
+	if not _pace_cache_open:
+		sim._guide.refresh_step_cache(kart)
+	var fuel_factor: float = kart.step_fuel_factor
+	var tyre_factor: float = kart.step_tyre_factor
 	var form: float = kart.form_factor
 	var boost: float = kart.boost_multiplier
+	var top_speed: float = kart.step_top_speed * form * boost
+	var grip_scale: float = kart.step_grip_scale
+	var corner_factor: float = kart.corner_speed_factor
+	var confidence: float = kart.corner_confidence
 	var origin: float = leader.distance_along_track
 	var seconds: float = 0.0
+	if _target_speeds.is_empty() or _lap_length <= 0.0:
+		return PACE_SAMPLES * PACE_SAMPLE_SPACING / maxf(top_speed * fuel_factor * tyre_factor, 1.0)
 	for sample in range(1, PACE_SAMPLES + 1):
-		var pace: float = top_speed
-		var slice: TrackSlice = sim.get_slice_at_distance(origin + float(sample) * PACE_SAMPLE_SPACING)
-		if slice != null:
-			pace = minf(pace, slice.target_speed * grip_scale * corner_factor * confidence * form * boost)
+		var index: int = int(fposmod(origin + float(sample) * PACE_SAMPLE_SPACING, _lap_length) / _slice_spacing) % _target_speeds.size()
+		var pace: float = minf(top_speed, _target_speeds[index] * grip_scale * corner_factor * confidence * form * boost)
 		seconds += PACE_SAMPLE_SPACING / maxf(pace * fuel_factor * tyre_factor, 1.0)
 	return seconds
 
@@ -117,7 +131,7 @@ func _tick_cooldowns() -> void:
 
 
 func _try_start(attacker: Kart) -> void:
-	if attacker == null or attacker.state != GameEnums.GuideState.PASS_SETUP or attacker.chosen_pass_side == 0.0:
+	if attacker == null or attacker.state != GuideState.PASS_SETUP or attacker.chosen_pass_side == 0.0:
 		return
 	var leader: Kart = attacker.pass_target if is_instance_valid(attacker.pass_target) else null
 	if leader == null or _duels.has(leader) or _cooldowns.has(leader) or not _can_defend(leader):
@@ -138,7 +152,7 @@ func _try_start(attacker: Kart) -> void:
 	if absf(shift) < sim._kart_width(leader) * MIN_SHIFT_WIDTHS or _is_shift_blocked(leader, attacker, shift):
 		return
 	_cooldowns[leader] = _config().defense_cooldown
-	if randf() >= leader.defensive_tendency:
+	if sim.random.unit() >= leader.defensive_tendency:
 		return
 	_duels[leader] = {"attacker": attacker, "side": side, "travelled": 0.0, "holding": true, "reached_corner": false, "amount": absf(shift)}
 
@@ -179,7 +193,7 @@ func _drop(leader: Kart) -> void:
 
 
 func _can_defend(leader: Kart) -> bool:
-	return leader.state == GameEnums.GuideState.CRUISE or leader.state == GameEnums.GuideState.FOLLOW
+	return leader.state == GuideState.CRUISE or leader.state == GuideState.FOLLOW
 
 
 func _is_corner_at(leader: Kart, distance_ahead: float) -> bool:
@@ -208,7 +222,7 @@ func _is_alongside(attacker: Kart, leader: Kart) -> bool:
 
 
 func _line_v(leader: Kart) -> float:
-	if leader.state == GameEnums.GuideState.FOLLOW and is_instance_valid(leader.pass_target):
+	if leader.state == GuideState.FOLLOW and is_instance_valid(leader.pass_target):
 		return leader.pass_target.lateral_offset
 	return sim.cruise_line_v(leader, leader.distance_along_track)
 

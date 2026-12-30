@@ -232,6 +232,7 @@ func _apply_distance() -> void:
 	bracketsNode.framed = _far
 
 func _show_name() -> void:
+	upgradeNameNode.begin_bulk_theme_override()
 	upgradeNameNode.text = "???" if _look == Look.UNKNOWN else upgradeData.displayName
 	upgradeNameNode.remove_theme_color_override("font_color")
 	upgradeNameNode.remove_theme_color_override("font_shadow_color")
@@ -244,6 +245,7 @@ func _show_name() -> void:
 			upgradeNameNode.add_theme_color_override("font_shadow_color", upgradeNameNode.get_theme_color(&"name_max_shadow", &"Garage"))
 		Look.POOR, Look.BLOCKED:
 			upgradeNameNode.add_theme_color_override("font_color", upgradeNameNode.get_theme_color(&"price_locked", &"Garage"))
+	upgradeNameNode.end_bulk_theme_override()
 	_fit_name()
 
 func _fit_name() -> void:

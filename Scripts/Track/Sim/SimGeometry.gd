@@ -2,6 +2,7 @@ class_name SimGeometry
 extends RefCounted
 
 var sim: RaceSimulator
+var _centres := PackedVector2Array()
 
 
 func _init(owner: RaceSimulator) -> void:
@@ -10,6 +11,12 @@ func _init(owner: RaceSimulator) -> void:
 
 func get_slice_at_distance(distance_along_track: float) -> TrackSlice:
 	return sim.get_slice_at_distance(distance_along_track)
+
+
+func cache_track() -> void:
+	_centres.resize(sim.slices.size())
+	for index in range(sim.slices.size()):
+		_centres[index] = sim.slices[index].center_pos
 
 
 func _kart_width(kart: Kart) -> float:
@@ -176,8 +183,7 @@ func _slice_at_offset(kart: Kart, extra: float) -> TrackSlice:
 func _nearest_local_slice(kart: Kart) -> TrackSlice:
 	if kart == null or sim.slices.is_empty():
 		return null
-	var slices: Array[TrackSlice] = sim.slices
-	var slice_count: int = slices.size()
+	var slice_count: int = _centres.size()
 	var center_idx: int = _slice_index_at_distance(kart.body_distance_along_track)
 	if center_idx < 0 or center_idx >= slice_count:
 		center_idx = kart.current_slice_index
@@ -185,16 +191,15 @@ func _nearest_local_slice(kart: Kart) -> TrackSlice:
 		center_idx = _slice_index_at_distance(kart.distance_along_track)
 	if center_idx < 0 or center_idx >= slice_count:
 		return null
-	var best: TrackSlice = null
+	var best: int = -1
 	var best_dist_sq: float = INF
 	var kart_position: Vector2 = kart.position
 	for index in range(center_idx - RaceSimulator.CORRIDOR_SEARCH_RADIUS, center_idx + RaceSimulator.CORRIDOR_SEARCH_RADIUS + 1):
-		var candidate: TrackSlice = slices[posmod(index, slice_count)]
-		var dist_sq: float = kart_position.distance_squared_to(candidate.center_pos)
+		var dist_sq: float = kart_position.distance_squared_to(_centres[posmod(index, slice_count)])
 		if dist_sq < best_dist_sq:
-			best = candidate
+			best = index
 			best_dist_sq = dist_sq
-	return best
+	return sim.slices[posmod(best, slice_count)] if best_dist_sq < INF else null
 
 
 ## Returns Vector2(distance_along_track, lateral_offset), continuous across slice borders.
@@ -268,28 +273,42 @@ func _normalised_offset(slice: TrackSlice, offset: float) -> float:
 func _relax_line(offsets: PackedFloat32Array, weights: PackedFloat32Array, targets: PackedFloat32Array, pulls: PackedFloat32Array) -> void:
 	var count: int = offsets.size()
 	var anchored: bool = not pulls.is_empty()
+	var centres := PackedVector2Array()
+	var normals := PackedVector2Array()
+	var points := PackedVector2Array()
+	var lowest := PackedFloat64Array()
+	var highest := PackedFloat64Array()
+	for slice_index in range(count):
+		var slice: TrackSlice = sim.slices[slice_index]
+		centres.append(slice.center_pos)
+		normals.append(slice.normal)
+		points.append(slice.center_pos + slice.normal * offsets[slice_index])
+		lowest.append(minf(slice.path_v[0], slice.path_v[2]))
+		highest.append(maxf(slice.path_v[0], slice.path_v[2]))
 	for stride in RaceSimulator.RACING_LINE_STRIDES:
 		if stride * 4 >= count:
 			continue
 		for _sweep in range(RaceSimulator.RACING_LINE_SWEEPS_PER_STRIDE):
 			for slice_index in range(count):
-				var slice: TrackSlice = sim.slices[slice_index]
-				var p_m2: Vector2 = _line_point(posmod(slice_index - 2 * stride, count), offsets)
-				var p_m1: Vector2 = _line_point(posmod(slice_index - stride, count), offsets)
-				var p_p1: Vector2 = _line_point((slice_index + stride) % count, offsets)
-				var p_p2: Vector2 = _line_point((slice_index + 2 * stride) % count, offsets)
-				var a0: Vector2 = p_m2 - 2.0 * p_m1 + slice.center_pos
-				var b0: Vector2 = p_m1 - 2.0 * slice.center_pos + p_p1
-				var c0: Vector2 = slice.center_pos - 2.0 * p_p1 + p_p2
-				var weight_a: float = weights[posmod(slice_index - stride, count)]
+				var before: int = posmod(slice_index - stride, count)
+				var after: int = (slice_index + stride) % count
+				var centre: Vector2 = centres[slice_index]
+				var p_m1: Vector2 = points[before]
+				var p_p1: Vector2 = points[after]
+				var a0: Vector2 = points[posmod(slice_index - 2 * stride, count)] - 2.0 * p_m1 + centre
+				var b0: Vector2 = p_m1 - 2.0 * centre + p_p1
+				var c0: Vector2 = centre - 2.0 * p_p1 + points[(slice_index + 2 * stride) % count]
+				var weight_a: float = weights[before]
 				var weight_b: float = weights[slice_index]
-				var weight_c: float = weights[(slice_index + stride) % count]
-				var numerator: float = slice.normal.dot(weight_a * a0 - 2.0 * weight_b * b0 + weight_c * c0)
+				var weight_c: float = weights[after]
+				var normal: Vector2 = normals[slice_index]
+				var numerator: float = normal.dot(weight_a * a0 - 2.0 * weight_b * b0 + weight_c * c0)
 				var denominator: float = weight_a + 4.0 * weight_b + weight_c
 				var best_offset: float = -numerator / denominator
 				if anchored and pulls[slice_index] > 0.0:
 					best_offset = (-numerator + pulls[slice_index] * targets[slice_index]) / (denominator + pulls[slice_index])
-				offsets[slice_index] = clampf(best_offset, minf(slice.path_v[0], slice.path_v[2]), maxf(slice.path_v[0], slice.path_v[2]))
+				offsets[slice_index] = clampf(best_offset, lowest[slice_index], highest[slice_index])
+				points[slice_index] = centre + normal * offsets[slice_index]
 
 
 func _racing_line_weights(speed_weight: float) -> PackedFloat32Array:
@@ -309,10 +328,6 @@ func _racing_line_weights(speed_weight: float) -> PackedFloat32Array:
 		weights[slice_index] = 1.0 + speed_weight * relative_speed * relative_speed
 	return weights
 
-
-func _line_point(slice_index: int, offsets: PackedFloat32Array) -> Vector2:
-	var slice: TrackSlice = sim.slices[slice_index]
-	return slice.center_pos + slice.normal * offsets[slice_index]
 
 
 func cruise_line_v(kart: Kart, distance_along_track: float) -> float:

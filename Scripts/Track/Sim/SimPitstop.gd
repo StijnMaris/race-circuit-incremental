@@ -1,6 +1,8 @@
 class_name SimPitstop
 extends RefCounted
 
+const GuideState = GameEnums.GuideState
+
 const EXTRA_CREW_TIME_FACTOR: float = 0.75
 
 var sim: RaceSimulator
@@ -164,7 +166,7 @@ func _needs_pit_service(kart: Kart) -> bool:
 func _will_pit_soon(kart: Kart, lookahead: float) -> bool:
 	if kart == null or sim.lap_length <= 0.0:
 		return false
-	if kart.state == GameEnums.GuideState.PIT_ENTRY or kart.state == GameEnums.GuideState.PIT_STOP:
+	if kart.state == GuideState.PIT_ENTRY or kart.state == GuideState.PIT_STOP:
 		return true
 	if not _needs_pit_service(kart) or _entry_slot(_services_wanted(kart)) < 0:
 		return false
@@ -228,7 +230,7 @@ func _used_slots() -> Dictionary:
 	for other in sim._pit_slot_of.keys():
 		var holder: Kart = other as Kart
 		var slot: int = int(sim._pit_slot_of[other])
-		if holder.state == GameEnums.GuideState.PIT_EXIT and lane_d(holder.body_distance_along_track) > _slot_lane(slot) + RaceSimulator.PIT_BOX_SLIDE_DISTANCE:
+		if holder.state == GuideState.PIT_EXIT and lane_d(holder.body_distance_along_track) > _slot_lane(slot) + RaceSimulator.PIT_BOX_SLIDE_DISTANCE:
 			continue
 		used[slot] = true
 	return used
@@ -351,13 +353,13 @@ func is_parked_at_stop(kart: Kart) -> bool:
 
 
 func _is_in_pit_lane(kart: Kart) -> bool:
-	return kart.state == GameEnums.GuideState.PIT_ENTRY or kart.state == GameEnums.GuideState.PIT_STOP or kart.state == GameEnums.GuideState.PIT_EXIT
+	return kart.state == GuideState.PIT_ENTRY or kart.state == GuideState.PIT_STOP or kart.state == GuideState.PIT_EXIT
 
 
 func is_parked_pit_pair(kart_a: Kart, kart_b: Kart) -> bool:
 	if not _is_in_pit_lane(kart_a) or not _is_in_pit_lane(kart_b):
 		return false
-	return kart_a.state == GameEnums.GuideState.PIT_STOP or kart_b.state == GameEnums.GuideState.PIT_STOP
+	return kart_a.state == GuideState.PIT_STOP or kart_b.state == GuideState.PIT_STOP
 
 
 func _enter_pit_lane(kart: Kart) -> void:
@@ -381,7 +383,7 @@ func _enter_pit_lane(kart: Kart) -> void:
 		sim._mistake_durations.erase(kart)
 		kart.mistake_timer = 0.0
 		kart.mistake_cooldown = 0.0
-	kart.state = GameEnums.GuideState.PIT_ENTRY
+	kart.state = GuideState.PIT_ENTRY
 
 
 func _pit_lane_speed(kart: Kart) -> float:
@@ -397,7 +399,7 @@ func _update_pit_stop(kart: Kart, delta_time: float) -> void:
 		sim._pit_tap_elapsed += delta_time
 		if sim._pit_tap_elapsed > _cfg_pit_tap_ring_time() + _cfg_pit_tap_window():
 			sim._pit_tap_open = false
-			GameEvents.PitTapResolved.emit(kart, false)
+			sim.announce(GameEvents.PitTapResolved, [kart, false])
 	_tick_pit_job(kart, delta_time)
 	if sim._pit_jobs.has(kart):
 		return
@@ -498,9 +500,9 @@ func _finish_pit_stop(kart: Kart, perfect: bool = false) -> void:
 	_clear_pit_tap_for(kart)
 	kart.start_new_stint()
 	kart.guide_speed = 0.0
-	kart.state = GameEnums.GuideState.PIT_EXIT
+	kart.state = GuideState.PIT_EXIT
 	if serviced != 0:
-		GameEvents.PitStopFinished.emit(kart, perfect)
+		sim.announce(GameEvents.PitStopFinished, [kart, perfect])
 
 
 func _remaining_pit_services(kart: Kart) -> int:
@@ -566,10 +568,10 @@ func _prune_pit_queues() -> void:
 			sim._pit_order.remove_at(order_index)
 	for other in sim._pit_jobs.keys():
 		var serving: Kart = other as Kart
-		if serving == null or not is_instance_valid(serving) or serving.state != GameEnums.GuideState.PIT_STOP:
+		if serving == null or not is_instance_valid(serving) or serving.state != GuideState.PIT_STOP:
 			sim._pit_jobs.erase(other)
 	var tap_kart: Kart = sim._pit_tap_kart
-	if tap_kart != null and (not is_instance_valid(tap_kart) or tap_kart.state != GameEnums.GuideState.PIT_STOP):
+	if tap_kart != null and (not is_instance_valid(tap_kart) or tap_kart.state != GuideState.PIT_STOP):
 		sim._pit_tap_kart = null
 		sim._pit_tap_open = false
 	_release_left_slots()
@@ -582,17 +584,17 @@ func _release_left_slots() -> void:
 		if parked == null or not is_instance_valid(parked) or not sim.karts.has(parked):
 			sim._pit_slot_of.erase(other)
 			continue
-		if parked.state != GameEnums.GuideState.PIT_ENTRY and parked.state != GameEnums.GuideState.PIT_STOP and parked.state != GameEnums.GuideState.PIT_EXIT:
+		if parked.state != GuideState.PIT_ENTRY and parked.state != GuideState.PIT_STOP and parked.state != GuideState.PIT_EXIT:
 			sim._pit_slot_of.erase(other)
 			continue
-		if parked.state == GameEnums.GuideState.PIT_EXIT and lane_d(parked.body_distance_along_track) > pit_lane_length():
+		if parked.state == GuideState.PIT_EXIT and lane_d(parked.body_distance_along_track) > pit_lane_length():
 			sim._pit_slot_of.erase(other)
 
 
 func _is_waiting_for_station(kart: Kart) -> bool:
 	if kart == null or not is_instance_valid(kart) or not sim.karts.has(kart):
 		return false
-	return kart.state == GameEnums.GuideState.PIT_ENTRY or kart.state == GameEnums.GuideState.PIT_STOP
+	return kart.state == GuideState.PIT_ENTRY or kart.state == GuideState.PIT_STOP
 
 
 func _fuel_tank_laps(is_sport: bool) -> float:
@@ -649,18 +651,18 @@ func get_pit_tap_window_fraction() -> float:
 
 func try_pit_tap() -> bool:
 	var kart: Kart = get_pit_tap_kart()
-	if kart == null or kart.state != GameEnums.GuideState.PIT_STOP:
+	if kart == null or kart.state != GuideState.PIT_STOP:
 		return false
 	sim._pit_tap_open = false
 	if absf(sim._pit_tap_elapsed - _cfg_pit_tap_ring_time()) > _cfg_pit_tap_window():
-		GameEvents.PitTapResolved.emit(kart, false)
+		sim.announce(GameEvents.PitTapResolved, [kart, false])
 		return false
 	var remaining: int = _remaining_pit_services(kart)
 	for service_bit in [RaceSimulator.PIT_SERVICE_FUEL, RaceSimulator.PIT_SERVICE_TYRES]:
 		if (remaining & service_bit) != 0:
 			_complete_pit_service(kart, service_bit)
 	_finish_pit_stop(kart, true)
-	GameEvents.PitTapResolved.emit(kart, true)
+	sim.announce(GameEvents.PitTapResolved, [kart, true])
 	return true
 
 

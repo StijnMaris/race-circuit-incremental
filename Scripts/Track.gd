@@ -213,6 +213,8 @@ func _build_inner_tracks() -> void:
 	_set_level_alpha(CLUB_LEVEL, 0.0)
 	_set_level_alpha(GP_LEVEL, 0.0)
 	set_track_view(KART_LEVEL, 0.0)
+	for sim in _simulators():
+		sim.run_on_own_thread()
 
 
 func _build_inner_track(scene: PackedScene, classes: Array[StringName]) -> InnerTrack:
@@ -391,6 +393,8 @@ func _level_of(sim: RaceSimulator) -> int:
 
 
 func _process(delta: float) -> void:
+	for sim in _simulators():
+		sim.send_waiting_events()
 	for sim in _pit_spawn_cooldowns:
 		_pit_spawn_cooldowns[sim] = maxf(0.0, float(_pit_spawn_cooldowns[sim]) - delta)
 	_update_level_reveal(delta)

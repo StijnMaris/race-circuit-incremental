@@ -199,6 +199,8 @@ var _geometry := SimGeometry.new(self)
 var _pit := SimPitstop.new(self)
 var _mistakes := SimMistakes.new(self)
 var training := DriverTraining.new()
+var random := SimRandom.new()
+var _waiting_events: Array[Array] = []
 var _overtaking := SimOvertaking.new(self)
 var _defense := SimDefense.new(self)
 var _lane_plan := SimLanePlan.new(self)
@@ -240,6 +242,8 @@ func set_circuit(circuit: Dictionary) -> void:
 	_build_racing_line()
 	_lane_plan.cache_track()
 	_overtaking.cache_corners()
+	_defense.cache_track()
+	_geometry.cache_track()
 
 
 func set_pit_geometry(pit: Dictionary) -> void:
@@ -393,8 +397,10 @@ func get_guide_world_pos(kart: Kart) -> Vector2:
 
 ## The returned array is shared until the next step: callers must not change it.
 func get_nearby_karts(kart: Kart, window: int = 4) -> Array[Kart]:
-	if window == CACHED_NEARBY_WINDOW and _nearby_cache.has(kart):
-		return _nearby_cache[kart]
+	if window == CACHED_NEARBY_WINDOW:
+		var cached: Variant = _nearby_cache.get(kart)
+		if cached != null:
+			return cached
 	var neighbors: Array[Kart] = []
 	if kart == null or window <= 0:
 		return neighbors
@@ -449,6 +455,31 @@ func _append_neighbor(neighbors: Array[Kart], other: Kart, kart: Kart) -> void:
 	if neighbors.has(other):
 		return
 	neighbors.append(other)
+
+
+## Steps this simulator and its karts on a worker thread, before the main thread runs its own _process functions.
+## The owner must call send_waiting_events() every frame.
+func run_on_own_thread() -> void:
+	random.use_own_generator()
+	process_thread_group = Node.PROCESS_THREAD_GROUP_SUB_THREAD
+	process_thread_group_order = -1
+
+
+## Listeners change the money, sounds and UI, so on a worker thread the event waits for the main thread.
+func announce(event: Signal, arguments: Array) -> void:
+	if OS.get_thread_caller_id() == OS.get_main_thread_id():
+		event.emit.callv(arguments)
+	else:
+		_waiting_events.append([event, arguments])
+
+
+func send_waiting_events() -> void:
+	if _waiting_events.is_empty():
+		return
+	var events: Array[Array] = _waiting_events
+	_waiting_events = []
+	for event in events:
+		(event[0] as Signal).emit.callv(event[1])
 
 
 func _process(delta: float) -> void:

@@ -26,6 +26,7 @@ var painted_edge_right: float = -1.0
 var target_speed: float = 300.0
 var corner_zone: int = 0
 var corner_severity: float = 0.0
+var bend_bounds: Vector2 = Vector2.ZERO
 var elevation_layer: int = 0
 
 

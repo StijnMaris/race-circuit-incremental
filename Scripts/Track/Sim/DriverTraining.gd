@@ -56,11 +56,11 @@ func add(attribute: GameEnums.AttributeType, amount: float) -> void:
 			push_warning("DriverTraining.add: attribute %d is not a driver attribute - ignored." % attribute)
 
 
-func avoids_mistake(mistake_type: int) -> bool:
+func avoids_mistake(mistake_type: int, random: SimRandom) -> bool:
 	var chance: float = 0.0
 	match mistake_type:
 		GameEnums.MistakeType.OVERSTEER_DRIFT, GameEnums.MistakeType.SPINOUT:
 			chance = slide_avoid
 		GameEnums.MistakeType.LOCKED_BRAKES, GameEnums.MistakeType.DEEP_ENTRY:
 			chance = brake_error_avoid
-	return chance > 0.0 and randf() < chance
+	return chance > 0.0 and random.unit() < chance

@@ -568,6 +568,14 @@ Context moved out of the harness comments in `Tests/*.gd`. Output lines are shor
 - `UpgradesMenu.OnMoneyChanged` does not refresh the tree while the menu is closed; opening it refreshes. Before, every lap and overtake payout rebuilt the whole tree.
 - Keep the order of multiplications in these functions: regrouping changes the last bits and the state hashes stop matching.
 - Tests without their own `seed()` differ from run to run, and `diag_pit_visits` measures for a fixed real time, so compare builds only with a forced seed and a fixed tick count.
+- **Third pass (2026-12-30), full save**: 59 karts, 20 per track on all three tracks. Real time, windowed, same i7-7700HQ / GTX 1060 with another program using the whole processor, average ms per frame, two paired runs: 222 and 226 -> 13.3 and 12.2. Loading the save 5.1 s -> 3.3 s. Before, one step of all three tracks cost more than 16.7 ms, so every frame ran the full `MAX_STEPS_PER_FRAME`.
+- **Each track steps on its own thread** (`RaceSimulator.run_on_own_thread`, only used when `Track.gd` builds the nested tracks). It runs before the main thread's `_process` functions, so the camera and UI see this frame's positions.
+- Code in `Scripts/Track/Sim/`, `Kart.gd` and `EffectPool.gd` runs on that thread. It must not touch nodes outside its own simulator. Use `sim.announce(GameEvents.X, [...])` instead of `emit`, and `sim.random` instead of `randf()`.
+- `Track._process` calls `send_waiting_events()`, so money, sounds and popups still run on the main thread in the same frame.
+- Tracks have their own random generators, so a seeded nested race differs from older builds. Mistakes / bumps / overtakes over 3 long races: 247 / 49 / 130 -> 240 / 51 / 123.
+- `GameEnums.GuideState.X` is looked up through the autoload each time (2 to 4 times the cost of a constant). The Sim files use `const GuideState = GameEnums.GuideState`.
+- `SimOvertaking.cache_corners`, `SimDefense.cache_track`, `SimGeometry.cache_track` and `SimLanePlan.cache_track` copy slice data: `set_circuit` calls them, call them again if slices ever change after it.
+- Check with `Tests/diag_full_step.tscn` (cost and hash, headless), `Tests/diag_threads.tscn` (`threads=1` and `threads=0` must give the same hash, `--fixed-fps 60`) and `Tests/diag_full_game.tscn` (windowed). They need a copy of a save slot in `user://perf`.
 
 ## Slipstream (ConfigData.slipstream_*, SimGuide)
 
