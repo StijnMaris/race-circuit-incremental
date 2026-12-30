@@ -1,0 +1,64 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Track owner mockup</title>
+<style>
+@font-face{font-family:S;src:url(../../../Resources/UI/fonts/Silkscreen-Regular.ttf)}
+@font-face{font-family:S;font-weight:bold;src:url(../../../Resources/UI/fonts/Silkscreen-Bold.ttf)}
+*{box-sizing:border-box;margin:0;padding:0;font-family:S,monospace}
+body{background:#000;overflow:hidden;user-select:none}#stage{color:var(--text)}
+#stage{width:1920px;height:1080px;position:absolute;transform-origin:0 0;overflow:hidden;background:repeating-linear-gradient(100deg,var(--ground) 0 90px,var(--ground2) 90px 180px)}
+.a{position:absolute}
+.cut{clip-path:polygon(18px 0,100% 0,100% calc(100% - 18px),calc(100% - 18px) 100%,0 100%,0 18px)}
+.p{background:var(--panel);border-top:4px solid var(--edge);border-bottom:6px solid var(--dark)}
+.go{background:var(--accent);color:var(--goink,var(--ink));border-bottom:8px solid var(--accent2);font-weight:bold;text-align:center}
+.white{background:var(--light);color:var(--ink);border-bottom:6px solid var(--light2);font-weight:bold}
+[data-go]{cursor:pointer}[data-go]:hover{filter:brightness(1.12)}
+.f{display:flex;align-items:center;justify-content:space-between;gap:14px}
+.bar{height:14px;background:var(--dark);flex:1}.bar i{display:block;height:100%}
+.head{padding:18px 30px;font-size:34px}
+.stat{font-size:20px;padding:8px 0}
+small{color:var(--muted);font-size:20px}
+#nav{position:fixed;left:65%;top:6px;translate:-50% 0;display:flex;gap:6px;z-index:9}#nav button{font-size:12px;padding:7px 10px;cursor:pointer;border:3px solid #000;background:#fff;color:#000}#nav button.on{outline:3px solid #fff;background:#000;color:#fff}
+</style>
+<div id="stage"></div>
+<script>
+const box=(x,y,w,c,html,css='',go)=>`<div class="a ${c}" style="left:${x}px;top:${y}px;width:${w}px;${css}" ${go!==undefined?`data-go="${go}"`:''}>${html}</div>`;
+const track=(x,y,w)=>box(x,y,w,'','',`height:${w*9/16}px;background:url(track.png) 0 0/100%`);
+const meter=(v,c='var(--accent)')=>`<div class="bar"><i style="width:${v}%;background:${c}"></i></div>`;
+const hud=()=>box(24,20,900,'f',[['EARNINGS','$408,636','var(--money)'],['PER MINUTE','$1,240','var(--text)'],['KARTS','3','var(--text)']].map((c,i)=>`<div class="p cut" style="padding:10px 26px;min-width:${i?220:380}px"><small>${c[0]}</small><div style="font-size:${i?40:54}px;font-weight:bold;color:${c[2]}">${c[1]}</div></div>`).join(''),'justify-content:flex-start;align-items:stretch')+
+ box(1660,20,236,'white cut','≡ MENU','font-size:28px;text-align:center;padding:20px','menu')+
+ box(560,950,800,'p cut f',`<div style="flex:1"><div class="f" style="font-size:22px"><span>CROWD BOOST</span><b style="color:var(--money)">X1.40</b></div><div style="display:flex;gap:6px;margin-top:10px">${Array.from({length:12},(_,i)=>`<div style="flex:1;height:30px;background:${i<7?'var(--accent)':'var(--dark)'}"></div>`).join('')}</div></div><div class="go cut" style="font-size:36px;padding:16px 46px">GARAGE</div>`,'padding:12px 20px;gap:30px;height:106px');
+const race=()=>track(130,100,1660)+hud();
+const panel=(title,body,w=720)=>track(-60,190,1320)+box(1896-w,40,w,'p cut',`<div class="white head">${title}</div><div style="padding:30px">${body}</div>`)+box(1896-w,940,w,'go cut','◀ BACK','font-size:36px;padding:28px','menu');
+
+const screens={
+menu:()=>track(470,160,1500)+
+ box(60,70,620,'p cut','<div style="padding:30px 36px"><div style="font-size:66px;font-weight:bold;line-height:1.1">RACE<br>CIRCUIT</div><div style="font-size:28px;color:var(--money);margin-top:8px">INCREMENTAL</div></div>')+
+ box(60,420,620,'go cut','OPEN THE TRACK ▶','font-size:36px;padding:34px','race')+
+ [['CHANGE SAVE','saves'],['SETTINGS','settings'],['CREDITS','credits'],['QUIT','menu']].map((t,i)=>box(60,560+i*108,620,'p cut',t[0],'font-size:32px;padding:26px 36px;border-left:14px solid var(--accent)',t[1])).join(''),
+race:()=>race()+box(1090,200,110,'','','height:110px;cursor:pointer','kart')+box(24,990,420,'p cut','CLICK A KART TO SEE IT','font-size:20px;padding:18px 24px','kart'),
+kart:()=>race()+box(1490,150,406,'p cut',`<div class="white f" style="padding:12px 20px;font-size:28px"><span>JUNK KART</span><span data-go="race">X</span></div><div style="padding:16px 22px">
+ <div class="f"><div><small>SPEED</small><div style="font-size:52px;font-weight:bold">88</div></div><div><small>LAPS</small><div style="font-size:52px;font-weight:bold">12</div></div></div>
+ ${[['FUEL','72%',72],['TYRES','18%',18]].map(s=>`<div class="stat"><div class="f"><span>${s[0]}</span><b>${s[1]}</b></div><div class="f" style="margin-top:6px">${meter(s[2],s[2]<30?'#ff4d4d':'var(--accent)')}</div></div>`).join('')}
+ <div style="border-top:4px solid var(--dark);margin-top:10px;padding-top:8px">${[['Corners','+20%'],['Throttle','-7%'],['Braking','-2%'],['Slipstream','+60%'],['Consistency','84%'],['Aggression','6%'],['Weight','61 kg']].map(s=>`<div class="f stat"><span>${s[0]}</span><b>${s[1]}</b></div>`).join('')}</div></div>`),
+saves:()=>panel('CHOOSE A SAVE',[['$229,049',87,'today'],['$1,031',4,'today'],['$5,361',29,'26 Dec']].map((s,i)=>`<div style="background:var(--card);padding:22px;margin-bottom:22px"><div class="f"><div><small>SLOT ${i+1}</small><div style="font-size:46px;font-weight:bold;color:var(--money)">${s[0]}</div><small>${s[1]} karts · ${s[2]}</small></div><div class="go cut" data-go="race" style="font-size:30px;padding:24px 36px">PLAY</div></div><div style="display:flex;gap:30px;margin-top:14px;font-size:20px"><span>COPY</span><span style="color:#ff7a70">DELETE</span></div></div>`).join('')),
+settings:()=>panel('SETTINGS',[['Display','Windowed'],['Window size','1920 x 1080'],['VSync','On']].map(r=>`<div class="f" style="height:84px;font-size:26px"><span>${r[0]}</span><div class="f" style="width:360px;background:var(--dark);padding:14px;font-size:22px"><b style="color:var(--accent)">◀</b><span>${r[1]}</span><b style="color:var(--accent)">▶</b></div></div>`).join('')+
+ [['Master',8],['Music',6],['Effects',10]].map(v=>`<div class="f" style="height:84px;font-size:26px"><span>${v[0]}</span><div style="display:flex;gap:6px">${Array.from({length:10},(_,n)=>`<div style="width:30px;height:44px;background:${n<v[1]?'var(--accent)':'var(--dark)'}"></div>`).join('')}</div></div>`).join('')+'<div class="white cut" style="margin-top:30px;text-align:center;font-size:24px;padding:20px">RESET DEFAULTS</div>'),
+credits:()=>panel('CREDITS','<div style="text-align:center;padding:60px 0"><small>Design, programming and art</small><div style="font-size:72px;font-weight:bold;color:var(--money);margin:20px 0 70px">LocoTaco</div><small>Built with</small><div style="font-size:40px;margin-top:12px">Godot Engine</div></div>')};
+
+const colours=[
+['Navy + orange',{panel:'#1b2450',edge:'#3b4a8c',dark:'#0a0f26',card:'#2c3a78',muted:'#9aa6d8',ink:'#131a3a',accent:'#ff8a2a',accent2:'#b4540c',money:'#ffc81f',light:'#eef1fb',light2:'#a9b0cc',text:'#fff',ground:'#b59a72',ground2:'#ad926b'}],
+['Graphite + red',{panel:'#22252b',edge:'#4b515c',dark:'#0d0f12',card:'#31353e',muted:'#9ba1ab',ink:'#15171b',goink:'#fff',accent:'#d92f2f',accent2:'#8c1717',money:'#ffd23f',light:'#e8e6df',light2:'#aaa79e',text:'#fff',ground:'#85878a',ground2:'#7e8083'}],
+['Black + gold',{panel:'#141210',edge:'#8a6d1f',dark:'#000',card:'#262119',muted:'#b3a582',ink:'#141210',accent:'#f2b705',accent2:'#946f00',money:'#ffd75a',light:'#f7efd9',light2:'#bfb290',text:'#fff',ground:'#4d4740',ground2:'#47423b'}],
+['Plum + pink',{panel:'#3a1c4f',edge:'#70418f',dark:'#1a0b26',card:'#522a6d',muted:'#c4a6d8',ink:'#2a1039',accent:'#ff4f8b',accent2:'#a81f55',money:'#ffd23f',light:'#f8ecff',light2:'#bfa5cf',text:'#fff',ground:'#c98f72',ground2:'#c0866a'}],
+['Cream + blue',{panel:'#f4ead2',edge:'#fff8e6',dark:'#bcab85',card:'#e6d8b6',muted:'#6d6450',ink:'#fff',accent:'#2360c4',accent2:'#123a7d',money:'#b3261e',light:'#22304f',light2:'#10192c',text:'#22304f',ground:'#8fa9bd',ground2:'#87a1b6'}]];
+let colour=0;
+const hash=location.hash.slice(1).split('-');let cur=hash[0]||'menu';colour=+hash[1]||0;
+const nav=document.body.appendChild(Object.assign(document.createElement('div'),{id:'nav'}));
+function draw(){stage.style.removeProperty('--goink');for(const[k,v]of Object.entries(colours[colour][1]))stage.style.setProperty('--'+k,v);stage.innerHTML=screens[cur]();nav.innerHTML=colours.map((c,i)=>`<button data-c="${i}" class="${i===colour?'on':''}">${i+1} ${c[0]}</button>`).join('')}
+nav.onclick=e=>{const c=e.target.dataset.c;if(c){colour=+c;draw()}};
+addEventListener('keydown',e=>{if(e.key>='1'&&e.key<='5'){colour=e.key-1;draw()}});
+addEventListener('click',e=>{const g=e.target.closest('[data-go]')?.dataset.go;if(g){cur=g;draw()}});
+function fit(){const k=Math.min(innerWidth/1920,innerHeight/1080);stage.style.transform=`translate(${(innerWidth-1920*k)/2}px,${(innerHeight-1080*k)/2}px) scale(${k})`}
+addEventListener('resize',fit);fit();draw();
+</script>

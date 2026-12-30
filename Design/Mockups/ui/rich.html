@@ -1,0 +1,100 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Race screen - garage art</title>
+<style>
+@font-face{font-family:S;src:url(../../../Resources/UI/fonts/Silkscreen-Regular.ttf)}
+@font-face{font-family:S;font-weight:700;src:url(../../../Resources/UI/fonts/Silkscreen-Bold.ttf)}
+*{box-sizing:border-box;margin:0;padding:0;font-family:S,monospace}
+body{background:#0c0603;overflow:hidden;user-select:none}
+img{image-rendering:pixelated;pointer-events:none}
+#screen{position:absolute;width:1920px;height:1080px;transform-origin:0 0;overflow:hidden;color:#fff;image-rendering:pixelated;
+ background:radial-gradient(1400px 900px at 45% 50%,#ffb95a30,#0000 60%,#0a030099),linear-gradient(#1c0b0470,#1c0b0470),url(../art_hd/parts/wall.png)}
+.a{position:absolute}
+.plank{border:0 solid;border-image:url(../art_hd/parts/plank.png) 0 60 fill/0 44px stretch;filter:drop-shadow(0 8px 0 #0007)}
+.plate{padding:4px 22px 8px;background:#ffcf4a;color:#2b1206;box-shadow:inset 0 5px #fff0a8,inset 0 -5px #c98a00,0 0 0 4px #2b1206;font:700 40px S;display:flex;align-items:center;gap:12px}
+.paper{background:#f3e4c2;color:#2b1206;box-shadow:inset 0 -6px #cdb98f,0 0 0 4px #2b1206;padding:6px 20px 10px;font:700 30px S;display:flex;align-items:center;gap:12px}
+.btn{cursor:pointer;display:flex;align-items:center;justify-content:center;gap:18px;font-weight:700;background:url(../art_hd/parts/button_cream.png) 0 0/100% 100%;color:#2b1206;filter:drop-shadow(5px 7px 0 #0007)}
+.btn.orange{background-image:url(../art_hd/parts/button_orange.png);color:#fff;text-shadow:4px 4px #7a2410}
+.btn:hover{filter:brightness(1.12) drop-shadow(5px 7px 0 #0007)}
+.btn:active{translate:0 5px}
+.row{display:flex;justify-content:space-between;font-size:19px;padding:7px 0;border-bottom:3px dotted #9cc7f255}
+.bar{height:22px;background:#0a2747;border:3px solid #9cc7f2;margin-top:6px}.bar i{display:block;height:100%;background:#ffd23f}
+.scr{position:absolute;inset:0;display:none;background:#0a0300a6}.scr.on{display:block}
+.sheet{position:absolute;border:0 solid;border-image:url(../art_hd/cards/card_normal.png) 40 fill/40px stretch;filter:drop-shadow(12px 14px 0 #0008);text-shadow:3px 3px #0a2747}
+.head{position:absolute;height:120px;display:flex;align-items:center;justify-content:center;font:700 48px S;color:#ffe9b8;text-shadow:4px 4px #2b1206}
+.line{display:flex;justify-content:space-between;align-items:center;height:92px;font-size:28px;border-bottom:4px dotted #9cc7f255}
+.pick{display:flex;gap:16px;align-items:center}.pick .btn{width:64px;height:56px;font-size:28px;text-shadow:none}.pick b{width:300px;text-align:center}
+.vol{display:flex;gap:6px}.vol i{width:34px;height:48px;background:#0a2747;border:3px solid #9cc7f2;cursor:pointer}.vol i.on{background:#ffd23f;border-color:#ffd23f}
+.pin{position:absolute;width:52px}
+</style>
+<div id="screen">
+ <div class="a" style="left:30px;top:130px;width:1400px;height:800px;border:0 solid;border-image:url(../art_hd/cards/card_normal.png) 40 fill/40px stretch;filter:drop-shadow(12px 14px 0 #0008)"></div>
+ <div class="a" style="left:60px;top:145px;width:1340px;height:754px;background:url(track.png) 0 0/100%;filter:drop-shadow(6px 8px 0 #0006)"></div>
+ <img class="a" src="../art_hd/parts/pin_red.png" style="left:40px;top:100px;width:56px">
+ <img class="a" src="../art_hd/parts/pin_red.png" style="left:1370px;top:100px;width:56px">
+ <div class="a paper" style="left:80px;top:830px;font-size:26px"><img src="../art_hd/props/flag.png" style="height:44px">MUGELLO</div>
+
+ <div class="a plank" style="left:0;top:0;width:1920px;height:104px"></div>
+ <div class="a plate" style="left:70px;top:22px"><img src="../../../Content/Art/Garage/icons/base_pay.png" style="height:48px">$408,636</div>
+ <div class="a paper" style="left:520px;top:22px"><img src="../art_hd/props/stopwatch.png" style="height:44px">$1,240/MIN</div>
+ <div class="a paper" style="left:930px;top:22px"><img src="../art_hd/props/helmet.png" style="height:44px">3 KARTS</div>
+ <div class="a btn" style="left:1660px;top:20px;width:190px;height:62px;font-size:26px">MENU</div>
+
+ <div id="clip" class="a" style="left:1450px;top:120px;width:450px;height:772px;background:url(../art_hd/parts/panel.png) 0 0/100% 100%;filter:drop-shadow(10px 12px 0 #0008)">
+  <div style="padding:118px 58px 0;text-shadow:2px 2px #0a2747">
+   <div style="font:700 36px S;text-align:center">JUNK KART</div>
+   <div style="display:flex;justify-content:center;align-items:center;gap:20px;margin:10px 0"><img src="../../../Content/Art/Garage/icons/speed.png" style="height:84px"><div style="font:700 64px S;color:#ffd23f">88</div></div>
+   <div style="font-size:20px;display:flex;justify-content:space-between"><span>FUEL</span><span>72%</span></div><div class="bar"><i style="width:72%"></i></div>
+   <div style="font-size:20px;display:flex;justify-content:space-between;margin-top:12px"><span>TYRES</span><span style="color:#ff8a7a">18%</span></div><div class="bar"><i style="width:18%;background:#f0503a"></i></div>
+   <div id="rows" style="margin-top:14px"></div>
+  </div>
+ </div>
+
+ <div class="a plank" style="left:330px;top:955px;width:720px;height:104px"></div>
+ <div class="a" style="left:400px;top:975px;width:580px;text-shadow:3px 3px #2b1206"><div style="display:flex;justify-content:space-between;font:700 22px S"><span>CROWD BOOST</span><span id="bx" style="color:#ffd23f">X1.00</span></div><div id="gauge" style="display:flex;gap:6px;margin-top:6px"></div></div>
+ <div id="garage" class="a btn orange" style="left:1450px;top:920px;width:450px;height:140px;font-size:54px"><img src="../art_hd/props/spanner.png" style="height:84px">GARAGE</div>
+ <div class="scr" id="menu">
+  <div class="sheet" style="left:180px;top:150px;width:760px;height:380px;text-align:center;padding-top:70px"><div style="font:700 92px S;line-height:1.1">RACE<br>CIRCUIT</div><div style="font-size:36px;color:#ffd23f;margin-top:16px">INCREMENTAL</div></div>
+  <img class="pin" src="../art_hd/parts/pin_red.png" style="left:534px;top:120px">
+  <img class="a" src="../art_hd/props/trophy.png" style="left:250px;top:610px;width:240px"><img class="a" src="../art_hd/props/helmet.png" style="left:600px;top:640px;width:240px">
+  <div class="a btn orange" data-go="race" style="left:1140px;top:170px;width:580px;height:170px;font-size:64px">PLAY</div>
+  <div class="a btn" data-go="saves" style="left:1180px;top:390px;width:500px;height:110px;font-size:34px">CHANGE SAVE</div>
+  <div class="a btn" data-go="settings" style="left:1180px;top:530px;width:500px;height:110px;font-size:34px">SETTINGS</div>
+  <div class="a btn" data-go="credits" style="left:1180px;top:670px;width:500px;height:110px;font-size:34px">CREDITS</div>
+  <div class="a btn" style="left:1180px;top:810px;width:500px;height:110px;font-size:34px">QUIT</div>
+ </div>
+ <div class="scr" id="saves">
+  <div class="a plank" style="left:560px;top:60px;width:800px;height:120px"></div><div class="head" style="left:560px;top:60px;width:800px">CHOOSE A SAVE</div>
+  <div id="slots"></div>
+  <div class="a btn" data-go="menu" style="left:760px;top:920px;width:400px;height:100px;font-size:32px">BACK</div>
+ </div>
+ <div class="scr" id="settings">
+  <div class="sheet" style="left:460px;top:150px;width:1000px;height:760px;padding:40px 80px" id="form"></div>
+  <div class="a plank" style="left:560px;top:60px;width:800px;height:120px"></div><div class="head" style="left:560px;top:60px;width:800px">SETTINGS</div>
+  <div class="a btn" style="left:460px;top:940px;width:440px;height:100px;font-size:28px">RESET DEFAULTS</div>
+  <div class="a btn orange" data-go="back" style="left:1020px;top:932px;width:440px;height:116px;font-size:42px">DONE</div>
+ </div>
+ <div class="scr" id="credits">
+  <div class="sheet" style="left:560px;top:180px;width:800px;height:680px;text-align:center;padding-top:110px"><div style="font-size:26px">DESIGN, PROGRAMMING AND ART</div><div style="font:700 80px S;color:#ffd23f;margin:30px 0 90px">LOCOTACO</div><div style="font-size:26px">BUILT WITH</div><div style="font-size:44px;margin-top:16px">GODOT ENGINE</div></div>
+  <div class="a plank" style="left:660px;top:90px;width:600px;height:120px"></div><div class="head" style="left:660px;top:90px;width:600px">CREDITS</div>
+  <img class="a" src="../art_hd/props/mug.png" style="left:300px;top:640px;width:200px"><img class="a" src="../art_hd/props/tyre.png" style="left:1440px;top:650px;width:220px">
+  <div class="a btn orange" data-go="back" style="left:760px;top:920px;width:400px;height:116px;font-size:42px">DONE</div>
+ </div>
+</div>
+<script>
+slots.innerHTML=[['$229,049','87 KARTS','TODAY'],['$1,031','4 KARTS','TODAY'],['$5,361','29 KARTS','26 DEC']].map((s,i)=>{const x=250+i*490;return `<div class="sheet" style="left:${x}px;top:260px;width:440px;height:600px;text-align:center;padding-top:60px"><div style="font-size:30px">SLOT ${i+1}</div><div style="font:700 56px S;color:#ffd23f;margin:36px 0 20px">${s[0]}</div><div style="font-size:28px;line-height:2">${s[1]}<br>${s[2]}</div></div><img class="pin" src="../art_hd/parts/pin_${['green','red','grey'][i]}.png" style="left:${x+196}px;top:232px"><div class="a btn orange" data-go="race" style="left:${x+60}px;top:620px;width:320px;height:100px;font-size:36px">PLAY</div><div class="a btn" style="left:${x+50}px;top:750px;width:160px;height:64px;font-size:20px">COPY</div><div class="a btn" style="left:${x+230}px;top:750px;width:160px;height:64px;font-size:20px">DELETE</div>`}).join('');
+form.innerHTML=[['DISPLAY','WINDOWED'],['WINDOW SIZE','1920 X 1080'],['VSYNC','ON']].map(r=>`<div class="line"><span>${r[0]}</span><div class="pick"><div class="btn">&lt;</div><b>${r[1]}</b><div class="btn">&gt;</div></div></div>`).join('')+[['MASTER',8],['MUSIC',6],['EFFECTS',10]].map(v=>`<div class="line"><span>${v[0]}</span><div class="vol">${Array.from({length:10},(_,n)=>`<i class="${n<v[1]?'on':''}"></i>`).join('')}</div></div>`).join('');
+let cur='race',last='menu';
+function show(id){if(id==='back')id=last;if(id!==cur)last=cur;cur=id;document.querySelectorAll('.scr').forEach(e=>e.classList.toggle('on',e.id===id))}
+document.querySelector('#screen>.btn').dataset.go='menu';
+addEventListener('click',e=>{const g=e.target.closest('[data-go]')?.dataset.go;if(g)show(g);if(e.target.matches('.vol i')){const a=[...e.target.parentNode.children],n=a.indexOf(e.target);a.forEach((c,i)=>c.classList.toggle('on',i<=n))}});
+show(location.hash.slice(1)||'menu');
+rows.innerHTML=[['CORNERS','+20%'],['THROTTLE','-7%'],['BRAKING','-2%'],['SLIPSTREAM','+60%'],['WEIGHT','61 KG']].map(r=>`<div class="row"><span>${r[0]}</span><b>${r[1]}</b></div>`).join('');
+gauge.innerHTML='<i style="flex:1;height:30px;border:3px solid #2b1206"></i>'.repeat(14);
+let heat=7,holding=false;
+addEventListener('pointerdown',e=>{if(!e.target.closest('.btn'))holding=true});addEventListener('pointerup',()=>holding=false);
+function tick(){heat=Math.max(0,Math.min(14,heat+(holding?1:heat>7?-1:0)));[...gauge.children].forEach((c,i)=>c.style.background=i<heat?(i>10?'#f0503a':'#ffcf4a'):'#2b1206');bx.textContent='X'+(1+heat*.057).toFixed(2)}
+tick();setInterval(tick,120);
+function fit(){const k=Math.min(innerWidth/1920,innerHeight/1080);screen_.style.transform=`translate(${(innerWidth-1920*k)/2}px,${(innerHeight-1080*k)/2}px) scale(${k})`}
+const screen_=document.getElementById('screen');addEventListener('resize',fit);fit();
+</script>

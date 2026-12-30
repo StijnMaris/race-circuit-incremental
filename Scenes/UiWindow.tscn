@@ -1,0 +1,60 @@
+[gd_scene format=3]
+
+[ext_resource type="Texture2D" path="res://Content/Art/UI/window.png" id="1_window"]
+[ext_resource type="FontFile" path="res://Resources/UI/fonts/Silkscreen-Bold.ttf" id="2_bold"]
+
+[node name="UiWindow" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Shade" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0, 0, 0, 0.5)
+
+[node name="Frame" type="TextureRect" parent="."]
+texture_filter = 1
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -380.0
+offset_top = -408.0
+offset_right = 380.0
+offset_bottom = 408.0
+grow_horizontal = 2
+grow_vertical = 2
+texture = ExtResource("1_window")
+expand_mode = 1
+
+[node name="TitleLabel" type="Label" parent="Frame"]
+layout_mode = 0
+offset_left = 6.0
+offset_top = 6.0
+offset_right = 346.0
+offset_bottom = 82.0
+theme_override_fonts/font = ExtResource("2_bold")
+theme_override_font_sizes/font_size = 32
+text = "TITLE"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Body" type="Control" parent="Frame"]
+texture_filter = 1
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2

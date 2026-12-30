@@ -2,6 +2,8 @@
 
 [ext_resource type="FontFile" path="res://Resources/UI/fonts/Silkscreen-Bold.ttf" id="1_0rvd5"]
 [ext_resource type="FontFile" path="res://Resources/UI/fonts/Silkscreen-Regular.ttf" id="2_er26b"]
+[ext_resource type="Texture2D" path="res://Content/Art/UI/big.png" id="3_red"]
+[ext_resource type="Texture2D" path="res://Content/Art/UI/dark.png" id="4_dark"]
 
 [sub_resource type="StyleBoxFlat" id="btn_normal"]
 content_margin_left = 20.0
@@ -181,6 +183,137 @@ draw_center = false
 border_width_bottom = 3
 border_color = Color(0.9, 0.07, 0.1, 1)
 
+[sub_resource type="StyleBoxTexture" id="dark_normal"]
+content_margin_left = 12.0
+content_margin_top = 8.0
+content_margin_right = 12.0
+content_margin_bottom = 12.0
+texture = ExtResource("4_dark")
+texture_margin_left = 8.0
+texture_margin_top = 8.0
+texture_margin_right = 8.0
+texture_margin_bottom = 14.0
+expand_margin_left = 4.0
+expand_margin_top = 4.0
+expand_margin_right = 4.0
+expand_margin_bottom = 4.0
+
+[sub_resource type="StyleBoxTexture" id="dark_hover"]
+content_margin_left = 12.0
+content_margin_top = 8.0
+content_margin_right = 12.0
+content_margin_bottom = 12.0
+texture = ExtResource("4_dark")
+texture_margin_left = 8.0
+texture_margin_top = 8.0
+texture_margin_right = 8.0
+texture_margin_bottom = 14.0
+expand_margin_left = 4.0
+expand_margin_top = 4.0
+expand_margin_right = 4.0
+expand_margin_bottom = 4.0
+modulate_color = Color(1.2, 1.2, 1.2, 1)
+
+[sub_resource type="StyleBoxTexture" id="dark_pressed"]
+content_margin_left = 12.0
+content_margin_top = 11.0
+content_margin_right = 12.0
+content_margin_bottom = 9.0
+texture = ExtResource("4_dark")
+texture_margin_left = 8.0
+texture_margin_top = 8.0
+texture_margin_right = 8.0
+texture_margin_bottom = 14.0
+expand_margin_left = 4.0
+expand_margin_top = 1.0
+expand_margin_right = 4.0
+expand_margin_bottom = 7.0
+
+[sub_resource type="StyleBoxTexture" id="dark_disabled"]
+content_margin_left = 12.0
+content_margin_top = 8.0
+content_margin_right = 12.0
+content_margin_bottom = 12.0
+texture = ExtResource("4_dark")
+texture_margin_left = 8.0
+texture_margin_top = 8.0
+texture_margin_right = 8.0
+texture_margin_bottom = 14.0
+expand_margin_left = 4.0
+expand_margin_top = 4.0
+expand_margin_right = 4.0
+expand_margin_bottom = 4.0
+modulate_color = Color(0.6, 0.6, 0.6, 1)
+
+[sub_resource type="StyleBoxTexture" id="dark_field"]
+content_margin_left = 16.0
+content_margin_top = 12.0
+content_margin_right = 16.0
+content_margin_bottom = 16.0
+texture = ExtResource("4_dark")
+texture_margin_left = 8.0
+texture_margin_top = 8.0
+texture_margin_right = 8.0
+texture_margin_bottom = 14.0
+expand_margin_left = 4.0
+expand_margin_top = 4.0
+expand_margin_right = 4.0
+expand_margin_bottom = 4.0
+
+[sub_resource type="StyleBoxTexture" id="red_normal"]
+content_margin_left = 20.0
+content_margin_top = 10.0
+content_margin_right = 20.0
+content_margin_bottom = 12.0
+texture = ExtResource("3_red")
+texture_margin_left = 16.0
+texture_margin_top = 16.0
+texture_margin_right = 16.0
+texture_margin_bottom = 16.0
+expand_margin_left = 0.0
+expand_margin_top = 0.0
+expand_margin_right = 0.0
+expand_margin_bottom = 0.0
+
+[sub_resource type="StyleBoxTexture" id="red_hover"]
+content_margin_left = 20.0
+content_margin_top = 10.0
+content_margin_right = 20.0
+content_margin_bottom = 12.0
+texture = ExtResource("3_red")
+texture_margin_left = 16.0
+texture_margin_top = 16.0
+texture_margin_right = 16.0
+texture_margin_bottom = 16.0
+expand_margin_left = 0.0
+expand_margin_top = 0.0
+expand_margin_right = 0.0
+expand_margin_bottom = 0.0
+modulate_color = Color(1.2, 1.2, 1.2, 1)
+
+[sub_resource type="StyleBoxTexture" id="red_pressed"]
+content_margin_left = 20.0
+content_margin_top = 13.0
+content_margin_right = 20.0
+content_margin_bottom = 9.0
+texture = ExtResource("3_red")
+texture_margin_left = 16.0
+texture_margin_top = 16.0
+texture_margin_right = 16.0
+texture_margin_bottom = 16.0
+expand_margin_left = 0.0
+expand_margin_top = -3.0
+expand_margin_right = 0.0
+expand_margin_bottom = 3.0
+
+[sub_resource type="StyleBoxFlat" id="ui_focus"]
+draw_center = false
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.97, 0.97, 0.97, 1)
+
 [resource]
 default_font = ExtResource("2_er26b")
 default_font_size = 24
@@ -191,12 +324,12 @@ Button/colors/font_hover_color = Color(0.97, 0.97, 0.97, 1)
 Button/colors/font_hover_pressed_color = Color(0.97, 0.97, 0.97, 1)
 Button/colors/font_pressed_color = Color(0.97, 0.97, 0.97, 1)
 Button/font_sizes/font_size = 24
-Button/styles/disabled = SubResource("btn_disabled")
-Button/styles/focus = SubResource("btn_focus")
-Button/styles/hover = SubResource("btn_hover")
-Button/styles/hover_pressed = SubResource("btn_pressed")
-Button/styles/normal = SubResource("btn_normal")
-Button/styles/pressed = SubResource("btn_pressed")
+Button/styles/disabled = SubResource("dark_disabled")
+Button/styles/focus = SubResource("ui_focus")
+Button/styles/hover = SubResource("dark_hover")
+Button/styles/hover_pressed = SubResource("dark_pressed")
+Button/styles/normal = SubResource("dark_normal")
+Button/styles/pressed = SubResource("dark_pressed")
 CheckBox/font_sizes/font_size = 24
 CheckBox/styles/disabled = SubResource("check_box")
 CheckBox/styles/focus = SubResource("line_edit_focus")
@@ -215,6 +348,10 @@ HeadingLabel/base_type = &"Label"
 HeadingLabel/colors/font_color = Color(0.97, 0.97, 0.97, 1)
 HeadingLabel/font_sizes/font_size = 32
 HeadingLabel/fonts/font = ExtResource("1_0rvd5")
+DarkField/base_type = &"PanelContainer"
+DarkField/styles/panel = SubResource("dark_field")
+DimLabel/base_type = &"Label"
+DimLabel/colors/font_color = Color(0.604, 0.643, 0.698, 1)
 HSlider/styles/grabber_area = SubResource("slider_fill")
 HSlider/styles/grabber_area_highlight = SubResource("slider_fill")
 HSlider/styles/slider = SubResource("slider_track")
@@ -272,17 +409,17 @@ PrimaryButton/base_type = &"Button"
 PrimaryButton/colors/font_color = Color(1, 1, 1, 1)
 PrimaryButton/colors/font_disabled_color = Color(0.55, 0.55, 0.58, 1)
 PrimaryButton/colors/font_focus_color = Color(1, 1, 1, 1)
-PrimaryButton/colors/font_hover_color = Color(0.05, 0.05, 0.06, 1)
+PrimaryButton/colors/font_hover_color = Color(1, 1, 1, 1)
 PrimaryButton/colors/font_hover_pressed_color = Color(1, 1, 1, 1)
 PrimaryButton/colors/font_pressed_color = Color(1, 1, 1, 1)
 PrimaryButton/font_sizes/font_size = 24
 PrimaryButton/fonts/font = ExtResource("1_0rvd5")
-PrimaryButton/styles/disabled = SubResource("btn_disabled")
-PrimaryButton/styles/focus = SubResource("btn_focus")
-PrimaryButton/styles/hover = SubResource("primary_hover")
-PrimaryButton/styles/hover_pressed = SubResource("primary_pressed")
-PrimaryButton/styles/normal = SubResource("primary_normal")
-PrimaryButton/styles/pressed = SubResource("primary_pressed")
+PrimaryButton/styles/disabled = SubResource("dark_disabled")
+PrimaryButton/styles/focus = SubResource("ui_focus")
+PrimaryButton/styles/hover = SubResource("red_hover")
+PrimaryButton/styles/hover_pressed = SubResource("red_pressed")
+PrimaryButton/styles/normal = SubResource("red_normal")
+PrimaryButton/styles/pressed = SubResource("red_pressed")
 ProgressBar/font_sizes/font_size = 16
 ProgressBar/styles/background = SubResource("progress_bg")
 ProgressBar/styles/fill = SubResource("progress_fill")

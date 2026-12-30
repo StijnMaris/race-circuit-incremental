@@ -23,6 +23,7 @@ var _credits_prev_process_mode: Node.ProcessMode = Node.PROCESS_MODE_INHERIT
 
 func _ready() -> void:
 	process_mode = PROCESS_MODE_ALWAYS
+	GameEvents.MainMenuButtonPressed.connect(OpenMenu)
 	if playButton != null:
 		playButton.pressed.connect(_on_play_pressed)
 	if changeSaveButton != null:

@@ -1,0 +1,68 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Race HUD</title>
+<style>
+@font-face{font-family:S;src:url(../../../Resources/UI/fonts/Silkscreen-Regular.ttf)}
+@font-face{font-family:S;font-weight:700;src:url(../../../Resources/UI/fonts/Silkscreen-Bold.ttf)}
+*{box-sizing:border-box;margin:0;padding:0;font-family:S,monospace}
+body{background:#000;overflow:hidden;user-select:none}
+#screen{position:absolute;width:1920px;height:1080px;transform-origin:0 0;overflow:hidden;color:#fff;background:url(track.png) 0 0/100% 100%,#4c4c4c}
+.a{position:absolute;white-space:nowrap}
+.k{position:absolute;background-size:100% 100%;image-rendering:pixelated}
+.c{display:flex;align-items:center;justify-content:center}
+.red{border:16px solid transparent;border-image:url(kit4/big.png) 24 fill stretch;font-weight:700}
+.dark{background:#2a303a;border:4px solid #aab2bd;box-shadow:0 0 0 4px #0d0f12,inset 0 -6px #0004}
+[data-go]{cursor:pointer}[data-go]:hover{filter:brightness(1.2)}[data-go]:active{translate:0 3px}
+.dim{color:#9aa4b2}
+.shade{position:absolute;inset:0;background:#0008}
+.pits{cursor:pointer}.pits span{display:none;position:absolute;left:0;right:0;top:-44px;text-align:center;font-size:28px;text-shadow:3px 3px #000}.pits:hover{outline:4px solid #fff}.pits:hover span{display:block}
+</style>
+<div id="screen"></div>
+<script>
+const at=(x,y,w,h)=>`left:${x}px;top:${y}px;width:${w}px;height:${h}px`;
+const art=(n,x,y,w,h,html='',extra='')=>`<div class="k" style="${at(x,y,w,h)};background-image:url(kit4/${n}.png)" ${extra}>${html}</div>`;
+const text=(x,y,w,h,size,html,cls='',css='')=>`<div class="a c ${cls}" style="${at(x,y,w,h)};font-size:${size}px;${css}">${html}</div>`;
+const button=(x,y,w,h,label,go,size=28,cls='red')=>`<div class="a c ${cls}" style="${at(x,y,w,h)};font-size:${size}px" data-go="${go}">${label}</div>`;
+const b='font-weight:700';
+let heat=0,holding=false,card=false,cur='race';
+const fill=()=>`inset(0 ${93.5-heat*.87}% 0 0)`;
+
+function hud(){
+ let s=art('bar',24,24,920,139,
+  text(8,8,130,116,30,'$','',b+';color:#ffd04a;font-size:64px')+
+  text(165,24,330,75,42,'$408,636','',b)+
+  text(515,24,230,75,28,'$1,240<span class="dim" style="font-size:18px">/MIN</span>','',b)+
+  text(755,24,145,75,28,'3<span class="dim" style="font-size:18px">&nbsp;KARTS</span>','',b))+
+  button(1794,24,102,102,'&#8801;','menu',54)+
+  '<div class="a pits" data-go="garage" style="left:705px;top:378px;width:242px;height:112px"><span>GARAGE</span></div>'+
+  art('gauge_empty',701,890,517,163)+
+  `<div class="k" id="full" style="${at(701,890,517,163)};background-image:url(kit4/gauge_full.png);clip-path:${fill()}"></div>`+
+  text(701,894,315,54,24,`BOOST <span id="bx" style="color:#ffd04a;margin-left:14px">X${(1+heat*.008).toFixed(2)}</span>`,'',b)+
+  button(24,996,230,60,card?'CLOSE INFO':'KART INFO','card',22,'dark c');
+ if(card){
+  const y=v=>v*1.35;
+  let c=text(0,0,205,y(48),26,'JUNK KART','',b)+
+   text(35,y(66),303,y(27),20,'LAP 12','dim')+
+   text(35,y(101),100,y(97),40,'88<br>','',b)+text(35,y(168),100,y(24),13,'SPEED','dim');
+  [['FUEL','72%','#fff',101,29],['TYRES','18%','#ff5a5a',132,29],['WEIGHT','61 KG','#fff',171,27]].forEach(r=>c+=`<div class="a c" style="${at(153,y(r[3]),184,y(r[4]))};justify-content:space-between;padding:0 8px;font-size:18px;color:${r[2]}"><span>${r[0]}</span><b>${r[1]}</b></div>`);
+  [['CORNERS','+20%'],['THROTTLE','-7%'],['BRAKING','-2%'],['SLIPSTREAM','+60%'],['CONSISTENCY','84%'],['AGGRESSION','6%'],['FORM','+1%']].forEach((r,i)=>c+=`<div class="a c" style="${at(76,y(229+i*35)-17,262,34)};justify-content:space-between;font-size:18px"><span class="dim">${r[0]}</span><b>${r[1]}</b></div>`);
+  s+=art('tall',1527,160,369,648,c);
+ }
+ return s;
+}
+const win=(title,body)=>hud()+'<div class="shade"></div>'+art('window',580,132,760,816,text(6,6,340,76,title.length>10?24:32,title,'',b)+body);
+const screens={
+ race:hud,
+ menu:()=>win('RACE CIRCUIT',button(130,170,500,110,'PLAY','race',44)+[['CHANGE SAVE','saves'],['SETTINGS','settings'],['CREDITS','credits'],['QUIT','menu']].map((t,i)=>button(130,316+i*104,500,80,t[0],t[1],28,'dark c')).join('')),
+ saves:()=>win('CHOOSE A SAVE',[['$229,049','87 KARTS - TODAY'],['$1,031','4 KARTS - TODAY'],['$5,361','29 KARTS - 26 DEC']].map((s,i)=>`<div class="a dark" style="${at(75,140+i*170,610,144)};padding:20px 24px"><div style="font-size:40px;font-weight:700">${s[0]}</div><div class="dim" style="font-size:18px">${s[1]}</div><div class="dim" style="font-size:16px;margin-top:14px">COPY &nbsp;&nbsp; DELETE</div></div>`+button(495,172+i*170,160,80,'PLAY','race',26)).join('')+button(240,680,280,70,'BACK','menu',24,'dark c')),
+ settings:()=>win('SETTINGS',[['DISPLAY','WINDOWED'],['WINDOW SIZE','1920X1080'],['VSYNC','ON']].map((r,i)=>text(70,135+i*76,250,56,22,r[0],'dim','justify-content:flex-start')+button(390,135+i*76,300,56,`&lt;&nbsp; ${r[1]} &nbsp;&gt;`,'settings',20,'dark c')).join('')+[['MASTER',8],['MUSIC',6],['EFFECTS',10]].map((v,i)=>text(70,385+i*76,250,56,22,v[0],'dim','justify-content:flex-start')+`<div class="a" style="${at(390,395+i*76,300,36)};display:flex;gap:5px">${Array.from({length:10},(_,n)=>`<i style="flex:1;background:${n<v[1]?'#e8244c':'#2a303a'}"></i>`).join('')}</div>`).join('')+button(70,660,250,80,'RESET','settings',24,'dark c')+button(390,660,300,80,'DONE','menu',32)),
+ credits:()=>win('CREDITS',text(0,220,760,40,20,'DESIGN, PROGRAMMING AND ART','dim')+text(0,280,760,90,64,'LOCOTACO','',b)+text(0,450,760,40,20,'BUILT WITH','dim')+text(0,500,760,60,36,'GODOT ENGINE')+button(230,660,300,80,'DONE','menu',32))
+};
+const draw=()=>screen_.innerHTML=screens[cur]();
+addEventListener('click',e=>{const g=e.target.closest('[data-go]')?.dataset.go;if(!g||g==='garage')return;if(g==='card')card=!card;else cur=g;draw()});
+addEventListener('pointerdown',e=>{if(cur==='race'&&!e.target.closest('[data-go]'))holding=true});addEventListener('pointerup',()=>holding=false);
+setInterval(()=>{const n=Math.max(0,Math.min(100,heat+(holding?8:-8)));if(n===heat)return;heat=n;const f=document.getElementById('full');if(f){f.style.clipPath=fill();bx.textContent='X'+(1+heat*.008).toFixed(2)}},60);
+function fit(){const s=Math.min(innerWidth/1920,innerHeight/1080);screen_.style.transform=`translate(${(innerWidth-1920*s)/2}px,${(innerHeight-1080*s)/2}px) scale(${s})`}
+const screen_=document.getElementById('screen');addEventListener('resize',fit);fit();
+const h=location.hash.slice(1);if(h==='card')card=true;else if(screens[h])cur=h;draw();
+</script>

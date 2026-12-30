@@ -1,0 +1,43 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Trackside race screen</title>
+<style>
+@font-face{font-family:S;font-weight:700;src:url(../../../Resources/UI/fonts/Silkscreen-Bold.ttf)}
+*{box-sizing:border-box;margin:0;padding:0;font-family:S,monospace;font-weight:700}
+body{background:#000;overflow:hidden;user-select:none}
+#screen{position:absolute;width:1920px;height:1080px;transform-origin:0 0;overflow:hidden;color:#5a2e1c}
+.a{position:absolute}
+img,canvas{image-rendering:pixelated}
+.obj{pointer-events:none}
+.click{cursor:pointer}.click:hover{filter:brightness(1.15) drop-shadow(0 0 10px #ffe6a0)}
+.face{position:absolute;transform:skewY(-24.6deg);text-align:center;line-height:1.15;pointer-events:none}
+</style>
+<div id="screen">
+<canvas class="a" id="ground" width="640" height="360" style="width:1920px;height:1080px"></canvas>
+<div class="a" id="track" style="inset:0;background:url(track.png);filter:drop-shadow(9px 0 0 #a8825a) drop-shadow(-9px 0 0 #a8825a) drop-shadow(0 9px 0 #a8825a) drop-shadow(0 -9px 0 #a8825a) drop-shadow(6px 10px 0 #0003)"></div>
+<div id="scenery"></div>
+</div>
+<script>
+const g=ground.getContext('2d');let seed=7;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
+g.fillStyle='#858240';g.fillRect(0,0,640,360);
+const blob=(c,n,r)=>{g.fillStyle=c;for(let i=0;i<n;i++){const x=rnd()*640,y=rnd()*360;for(let k=0;k<r*4;k++)g.fillRect(x+(rnd()-.5)*r*3|0,y+(rnd()-.5)*r*1.6|0,r*rnd()+2|0,r*rnd()/2+1|0)}};
+blob('#7c7a3b',160,7);blob('#8f8a46',120,6);blob('#9a7a4c',14,7);
+for(let i=0;i<2600;i++){const x=rnd()*640|0,y=rnd()*360|0;g.fillStyle=rnd()<.5?'#6c6c32':'#a19a54';g.fillRect(x,y,1,2);g.fillRect(x+2,y+1,1,1)}
+const art=(n,x,y,w,cls='obj',id='')=>`<img class="a ${cls}" id="${id}" src="trackside/${n}.png" style="left:${x}px;top:${y}px;width:${w}px">`;
+const face=(x,y,w,size,html,id='')=>`<div class="face" id="${id}" style="left:${x}px;top:${y}px;width:${w}px;font-size:${size}px">${html}</div>`;
+scenery.innerHTML=
+ [['tree_a',-40,-30,170],['tree_b',1750,-40,180],['tree_b',-50,330,180],['tree_a',-30,700,200],['tree_b',130,900,180],['tree_a',1800,620,170],['tree_b',1660,880,200],['bush',60,560,130],['bush',1780,900,110],['bush',330,330,90],['tyres',1420,210,140],['rail',1300,20,200],['rail',20,130,170],['kerb',1520,960,150]].map(t=>art(...t)).join('')+
+ art('billboard',60,690,390)+face(82,800,280,32,'$408,636<div style="font-size:24px">$1,240/MIN</div>')+
+ art('garage',450,740,390,'click','garage')+
+ '<div class="a" style="left:540px;top:1000px;width:220px;text-align:center;background:#f3e2bd;border:5px solid #5a2e1c;font-size:34px;padding:8px;pointer-events:none">GARAGE</div>'+
+ art('gantry_off',540,-6,220,'click','gantry')+
+ '<div class="a" id="boost" style="left:790px;top:30px;width:240px;text-align:center;background:#f3e2bd;border:5px solid #5a2e1c;font-size:24px;padding:6px;pointer-events:none">BOOST X1.00</div>'+
+ art('sign',1680,150,210,'click','menu')+face(1682,195,205,44,'MENU')+
+ '<div id="kart" style="display:none">'+art('sign',1560,540,340)+face(1575,620,300,26,'JUNK KART<br>SPEED 88<br>FUEL 72%<br><span style="color:#a11d12">TYRES 18%</span>')+'</div>'+
+ '<div class="a click" id="tag" style="left:400px;top:520px;background:#f3e2bd;border:4px solid #5a2e1c;font-size:24px;padding:2px 10px">88</div>';
+tag.onclick=()=>kart.style.display=kart.style.display==='none'?'':'none';
+let t;const light=on=>{gantry.src=`trackside/gantry_${on?'on':'off'}.png`;boost.textContent='BOOST X'+(on?'1.40':'1.00')};
+addEventListener('pointerdown',e=>{if(!e.target.closest('.click'))light(true)});addEventListener('pointerup',()=>light(false));
+function fit(){const k=Math.min(innerWidth/1920,innerHeight/1080);screen_.style.transform=`translate(${(innerWidth-1920*k)/2}px,${(innerHeight-1080*k)/2}px) scale(${k})`}
+const screen_=document.getElementById('screen');addEventListener('resize',fit);fit();
+</script>

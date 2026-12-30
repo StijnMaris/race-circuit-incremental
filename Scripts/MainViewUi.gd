@@ -1,19 +1,25 @@
 extends Control
 
-const PIT_HINT_TEXT: String = "A kart is in the pits!\nClick it when the rings meet to send it straight out"
 const STATS_POLL_INTERVAL: float = 0.25
 const MONEY_FLASH_DURATION: float = 0.8
 const TRACK_NAMES: Array[String] = ["Kart track", "Club track", "GP track"]
 
-const MONEY_TEXT: Color = Color(0.05, 0.05, 0.06)
+const MONEY_TEXT: Color = Color.WHITE
 const MONEY_FLASH: Color = Color(0.9, 0.07, 0.1)
+const MONEY_FONT_SIZE: int = 42
+const STAT_FONT_SIZE: int = 28
+const STAT_SUFFIX_FONT_SIZE: int = 18
+const STAT_SUFFIX_COLOR: String = "#9aa4b2"
+const BOOST_VALUE_COLOR: String = "#ffd04a"
+const PIT_HINT_TEXT: String = "A kart is in the pits!\nClick it when the rings meet to send it straight out"
+const GAUGE_EMPTY_FILL: float = 0.065
+const GAUGE_FULL_FILL: float = 0.935
 
 @export var moneyLabel: Label
-@export var lapsLabel: Label
-@export var incomeLabel: Label
-@export var carsLabel: Label
-@export var boostBar: ProgressBar
-@export var boostValueLabel: Label
+@export var incomeLabel: RichTextLabel
+@export var carsLabel: RichTextLabel
+@export var boostFill: Control
+@export var boostValueLabel: RichTextLabel
 
 @onready var dev_panel: PanelContainer = $DevPanel
 @onready var follow_info_panel: FollowInfoPanel = $FollowInfoPanel
@@ -21,6 +27,7 @@ const MONEY_FLASH: Color = Color(0.9, 0.07, 0.1)
 @onready var hint_panel: Control = get_node_or_null("HintPanel") as Control
 @onready var goal_panel: GoalPanel = get_node_or_null("GoalPanel") as GoalPanel
 @onready var settings_button: Control = get_node_or_null("SettingsButton") as Control
+@onready var boost_gauge: Control = get_node_or_null("BoostGauge") as Control
 
 @onready var upgrades_button: Control = get_node_or_null("UpgradesButton") as Control
 @onready var kart_upgrades_button: Control = get_node_or_null("KartUpgradesButton") as Control
@@ -35,7 +42,6 @@ var _hint_label: Label = null
 var _default_hint_text: String = ""
 var _follow_hint_text: String = ""
 var _pit_tap_learned: bool = false
-var laps: int = 0
 var poll_time: float = 0.0
 var last_boost_text: String = ""
 var last_car_count: int = -1
@@ -48,7 +54,6 @@ func _ready() -> void:
 		_garage_scales[garage] = garage.scale
 		_limit_clicks_to_art(garage as TextureButton)
 	GameEvents.CurrencyChanged.connect(OnMoneyChanged)
-	GameEvents.LapCompleted.connect(OnLapCompleted)
 	if get_parent() != null:
 		_economy = get_parent().get_node_or_null("Economy") as Economy
 		track_node = get_parent().get_node_or_null("Track")
@@ -62,7 +67,6 @@ func _ready() -> void:
 				cinematic_camera.connect("mode_changed", Callable(self, "_on_cinematic_mode_changed"))
 	OnMoneyChanged(0)
 	_update_income_label()
-	_update_laps_label()
 	_update_car_count()
 	_build_popup_layer()
 	GameEvents.PassBonusPaid.connect(OnPassBonusPaid)
@@ -116,6 +120,8 @@ func OnUpgradesMenuVisibilityChanged(is_open: bool) -> void:
 		goal_panel.set_suppressed(is_open)
 	if settings_button != null:
 		settings_button.visible = hud_visible
+	if boost_gauge != null:
+		boost_gauge.visible = hud_visible
 	_update_track_view_button()
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -165,7 +171,10 @@ func _set_garage_clickable(clickable: bool) -> void:
 
 func OnMoneyChanged(newMoney: int) -> void:
 	if moneyLabel != null:
-		moneyLabel.set_text("$%d" % newMoney)
+		var text: String = "$%d" % newMoney
+		var font: Font = moneyLabel.get_theme_font("font")
+		moneyLabel.add_theme_font_size_override("font_size", _fitted_size(_text_width(font, text, MONEY_FONT_SIZE), MONEY_FONT_SIZE, moneyLabel.size.x))
+		moneyLabel.set_text(text)
 
 func OnPassBonusPaid(passing_vehicle: Node2D, _passed_vehicle: Node2D, amount: int) -> void:
 	_show_pay(passing_vehicle, amount)
@@ -193,17 +202,24 @@ func _flash_money_label() -> void:
 	_money_flash_tween = create_tween()
 	_money_flash_tween.tween_property(moneyLabel, "theme_override_colors/font_color", MONEY_TEXT, MONEY_FLASH_DURATION).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
 
-func OnLapCompleted(_vehicle: Node2D) -> void:
-	laps += 1
-	_update_laps_label()
+func _text_width(font: Font, text: String, font_size: int) -> float:
+	return font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
 
-func _update_laps_label() -> void:
-	if lapsLabel != null:
-		lapsLabel.set_text("%d" % laps)
+func _fitted_size(width: float, font_size: int, available: float) -> int:
+	if width <= available or available <= 0.0:
+		return font_size
+	return floori(font_size * available / width)
+
+func _set_stat(label: RichTextLabel, value: String, suffix: String) -> void:
+	var font: Font = label.get_theme_font("normal_font")
+	var width: float = _text_width(font, value, STAT_FONT_SIZE) + _text_width(font, suffix, STAT_SUFFIX_FONT_SIZE)
+	var value_size: int = _fitted_size(width, STAT_FONT_SIZE, label.size.x)
+	var suffix_size: int = floori(float(STAT_SUFFIX_FONT_SIZE * value_size) / STAT_FONT_SIZE)
+	label.text = "[font_size=%d]%s[/font_size][font_size=%d][color=%s]%s[/color][/font_size]" % [value_size, value, suffix_size, STAT_SUFFIX_COLOR, suffix]
 
 func _update_income_label() -> void:
 	if incomeLabel != null and _economy != null:
-		incomeLabel.set_text(CarCard.money(_economy.income_per_minute()))
+		_set_stat(incomeLabel, CarCard.money(_economy.income_per_minute()), "/MIN")
 
 func _update_car_count() -> void:
 	if carsLabel == null or track_node == null:
@@ -211,23 +227,23 @@ func _update_car_count() -> void:
 	var count: int = track_node.get_kart_count()
 	if count != last_car_count:
 		last_car_count = count
-		carsLabel.set_text("%d" % count)
+		_set_stat(carsLabel, "%d" % count, " KARTS")
 
 func _update_boost_meter() -> void:
-	if boostBar == null or track_node == null:
+	if boostFill == null or track_node == null:
 		return
 	var frac: float = track_node.get_boost_charge()
-	boostBar.value = frac * 100.0
+	boostFill.size.x = (boostFill.get_parent() as Control).size.x * lerpf(GAUGE_EMPTY_FILL, GAUGE_FULL_FILL, frac)
 	if boostValueLabel != null:
-		var text: String = "Field boost %s" % _boost_state_text(frac)
+		var text: String = "BOOST  [color=%s]%s[/color]" % [BOOST_VALUE_COLOR, _boost_state_text(frac)]
 		if text != last_boost_text:
 			last_boost_text = text
-			boostValueLabel.set_text(text)
+			boostValueLabel.text = text
 
 func _boost_state_text(charge: float) -> String:
 	if track_node.is_boosting():
-		return "x%.2f" % float(track_node.get("_current_boost_multiplier"))
-	return "ready" if charge >= 1.0 else "%d%%" % floori(charge * 100.0)
+		return "X%.2f" % float(track_node.get("_current_boost_multiplier"))
+	return "READY" if charge >= 1.0 else "%d%%" % floori(charge * 100.0)
 
 func _on_pit_tap_resolved(_vehicle: Node2D, perfect: bool) -> void:
 	_pit_tap_learned = _pit_tap_learned or perfect
@@ -261,5 +277,5 @@ func _on_cinematic_mode_changed(active: bool, focus: Variant) -> void:
 func OnUpgradesButtonPressed() -> void:
 	GameEvents.UpgradesMenuButtonPressed.emit()
 
-func OnSettingsButtonPressed() -> void:
-	GameEvents.SettingsMenuButtonPressed.emit()
+func OnMenuButtonPressed() -> void:
+	GameEvents.MainMenuButtonPressed.emit()

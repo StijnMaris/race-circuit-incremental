@@ -14,7 +14,8 @@ const MODE_WINDOWED: int = 0
 const MODE_FULLSCREEN: int = 1
 const MODE_BORDERLESS: int = 2
 const DISPLAY_MODE_COUNT: int = 3
-const DISPLAY_MODE_LABELS: Array[String] = ["Windowed", "Fullscreen", "Borderless fullscreen"]
+const DISPLAY_MODE_LABELS: Array[String] = ["WINDOWED", "FULLSCREEN", "BORDERLESS"]
+const VSYNC_LABELS: Array[String] = ["OFF", "ON"]
 
 const WINDOW_SIZES: Array[Vector2i] = [
 	Vector2i(1280, 720),
@@ -34,15 +35,12 @@ const MASTER_BUS: String = "Master"
 const MUSIC_BUS: String = "Music"
 const SFX_BUS: String = "SFX"
 
-@export var display_mode_option: OptionButton
-@export var window_size_option: OptionButton
-@export var vsync_check: CheckBox
-@export var master_slider: HSlider
-@export var master_value_label: Label
-@export var music_slider: HSlider
-@export var music_value_label: Label
-@export var sfx_slider: HSlider
-@export var sfx_value_label: Label
+@export var display_mode_option: CycleButton
+@export var window_size_option: CycleButton
+@export var vsync_option: CycleButton
+@export var master_slider: BlockSlider
+@export var music_slider: BlockSlider
+@export var sfx_slider: BlockSlider
 @export var reset_button: Button
 @export var close_button: Button
 
@@ -59,8 +57,8 @@ func _ready() -> void:
 		display_mode_option.item_selected.connect(_on_display_mode_selected)
 	if window_size_option != null:
 		window_size_option.item_selected.connect(_on_window_size_selected)
-	if vsync_check != null:
-		vsync_check.toggled.connect(_on_vsync_toggled)
+	if vsync_option != null:
+		vsync_option.item_selected.connect(_on_vsync_selected)
 	if master_slider != null:
 		master_slider.value_changed.connect(_on_master_volume_changed)
 	if music_slider != null:
@@ -98,6 +96,10 @@ func _populate_options() -> void:
 		for window_size in WINDOW_SIZES:
 			window_size_option.add_item("%dx%d" % [window_size.x, window_size.y])
 		window_size_option.select(_default_window_size_index())
+	if vsync_option != null and vsync_option.item_count == 0:
+		for label in VSYNC_LABELS:
+			vsync_option.add_item(label)
+		vsync_option.select(int(DEFAULT_VSYNC))
 
 func _read_settings() -> Dictionary:
 	var defaults: Dictionary = {
@@ -125,14 +127,14 @@ func _read_settings() -> Dictionary:
 	return defaults
 
 func _save_settings() -> void:
-	if display_mode_option == null or window_size_option == null or vsync_check == null:
+	if display_mode_option == null or window_size_option == null or vsync_option == null:
 		return
 	if master_slider == null or music_slider == null or sfx_slider == null:
 		return
 	var config := ConfigFile.new()
 	config.set_value(SECTION, KEY_DISPLAY_MODE, display_mode_option.selected)
 	config.set_value(SECTION, KEY_WINDOW_SIZE, WINDOW_SIZES[clampi(window_size_option.selected, 0, WINDOW_SIZES.size() - 1)])
-	config.set_value(SECTION, KEY_VSYNC, vsync_check.button_pressed)
+	config.set_value(SECTION, KEY_VSYNC, vsync_option.selected == 1)
 	config.set_value(SECTION, KEY_MASTER_VOLUME, master_slider.value)
 	config.set_value(SECTION, KEY_MUSIC_VOLUME, music_slider.value)
 	config.set_value(SECTION, KEY_SFX_VOLUME, sfx_slider.value)
@@ -154,8 +156,8 @@ func _load_and_apply() -> void:
 		display_mode_option.select(mode_index)
 	if window_size_option != null:
 		window_size_option.select(size_index)
-	if vsync_check != null:
-		vsync_check.button_pressed = vsync_enabled
+	if vsync_option != null:
+		vsync_option.select(int(vsync_enabled))
 	if master_slider != null:
 		master_slider.value = master_volume
 	if music_slider != null:
@@ -167,7 +169,6 @@ func _load_and_apply() -> void:
 	_apply_display_mode(mode_index)
 	_apply_window_size(WINDOW_SIZES[clampi(size_index, 0, WINDOW_SIZES.size() - 1)])
 	_apply_vsync(vsync_enabled)
-	_update_volume_labels()
 	_apply_bus_volume(MASTER_BUS, master_volume)
 	_apply_bus_volume(MUSIC_BUS, music_volume)
 	_apply_bus_volume(SFX_BUS, sfx_volume)
@@ -214,14 +215,6 @@ func _apply_bus_volume(bus_name: String, volume: float) -> void:
 		AudioServer.set_bus_mute(bus_index, false)
 		AudioServer.set_bus_volume_db(bus_index, linear_to_db(clamped / 100.0))
 
-func _update_volume_labels() -> void:
-	if master_value_label != null and master_slider != null:
-		master_value_label.set_text("%d%%" % int(round(master_slider.value)))
-	if music_value_label != null and music_slider != null:
-		music_value_label.set_text("%d%%" % int(round(music_slider.value)))
-	if sfx_value_label != null and sfx_slider != null:
-		sfx_value_label.set_text("%d%%" % int(round(sfx_slider.value)))
-
 func _on_display_mode_selected(index: int) -> void:
 	_apply_display_mode(index)
 	if index == MODE_WINDOWED and window_size_option != null:
@@ -235,28 +228,22 @@ func _on_window_size_selected(index: int) -> void:
 	if not _is_loading:
 		_save_settings()
 
-func _on_vsync_toggled(enabled: bool) -> void:
-	_apply_vsync(enabled)
+func _on_vsync_selected(index: int) -> void:
+	_apply_vsync(index == 1)
 	if not _is_loading:
 		_save_settings()
 
 func _on_master_volume_changed(value: float) -> void:
-	if master_value_label != null:
-		master_value_label.set_text("%d%%" % int(round(value)))
 	_apply_bus_volume(MASTER_BUS, value)
 	if not _is_loading:
 		_save_settings()
 
 func _on_music_volume_changed(value: float) -> void:
-	if music_value_label != null:
-		music_value_label.set_text("%d%%" % int(round(value)))
 	_apply_bus_volume(MUSIC_BUS, value)
 	if not _is_loading:
 		_save_settings()
 
 func _on_sfx_volume_changed(value: float) -> void:
-	if sfx_value_label != null:
-		sfx_value_label.set_text("%d%%" % int(round(value)))
 	_apply_bus_volume(SFX_BUS, value)
 	if not _is_loading:
 		_save_settings()
@@ -267,8 +254,8 @@ func OnResetPressed() -> void:
 		display_mode_option.select(DEFAULT_DISPLAY_MODE)
 	if window_size_option != null:
 		window_size_option.select(_default_window_size_index())
-	if vsync_check != null:
-		vsync_check.button_pressed = DEFAULT_VSYNC
+	if vsync_option != null:
+		vsync_option.select(int(DEFAULT_VSYNC))
 	if master_slider != null:
 		master_slider.value = DEFAULT_MASTER_VOLUME
 	if music_slider != null:
@@ -279,7 +266,6 @@ func OnResetPressed() -> void:
 	_apply_display_mode(DEFAULT_DISPLAY_MODE)
 	_apply_window_size(DEFAULT_WINDOW_SIZE)
 	_apply_vsync(DEFAULT_VSYNC)
-	_update_volume_labels()
 	_apply_bus_volume(MASTER_BUS, DEFAULT_MASTER_VOLUME)
 	_apply_bus_volume(MUSIC_BUS, DEFAULT_MUSIC_VOLUME)
 	_apply_bus_volume(SFX_BUS, DEFAULT_SFX_VOLUME)

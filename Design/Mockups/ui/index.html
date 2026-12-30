@@ -1,0 +1,169 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Race day UI mockup</title>
+<style>
+@font-face{font-family:S;src:url(../../../Resources/UI/fonts/Silkscreen-Regular.ttf)}
+@font-face{font-family:S;font-weight:bold;src:url(../../../Resources/UI/fonts/Silkscreen-Bold.ttf)}
+*{box-sizing:border-box;margin:0;padding:0;font-family:S,monospace}
+body{background:#000;overflow:hidden;color:#e8e6df;user-select:none}
+#stage{width:1920px;height:1080px;position:absolute;transform-origin:0 0;overflow:hidden;
+ background:url(track.png),repeating-linear-gradient(100deg,#4f8a3c 0 90px,#579443 90px 180px)}
+.screen{position:absolute;inset:0;display:none}
+.screen.on{display:block}
+.shade{position:absolute;inset:0;background:#0b1016a8}
+button{font-size:30px;font-weight:bold;color:#e8e6df;background:#2b3038;border:4px solid #0d0f12;box-shadow:inset 0 4px #ffffff2a,inset 0 -6px #0006,0 6px #0007;padding:16px 30px;cursor:pointer}
+button:hover{filter:brightness(1.25)}
+button:active{transform:translateY(4px);box-shadow:none}
+button.red{background:#d93333}
+button.yellow{background:#f2cc33;color:#1a1d22}
+.panel{background:#1a1d22;border:6px solid #8b929b;box-shadow:0 0 0 6px #0d0f12,0 16px 0 6px #0007}
+.chequer{height:28px;background:conic-gradient(#e8e6df 25%,#111 0 50%,#e8e6df 0 75%,#111 0) 0 0/28px 28px}
+.plate{background:#e8e6df;color:#1a1d22;border:4px solid #0d0f12;box-shadow:inset 0 -6px #0003;padding:8px 22px;min-width:220px}
+.plate.dark{background:#252a31;color:#e8e6df}
+.plate small{display:block;font-size:20px}
+.plate b{font-size:46px;line-height:1.1}
+#top{position:absolute;left:0;right:0;top:0;height:120px;background:#14161a;border-bottom:8px solid #d93333;display:flex;gap:16px;align-items:center;padding:0 20px}
+#top .plate.money{min-width:360px}
+#top .money b{font-size:60px}
+.gauge{display:flex;gap:6px;margin-top:8px}
+.gauge i{width:24px;height:36px;background:#0d0f12}
+.gauge i.f{background:#f2cc33}.gauge i.f:nth-child(n+8){background:#d93333}
+#hint{position:absolute;left:20px;bottom:20px;width:620px;padding:18px 24px;font-size:24px;line-height:1.7}
+#garage{position:absolute;left:50%;bottom:24px;translate:-50% 0;font-size:44px;padding:22px 70px}
+#follow{position:absolute;right:28px;bottom:28px;width:480px;display:none}
+#follow.on{display:block}
+#follow h2{background:#f2cc33;color:#1a1d22;font-size:36px;padding:10px 20px;display:flex;justify-content:space-between;cursor:pointer}
+#follow .body{padding:16px 20px}#follow .stat span{white-space:nowrap}
+.big{display:flex;gap:12px}.big .plate{flex:1;min-width:0;padding:6px 12px}.big b{font-size:40px}
+h3{font-size:20px;color:#f2cc33;margin:16px 0 6px}
+.stat{display:grid;grid-template-columns:230px 1fr 90px;align-items:center;font-size:21px;line-height:1.55;gap:8px}
+.stat span:last-child{text-align:right}
+.bar{height:16px;background:#0d0f12}.bar i{display:block;height:100%;background:#e8e6df}
+.bar.red i{background:#d93333}
+.title{position:absolute;left:150px;top:150px}
+.sign{padding:30px 44px 24px;text-align:center}
+.sign h1{font-size:84px;line-height:1}
+.sign p{font-size:34px;color:#f2cc33;margin-top:12px}
+.menu{display:flex;flex-direction:column;gap:22px;margin:50px 40px 0}
+.menu button{font-size:42px;text-align:left;padding:20px 36px}
+.window{position:absolute;left:50%;top:50%;translate:-50% -50%;width:1180px}
+.window h2{font-size:48px;padding:22px 34px}
+.window .body{padding:30px 40px 40px}
+.row{display:grid;grid-template-columns:360px 1fr 120px;align-items:center;font-size:30px;height:74px;gap:20px}
+select{font-size:28px;background:#2b3038;color:#e8e6df;border:4px solid #0d0f12;padding:10px}
+input[type=range]{width:100%;height:24px;accent-color:#d93333}
+input[type=checkbox]{width:40px;height:40px;accent-color:#f2cc33}
+.foot{display:flex;justify-content:space-between;margin-top:30px}
+.slot{display:flex;align-items:center;gap:18px;background:#252a31;border:4px solid #0d0f12;padding:18px 22px;margin-bottom:18px}
+.slot .num{font-size:52px;font-weight:bold;background:#e8e6df;color:#1a1d22;width:84px;text-align:center}
+.slot div.info{flex:1;white-space:nowrap;font-size:22px;line-height:1.6}.slot .info b{display:block;font-size:38px;color:#f2cc33}
+#confirm{position:absolute;inset:0;background:#000a;display:none}
+#confirm.on{display:block}
+#nav{position:fixed;right:8px;top:100px;display:flex;gap:6px;opacity:.85;z-index:9}
+#nav button{font-size:12px;padding:6px 10px;box-shadow:none;border-width:2px}
+</style>
+
+<div id="nav"><button data-s="menu">Menu</button><button data-s="race">Race</button><button data-s="settings">Settings</button><button data-s="saves">Saves</button><button data-s="credits">Credits</button></div>
+
+<div id="stage">
+<section class="screen" id="race">
+ <div id="top">
+  <div class="plate money"><small>EARNINGS</small><b>$408,636</b></div>
+  <div class="plate dark"><small>PER MINUTE</small><b style="color:#5cf06e">$1,240</b></div>
+  <div class="plate dark"><small>LAPS</small><b>128</b></div>
+  <div class="plate dark"><small>KARTS</small><b>3</b></div>
+  <div class="plate dark"><small>BOOST <span id="bx">X1.00</span></small><div class="gauge" id="gauge"></div></div>
+  <button data-s="settings" style="margin-left:auto">SETTINGS</button>
+ </div>
+ <div id="hint" class="panel">HOLD ON THE TRACK TO BOOST<br>CLICK A KART TO FOLLOW IT</div>
+ <button id="garage" class="yellow">GARAGE</button>
+ <div id="follow" class="panel">
+  <h2><span>JUNK KART</span><span id="close">X</span></h2>
+  <div class="body">
+   <div class="big"><div class="plate dark"><small>SPEED</small><b>88</b></div><div class="plate dark"><small>LAPS</small><b>12</b></div><div class="plate dark"><small>FORM</small><b style="color:#5cf06e">+1%</b></div></div>
+   <h3>CAR</h3>
+   <div class="stat"><span>FUEL</span><div class="bar"><i style="width:72%"></i></div><span>72%</span></div>
+   <div class="stat"><span>TYRES</span><div class="bar red"><i style="width:18%"></i></div><span>18%</span></div>
+   <div class="stat"><span>WEIGHT</span><span></span><span>61 KG</span></div>
+   <h3>DRIVER</h3>
+   <div id="driver"></div>
+   <h3>LAP RECORD</h3>
+   <div class="stat"><span>TOP SPEED</span><span></span><span>95</span></div>
+   <div class="stat"><span>CORNER</span><span></span><span>64</span></div>
+  </div>
+ </div>
+</section>
+
+<section class="screen on" id="menu">
+ <div class="shade" style="background:linear-gradient(90deg,#0b1016ee 0 35%,#0b101633 70%)"></div>
+ <div class="title">
+  <div class="panel sign"><h1>RACE CIRCUIT</h1><p>INCREMENTAL</p></div>
+  <div class="chequer"></div>
+  <div class="menu">
+   <button class="red" data-s="race">PLAY</button>
+   <button data-s="saves">CHANGE SAVE</button>
+   <button data-s="settings">SETTINGS</button>
+   <button data-s="credits">CREDITS</button>
+   <button>QUIT</button>
+  </div>
+ </div>
+</section>
+
+<section class="screen" id="settings"><div class="shade"></div>
+ <div class="window panel"><div class="chequer"></div><h2>SETTINGS</h2><div class="body">
+  <h3>SCREEN</h3>
+  <div class="row"><span>DISPLAY MODE</span><select><option>WINDOWED</option><option>FULLSCREEN</option></select></div>
+  <div class="row"><span>WINDOW SIZE</span><select><option>1920 X 1080</option><option>1280 X 720</option></select></div>
+  <div class="row"><span>VSYNC</span><input type="checkbox" checked></div>
+  <h3>SOUND</h3>
+  <div class="row"><span>MASTER</span><input type="range" value="80"><span>80%</span></div>
+  <div class="row"><span>MUSIC</span><input type="range" value="60"><span>60%</span></div>
+  <div class="row"><span>EFFECTS</span><input type="range" value="100"><span>100%</span></div>
+  <div class="foot"><button>RESET DEFAULTS</button><button class="red" data-back>CLOSE</button></div>
+ </div></div>
+</section>
+
+<section class="screen" id="saves"><div class="shade"></div>
+ <div class="window panel"><div class="chequer"></div><h2>CHOOSE A SAVE</h2><div class="body">
+  <div id="slots"></div>
+  <div class="foot"><button data-s="menu">BACK</button></div>
+ </div></div>
+ <div id="confirm"><div class="window panel" style="width:760px"><h2>DELETE SAVE?</h2><div class="body">
+  <p style="font-size:28px">THIS CANNOT BE UNDONE.</p>
+  <div class="foot"><button data-no>KEEP IT</button><button class="red" data-no>DELETE</button></div>
+ </div></div></div>
+</section>
+
+<section class="screen" id="credits"><div class="shade"></div>
+ <div class="window panel" style="width:760px;text-align:center"><div class="chequer"></div><h2>CREDITS</h2><div class="body">
+  <p style="font-size:24px">GAME DESIGN, PROGRAMMING AND ART</p>
+  <p style="font-size:56px;color:#f2cc33;margin:14px 0 34px">LOCOTACO</p>
+  <p style="font-size:24px">BUILT WITH GODOT ENGINE</p>
+  <div class="foot" style="justify-content:center"><button class="red" data-back>CLOSE</button></div>
+ </div></div>
+</section>
+</div>
+
+<script>
+const $=s=>document.querySelector(s);
+gauge.innerHTML='<i></i>'.repeat(10);
+driver.innerHTML=[['CORNERS',70,'+20%'],['THROTTLE',43,'-7%'],['LATE BRAKING',48,'-2%'],['SLIPSTREAM',80,'+60%'],['CONSISTENCY',84,'84%'],['AGGRESSION',6,'6%']]
+ .map(([n,w,v])=>`<div class="stat"><span>${n}</span><div class="bar"><i style="width:${w}%"></i></div><span>${v}</span></div>`).join('');
+slots.innerHTML=[['$229,049','87 KARTS'],['$1,031','4 KARTS'],['$5,361','29 KARTS']]
+ .map(([m,k],i)=>`<div class="slot"><span class="num">${i+1}</span><div class="info"><b>${m}</b>${k} - MUGELLO - 28 DEC</div><button class="red" data-s="race">PLAY</button><button>COPY</button><button data-del>DELETE</button></div>`).join('');
+let last='menu',now='menu';
+function show(id){if(now!==id)last=now;now=id;document.querySelectorAll('.screen').forEach(e=>e.classList.toggle('on',e.id===id||(e.id==='race'&&id!=='menu')))}
+let heat=0,holding=false;
+document.addEventListener('click',e=>{const t=e.target.closest('button,#close');if(!t)return;
+ if(t.dataset.s)show(t.dataset.s);
+ if('back'in t.dataset)show(last);
+ if('del'in t.dataset)$('#confirm').classList.add('on');
+ if('no'in t.dataset)$('#confirm').classList.remove('on');
+ if(t.id==='close')follow.classList.remove('on')});
+race.addEventListener('pointerdown',e=>{if(e.target===race){holding=true;follow.classList.add('on')}});
+addEventListener('pointerup',()=>holding=false);
+setInterval(()=>{heat=Math.max(0,Math.min(10,heat+(holding?1:-1)));[...gauge.children].forEach((c,i)=>c.classList.toggle('f',i<heat));bx.textContent='X'+(1+heat*.05).toFixed(2)},120);
+function fit(){const k=Math.min(innerWidth/1920,innerHeight/1080);stage.style.transform=`translate(${(innerWidth-1920*k)/2}px,${(innerHeight-1080*k)/2}px) scale(${k})`}
+addEventListener('resize',fit);fit();
+const h=location.hash.slice(1);if(h){show(h==='follow'?'race':h);if(h==='follow')follow.classList.add('on')}
+</script>

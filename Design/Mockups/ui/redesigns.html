@@ -1,0 +1,126 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Three UI redesigns</title>
+<style>
+@font-face{font-family:S;src:url(../../../Resources/UI/fonts/Silkscreen-Regular.ttf)}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#000;overflow:hidden;user-select:none}
+#stage{width:1920px;height:1080px;position:absolute;transform-origin:0 0;overflow:hidden}
+#stage div,#stage span{line-height:1.25}
+.ab{position:absolute}
+[data-s],[data-follow]{cursor:pointer}
+[data-s]:hover{filter:brightness(1.15)}
+.track{position:absolute;background:url(track.png) 0 0/100% 100%;aspect-ratio:16/9}
+#nav{position:fixed;left:50%;bottom:6px;translate:-50% 0;display:flex;gap:4px;z-index:9;background:#000c;padding:6px;font:13px sans-serif}
+#nav button{padding:5px 10px;cursor:pointer}#nav button.on{background:#ffd400}#nav i{width:18px}
+
+.A{font-family:Impact,Haettenschweiler,sans-serif;color:#fff;background:#17124a;letter-spacing:1px}
+.A .world{background:repeating-linear-gradient(115deg,#2a2178 0 120px,#261e6e 120px 240px)}
+.A .sk{transform:skewX(-12deg);border:6px solid #0b0826;box-shadow:12px 12px 0 #0b0826}
+.A .pink{background:#ff2e74}.A .yel{background:#ffd400;color:#17124a}.A .cyan{background:#19e3ff;color:#17124a}.A .nv{background:#211a66}
+.A .btn{font-size:54px;padding:10px 46px;width:560px}
+.A .outline{text-shadow:6px 6px 0 #0b0826}
+
+.B{font-family:Georgia,serif;color:#2c2118;background:#5a3b24 repeating-linear-gradient(91deg,#0000 0 70px,#0002 70px 74px)}
+.B .paper{background:#f3e9d2;box-shadow:0 18px 30px #0007}
+.B .hand{font-family:'Segoe Print','Comic Sans MS',cursive}
+.B .type{font-family:'Courier New',monospace;font-weight:bold}
+.B .stamp{border:6px double #b3261e;color:#b3261e;font-weight:bold;text-align:center;padding:8px 26px;rotate:-5deg}
+.B .line{display:flex;justify-content:space-between;border-bottom:2px dotted #8a755a;padding:9px 0}
+.B .tab{font-size:28px;padding:18px 26px;width:330px;border-left:18px solid #b3261e}
+
+.C{font-family:S,monospace;color:#fff;background:repeating-linear-gradient(100deg,#4f8a3c 0 90px,#579443 90px 180px)}
+.C .wood{background:#e8e6df;color:#14161a;border:8px solid #14161a;box-shadow:0 14px 0 #0005}
+.C .board{background:#14161a;border:8px solid #8b929b;box-shadow:0 14px 0 #0005}
+.C .post{width:26px;background:#5d656e;border:4px solid #14161a}
+.C .led{color:#ffc81f;text-shadow:0 0 14px #ff9d00}
+.C .kerb{height:26px;background:repeating-linear-gradient(90deg,#d93333 0 46px,#fff 46px 92px)}
+.C .light{width:56px;height:56px;border-radius:50%;background:#3a1414;border:5px solid #000}
+.C .light.on{background:#ff2b2b;box-shadow:0 0 24px #ff2b2b}
+</style>
+<div id="stage"></div>
+<div id="nav"></div>
+<script>
+const at=(x,y,w,extra='')=>`class="ab" style="left:${x}px;top:${y}px;width:${w}px;${extra}"`;
+const div=(cls,x,y,w,extra,html='',attr='')=>`<div class="ab ${cls}" style="left:${x}px;top:${y}px;width:${w}px;${extra}" ${attr}>${html}</div>`;
+const stats=[['CORNERS',70,'+20%'],['THROTTLE',43,'-7%'],['BRAKING',48,'-2%'],['SLIPSTREAM',80,'+60%'],['CONSISTENCY',84,'84%'],['AGGRESSION',6,'6%']];
+const saves=[['$229,049',87,'Today'],['$1,031',4,'Today'],['$5,361',29,'26 Dec']];
+const sets=[['Display','Windowed'],['Window size','1920 x 1080'],['VSync','On']];
+const vols=[['Master',80],['Music',60],['Effects',100]];
+const bar=(v,c,bg,h=18)=>`<div style="height:${h}px;background:${bg};flex:1"><div style="height:100%;width:${v}%;background:${c}"></div></div>`;
+const row=(a,b,extra='')=>`<div style="display:flex;justify-content:space-between;align-items:center;gap:20px;${extra}"><span>${a}</span><span>${b}</span></div>`;
+
+const A={
+world:(o='')=>`<div class="ab world" style="inset:0"></div><div class="track" style="left:120px;top:60px;width:1680px;${o}"></div>`,
+race:f=>A.world()+
+ div('sk yel',40,30,520,'padding:0 36px','<div style="font-size:30px">CASH</div><div style="font-size:110px;line-height:1">$408,636</div>')+
+ div('sk pink',80,212,360,'padding:4px 30px;font-size:42px','+$1,240 / MIN')+
+ div('sk nv',1340,30,250,'padding:6px 30px',`<div style="font-size:26px">LAPS</div><div style="font-size:70px">128</div>`)+
+ div('sk nv',1620,30,250,'padding:6px 30px',`<div style="font-size:26px">KARTS</div><div style="font-size:70px">3</div>`)+
+ div('sk pink btn',60,900,460,'text-align:center;font-size:78px','GARAGE')+
+ (f?div('sk nv',560,780,1310,'padding:20px 40px;display:flex;gap:40px',
+  `<div style="width:300px"><div style="font-size:46px;color:#ffd400">JUNK KART</div><div style="font-size:120px;line-height:1">88</div><div style="font-size:26px">SPEED · LAP 12</div></div>
+  <div style="width:300px;font-size:28px">FUEL<div style="display:flex;margin-bottom:20px">${bar(72,'#19e3ff','#0b0826',34)}</div>TYRES 18%<div style="display:flex">${bar(18,'#ff2e74','#0b0826',34)}</div></div>
+  <div style="flex:1;display:grid;grid-template-columns:1fr 1fr;gap:10px 30px;font-size:25px">${stats.map(s=>`<div>${row(s[0],s[2])}<div style="display:flex">${bar(s[1],'#ffd400','#0b0826',14)}</div></div>`).join('')}</div>
+  <div style="font-size:40px" data-follow>✕</div>`)
+ :div('nv',1560,770,300,'height:280px;border-radius:50%;border:10px solid #0b0826;text-align:center;padding-top:80px;background:conic-gradient(from 225deg,#ffd400 0 120deg,#ff2e74 120deg 160deg,#0b0826 160deg 270deg,#211a66 0)',`<div style="background:#211a66;margin:-40px 40px 0;border-radius:50%;height:200px;padding-top:44px"><div style="font-size:28px">BOOST</div><div style="font-size:66px">x1.40</div></div>`,'data-follow')),
+menu:()=>A.world('left:560px;top:120px;width:1900px;transform:rotate(-8deg)')+
+ `<div class="ab" style="left:-200px;top:-100px;width:1000px;height:1300px;background:#ff2e74;transform:skewX(-12deg);box-shadow:40px 0 0 #ffd400"></div>`+
+ div('outline',90,80,900,'font-size:190px;line-height:.95;font-style:italic','RACE<br>CIRCUIT')+
+ div('sk yel',100,480,470,'font-size:40px;padding:0 24px','INCREMENTAL')+
+ ['RACE!|race|yel','CHANGE SAVE|saves|nv','SETTINGS|settings|nv','CREDITS|credits|nv','QUIT||nv'].map((s,i)=>{const[t,to,c]=s.split('|');return div('sk btn '+c,90+(i?30:0),590+(i?130+(i-1)*84:0),i?440:600,i?'font-size:38px;padding:6px 40px':'font-size:80px',t,`data-s="${to}"`)}).join(''),
+head:t=>A.world('opacity:.25')+div('outline',120,60,1200,'font-size:140px;font-style:italic;color:#ffd400',t)+div('sk btn pink',120,930,360,'font-size:44px;text-align:center','◀ BACK','data-s="menu"'),
+settings:()=>A.head('SETTINGS')+
+ sets.map((s,i)=>div('sk nv',140+i*30,290+i*120,760,'padding:16px 36px;font-size:40px',row(s[0].toUpperCase(),`<span style="color:#19e3ff">◀ ${s[1]} ▶</span>`))).join('')+
+ vols.map((v,i)=>div('sk nv',1010+i*30,290+i*180,760,'padding:16px 36px;font-size:40px',row(v[0].toUpperCase(),v[1]+'%')+`<div style="display:flex;gap:8px;margin-top:8px">${Array.from({length:10},(_,n)=>`<div style="flex:1;height:44px;background:${n<v[1]/10?'#ffd400':'#0b0826'}"></div>`).join('')}</div>`)).join('')+
+ div('sk btn nv',560,930,480,'font-size:44px','RESET DEFAULTS'),
+saves:()=>A.head('PICK YOUR GRID SLOT')+
+ saves.map((s,i)=>div('sk '+['yel','cyan','pink'][i],150+i*580,300+i*60,500,'height:520px;padding:30px 44px',`<div style="font-size:170px;line-height:1">P${i+1}</div><div style="font-size:80px">${s[0]}</div><div style="font-size:34px">${s[1]} KARTS · ${s[2].toUpperCase()}</div><div class="sk nv" data-s="race" style="color:#fff;font-size:52px;text-align:center;margin-top:30px">PLAY</div><div style="font-size:28px;text-align:center;margin-top:24px">COPY · DELETE</div>`)).join(''),
+credits:()=>A.head('CREDITS')+div('sk pink',420,330,1080,'padding:60px;text-align:center','<div style="font-size:40px">DESIGN · CODE · ART</div><div class="outline" style="font-size:190px">LOCOTACO</div><div style="font-size:40px">BUILT WITH GODOT ENGINE</div>')};
+
+const clip=(x,y,w,h,html,r=0,extra='',attr='')=>div('paper',x,y,w,`height:${h}px;rotate:${r}deg;${extra}`,html,attr);
+const B={
+map:(x,y,w,r=0)=>clip(x,y,w,w*9/16+110,`<div style="position:relative;margin:20px;height:${w*9/16-20}px;background:#9db47a;border:3px solid #6d5a40"><div class="track" style="left:0;top:0;width:100%"></div></div><div class="hand" style="font-size:30px;text-align:center">Mugello — our circuit</div>`,r,'','data-follow'),
+tabs:()=>[['The Garage','race'],['Settings','settings'],['Front page','menu']].map((t,i)=>div('paper tab',1550,720+i*100,330,'',t[0],`data-s="${t[1]}"`)).join(''),
+race:f=>B.map(40,40,1440)+
+ clip(1520,40,370,330,`<div style="padding:24px 30px"><div style="font-size:24px;border-bottom:4px double #2c2118">CASH BOOK</div><div class="type" style="font-size:54px;padding:14px 0">$408,636</div><div class="line" style="font-size:22px"><span>Per minute</span><b class="type">$1,240</b></div><div class="line" style="font-size:22px"><span>Laps run</span><b class="type">128</b></div><div class="line" style="font-size:22px"><span>Karts</span><b class="type">3</b></div></div>`,1.5)+
+ clip(1540,410,340,210,`<div style="padding:18px;text-align:center;border:4px dashed #b3261e;margin:10px;height:190px"><div style="font-size:24px">CROWD BOOST</div><div class="type" style="font-size:64px">x1.40</div><div style="font-size:20px">hold on the track</div></div>`,-3)+
+ B.tabs()+
+ (f?clip(1060,250,430,760,`<div style="margin:16px;border:8px solid #c9a227;height:728px;padding:18px 22px"><div style="font-size:42px;font-weight:bold;text-align:center">Junk Kart</div><div class="hand" style="text-align:center;font-size:22px">speed 88 · lap 12 · fuel 72% · tyres 18%</div><div style="height:170px;margin:14px 0;background:#14508f;color:#fff;font-size:90px;text-align:center;padding-top:30px">#7</div>${stats.map(s=>`<div class="line" style="font-size:24px"><span>${s[0].toLowerCase()}</span><b class="type">${s[2]}</b></div>`).join('')}<div class="stamp" style="margin:20px auto 0;width:240px;font-size:24px">NEEDS TYRES</div></div>`,3):''),
+menu:()=>clip(360,30,1200,1000,`<div style="padding:36px 60px;text-align:center"><div style="font-size:24px;border-bottom:3px solid;padding-bottom:6px">${row('No. 1','THE LOCAL MOTORSPORT WEEKLY').replace('</span></div>','</span><span>50c</span></div>')}</div><div style="font-size:124px;font-weight:bold;border-bottom:8px double;padding:10px 0">Race Circuit</div><div class="hand" style="font-size:36px;margin-top:10px">“New owner takes over tired old track”</div></div>
+ <div style="display:flex;gap:40px;padding:0 60px"><div style="width:680px"><div style="height:380px;background:#9db47a;position:relative;filter:sepia(.6);overflow:hidden"><div class="track" style="width:100%;left:0;top:0"></div></div><div style="font-size:22px;margin-top:12px;column-count:2;column-gap:30px">Three junk karts, one pit box and a dream. Locals say the circuit has not seen a full grid in years. Can it be turned around?</div></div>
+ <div style="flex:1;border-left:3px solid;padding-left:36px;font-size:34px">${[['Continue racing','race'],['Change save','saves'],['Settings','settings'],['Credits','credits'],['Quit','']].map((t,i)=>`<div class="line" data-s="${t[1]}" style="padding:22px 0;${i?'':'color:#b3261e;font-weight:bold;font-size:42px'}">${t[0]} <span>➜</span></div>`).join('')}</div></div>`,-1),
+close:(x,y)=>`<div class="ab stamp" data-s="menu" style="left:${x}px;top:${y}px;font-size:36px;background:#f3e9d2">CLOSE</div>`,
+settings:()=>clip(460,40,1000,990,`<div style="padding:50px 80px"><div style="font-size:64px;border-bottom:6px double;text-align:center">Track Office Form</div><div class="hand" style="font-size:28px;margin:14px 0">Tick and circle as you like it.</div>${sets.map(s=>`<div class="line" style="font-size:36px;padding:24px 0"><span>${s[0]}</span><span class="hand" style="color:#14508f">${s[1]}</span></div>`).join('')}${vols.map(v=>`<div class="line" style="font-size:36px;padding:24px 0;gap:40px"><span style="width:200px">${v[0]}</span><span class="type" style="color:#14508f">${'■'.repeat(v[1]/10)}${'□'.repeat(10-v[1]/10)}</span></div>`).join('')}<div class="type" style="font-size:26px;margin-top:40px">[ reset to defaults ]</div></div>`)+B.close(1220,900),
+saves:()=>div('hand',0,50,1920,'text-align:center;font-size:54px;color:#f3e9d2','Whose season pass?')+
+ saves.map((s,i)=>`<div class="ab" style="left:${452+i*440}px;top:0;width:16px;height:${260+i%2*60}px;background:#b3261e"></div>`+clip(280+i*440,260+i%2*60,360,600,`<div style="background:${['#b3261e','#14508f','#2f6b35'][i]};color:#fff;font-size:34px;text-align:center;padding:26px">SEASON PASS ${i+1}</div><div style="text-align:center;padding:30px"><div class="type" style="font-size:52px">${s[0]}</div><div style="font-size:30px;margin:10px">${s[1]} karts<br>${s[2]}</div><div class="stamp" data-s="race" style="font-size:44px;margin:40px 20px">RACE</div><div class="type" style="font-size:24px">copy · delete</div></div>`,[-3,1,3][i])).join('')+B.close(860,950),
+credits:()=>clip(510,300,900,420,`<div style="display:flex;height:100%"><div style="flex:1;text-align:center;padding:50px"><div style="font-size:30px">ADMIT ONE · BEHIND THE SCENES</div><div style="font-size:100px;font-weight:bold;margin:24px 0">LocoTaco</div><div style="font-size:30px">Design, programming and art<br>Built with Godot Engine</div></div><div style="border-left:8px dashed #5a3b24;width:200px;writing-mode:vertical-rl;text-align:center;font-size:60px;padding:30px 70px" class="type">No. 0001</div></div>`,-2)+B.close(860,850)};
+
+const C={
+world:(o='')=>`<div class="track" style="left:250px;top:110px;width:1670px;${o}"></div>`,
+post:(x,y,h)=>div('post',x,y,26,`height:${h}px`),
+lights:n=>div('board',760,0,500,'display:flex;gap:30px;padding:16px 36px;border-top:0',Array.from({length:5},(_,i)=>`<div class="light ${i<n?'on':''}"></div>`).join(''))+div('led',760,106,500,'text-align:center;font-size:26px',n?'BOOST x1.40':''),
+race:f=>C.world()+C.lights(3)+
+ C.post(80,600,200)+C.post(270,600,200)+
+ div('board',30,40,340,'padding:0',`<div class="kerb"></div><div style="padding:16px 22px">${[['CASH','$408,636'],['PER MIN','$1,240'],['LAPS','128'],['KARTS','3']].map(r=>`<div style="font-size:22px;margin-top:12px">${r[0]}</div><div class="led" style="font-size:46px">${r[1]}</div>`).join('')}</div>`)+
+ div('wood',60,850,420,'text-align:center;font-size:54px;padding:36px 0 24px','GARAGE<div style="font-size:20px">OPEN THE SHUTTER ▲</div>','data-follow')+
+ (f?C.post(1650,860,220)+div('board',1470,260,420,'padding:22px 28px',`<div style="font-size:28px;background:#ffc81f;color:#000;padding:6px 12px" data-follow>${row('JUNK KART','X')}</div><div class="led" style="font-size:96px;text-align:center">88</div><div style="text-align:center;font-size:22px">LAP 12</div>${[['FUEL',72],['TYRE',18]].map(g=>`<div style="display:flex;gap:14px;align-items:center;font-size:22px;margin:12px 0"><span style="width:80px">${g[0]}</span>${bar(g[1],g[1]<25?'#ff2b2b':'#ffc81f','#333',28)}</div>`).join('')}<div style="margin-top:20px">${stats.map(s=>row(s[0],`<span class="led">${s[2]}</span>`,'font-size:22px;line-height:2')).join('')}</div>`):''),
+menu:()=>C.world('opacity:.9')+C.post(470,800,280)+C.post(1420,800,280)+
+ div('wood',360,90,1200,'height:740px',`<div class="kerb"></div><div style="text-align:center;font-size:110px;margin-top:30px">RACE CIRCUIT</div><div style="text-align:center;font-size:40px;color:#d93333">INCREMENTAL</div><div class="board" data-s="race" style="margin:40px 200px 0;text-align:center;font-size:80px;padding:24px;color:#fff;background:#d93333">GREEN FLAG</div><div style="display:flex;gap:18px;justify-content:center;margin-top:40px">${[['SAVES','saves'],['SETTINGS','settings'],['CREDITS','credits'],['QUIT','']].map(t=>`<div class="board" data-s="${t[1]}" style="color:#fff;font-size:32px;padding:20px 24px">${t[0]}</div>`).join('')}</div><div class="kerb" style="margin-top:54px"></div>`),
+frame:(t,body)=>C.world('opacity:.35')+div('wood',460,40,1000,'text-align:center;font-size:56px;padding:18px',t)+body+div('board',760,940,400,'text-align:center;font-size:40px;padding:18px','BACK','data-s="menu"'),
+settings:()=>C.frame('RACE CONTROL',
+ div('board',180,200,740,'padding:40px;height:690px',sets.map(s=>`<div style="font-size:28px;margin-bottom:12px">${s[0].toUpperCase()}</div><div class="wood led" style="background:#000;font-size:40px;padding:18px;margin-bottom:44px;text-align:center">${s[1]}</div>`).join('')+'<div style="font-size:26px;text-align:center">RESET DEFAULTS</div>')+
+ div('board',1000,200,740,'padding:40px;height:690px;display:flex;justify-content:space-around',vols.map(v=>`<div style="text-align:center;font-size:24px">${v[0].toUpperCase()}<div style="width:28px;height:480px;background:#000;margin:30px auto;position:relative"><div style="position:absolute;bottom:${v[1]-6}%;left:-36px;width:100px;height:56px;background:#d93333;border:6px solid #fff"></div></div><span class="led">${v[1]}%</span></div>`).join(''))),
+saves:()=>C.frame('PICK A PIT GARAGE',saves.map((s,i)=>div('board',170+i*540,220,500,'height:660px;padding:0',`<div class="kerb"></div><div style="text-align:center;font-size:40px;padding:20px">BOX ${i+1}</div><div data-s="race" style="margin:0 30px;height:340px;background:repeating-linear-gradient(#8b929b 0 30px,#6a7078 30px 36px);text-align:center;padding-top:120px;font-size:54px">PLAY ▲</div><div class="led" style="text-align:center;font-size:56px;margin-top:22px">${s[0]}</div><div style="text-align:center;font-size:24px">${s[1]} KARTS - ${s[2].toUpperCase()}</div><div style="text-align:center;font-size:22px;margin-top:20px">COPY &nbsp; DELETE</div>`)).join('')),
+credits:()=>C.frame('THE PODIUM',[[520,560,'ART'],[810,440,'LOCOTACO'],[1150,620,'GODOT']].map((p,i)=>div('wood',p[0],p[1],i==1?340:290,`height:${900-p[1]}px;text-align:center;font-size:${i==1?40:30}px;padding-top:40px`,['2','1','3'][i]+`<div style="font-size:26px;margin-top:20px">${['DESIGN &amp; CODE','LOCOTACO','BUILT WITH GODOT'][i]}</div>`)).join(''))};
+
+const themes={A:['1 Arcade',A],B:['2 Owner\u2019s desk',B],C:['3 Trackside',C]},screens=['menu','race','follow','settings','saves','credits'];
+let t='A',s='menu';
+function draw(){stage.className=t;const T=themes[t][1];stage.innerHTML=s==='race'?T.race(false):s==='follow'?T.race(true):T[s]();
+ nav.innerHTML=Object.entries(themes).map(([k,v])=>`<button data-t="${k}" class="${k===t?'on':''}">${v[0]}</button>`).join('')+'<i></i>'+screens.map(x=>`<button data-go="${x}" class="${x===s?'on':''}">${x}</button>`).join('')}
+addEventListener('click',e=>{const q=a=>e.target.closest(`[${a}]`)?.getAttribute(a);
+ if(q('data-t'))t=q('data-t');else if(q('data-go'))s=q('data-go');else if(q('data-s'))s=q('data-s');else if(e.target.closest('[data-follow]'))s=s==='follow'?'race':'follow';else return;draw()});
+function fit(){const k=Math.min(innerWidth/1920,innerHeight/1080);stage.style.transform=`translate(${(innerWidth-1920*k)/2}px,${(innerHeight-1080*k)/2}px) scale(${k})`}
+addEventListener('resize',fit);fit();
+const h=location.hash.slice(1).split('-');if(h[1]){t=h[0];s=h[1]}draw();
+</script>

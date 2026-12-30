@@ -4,8 +4,21 @@
 [ext_resource type="Texture2D" uid="uid://xoib7mqi50ta" path="res://Content/Art/pitbuilding.png" id="3_qvblb"]
 [ext_resource type="PackedScene" path="res://Scenes/FollowInfoPanel.tscn" id="6_info"]
 [ext_resource type="PackedScene" path="res://Scenes/GoalPanel.tscn" id="11_goal"]
+[ext_resource type="Texture2D" uid="uid://hlefv8pvs8te" path="res://Content/Art/UI/bar.png" id="7_bar"]
+[ext_resource type="Texture2D" uid="uid://cjkthu0118i33" path="res://Content/Art/UI/gauge_empty.png" id="8_empty"]
+[ext_resource type="Texture2D" uid="uid://fd54rwhjkt2o" path="res://Content/Art/UI/gauge_full.png" id="9_full"]
+[ext_resource type="FontFile" uid="uid://cmv3yxhhac4mx" path="res://Resources/UI/fonts/Silkscreen-Bold.ttf" id="10_bold"]
 
-[node name="MainViewUI" type="Control" unique_id=404038304 node_paths=PackedStringArray("moneyLabel", "lapsLabel", "incomeLabel", "carsLabel", "boostBar", "boostValueLabel")]
+[sub_resource type="StyleBoxFlat" id="garage_outline"]
+draw_center = false
+border_width_left = 4
+border_width_top = 4
+border_width_right = 4
+border_width_bottom = 4
+border_color = Color(1, 1, 1, 1)
+anti_aliasing = false
+
+[node name="MainViewUI" type="Control" unique_id=404038304 node_paths=PackedStringArray("moneyLabel", "incomeLabel", "carsLabel", "boostFill", "boostValueLabel")]
 z_index = 10
 z_as_relative = false
 layout_mode = 3
@@ -16,160 +29,144 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 script = ExtResource("1_h2o1d")
-moneyLabel = NodePath("StatsBar/Blocks/Money/VBox/MoneyLabel")
-lapsLabel = NodePath("StatsBar/Blocks/Laps/VBox/LapsLabel")
-incomeLabel = NodePath("StatsBar/Blocks/Income/VBox/IncomeLabel")
-carsLabel = NodePath("StatsBar/Blocks/Karts/VBox/CarsLabel")
-boostBar = NodePath("StatsBar/Blocks/Boost/VBox/BoostBar")
-boostValueLabel = NodePath("StatsBar/Blocks/Boost/VBox/BoostValueLabel")
+moneyLabel = NodePath("StatsBar/MoneyLabel")
+incomeLabel = NodePath("StatsBar/IncomeLabel")
+carsLabel = NodePath("StatsBar/CarsLabel")
+boostFill = NodePath("BoostGauge/FillClip")
+boostValueLabel = NodePath("BoostGauge/TabLabel")
 
-[node name="StatsBar" type="PanelContainer" parent="."]
-layout_mode = 1
-anchors_preset = 10
-anchor_right = 1.0
-offset_bottom = 80.0
-grow_horizontal = 2
+[node name="StatsBar" type="TextureRect" parent="."]
+texture_filter = 1
+layout_mode = 0
+offset_left = 24.0
+offset_top = 24.0
+offset_right = 944.0
+offset_bottom = 163.0
 mouse_filter = 2
-theme_type_variation = &"HudBar"
+texture = ExtResource("7_bar")
+expand_mode = 1
 
-[node name="Blocks" type="HBoxContainer" parent="StatsBar"]
-layout_mode = 2
-mouse_filter = 2
-theme_override_constants/separation = 8
+[node name="Dollar" type="Label" parent="StatsBar"]
+layout_mode = 0
+offset_left = 8.0
+offset_top = 8.0
+offset_right = 138.0
+offset_bottom = 124.0
+theme_override_colors/font_color = Color(1, 0.816, 0.29, 1)
+theme_override_fonts/font = ExtResource("10_bold")
+theme_override_font_sizes/font_size = 64
+text = "$"
+horizontal_alignment = 1
+vertical_alignment = 1
 
-[node name="Money" type="PanelContainer" parent="StatsBar/Blocks"]
-custom_minimum_size = Vector2(260, 0)
-layout_mode = 2
-mouse_filter = 2
-theme_type_variation = &"HudAccentBlock"
-
-[node name="VBox" type="VBoxContainer" parent="StatsBar/Blocks/Money"]
-layout_mode = 2
-mouse_filter = 2
-theme_override_constants/separation = -4
-alignment = 1
-
-[node name="Caption" type="Label" parent="StatsBar/Blocks/Money/VBox"]
-layout_mode = 2
-mouse_filter = 2
-theme_type_variation = &"HudAccentCaption"
-text = "Earnings"
-
-[node name="MoneyLabel" type="Label" parent="StatsBar/Blocks/Money/VBox" unique_id=1200040608]
-layout_mode = 2
-mouse_filter = 2
-theme_type_variation = &"HudAccentValue"
+[node name="MoneyLabel" type="Label" parent="StatsBar" unique_id=1200040608]
+layout_mode = 0
+offset_left = 165.0
+offset_top = 24.0
+offset_right = 495.0
+offset_bottom = 99.0
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_fonts/font = ExtResource("10_bold")
+theme_override_font_sizes/font_size = 42
 text = "$0"
+horizontal_alignment = 1
+vertical_alignment = 1
 
-[node name="Income" type="PanelContainer" parent="StatsBar/Blocks"]
-custom_minimum_size = Vector2(150, 0)
-layout_mode = 2
+[node name="IncomeLabel" type="RichTextLabel" parent="StatsBar"]
+layout_mode = 0
+offset_left = 515.0
+offset_top = 24.0
+offset_right = 745.0
+offset_bottom = 99.0
 mouse_filter = 2
-theme_type_variation = &"HudBlock"
+theme_override_fonts/normal_font = ExtResource("10_bold")
+theme_override_font_sizes/normal_font_size = 28
+bbcode_enabled = true
+scroll_active = false
+autowrap_mode = 0
+horizontal_alignment = 1
+vertical_alignment = 1
 
-[node name="VBox" type="VBoxContainer" parent="StatsBar/Blocks/Income"]
-layout_mode = 2
+[node name="CarsLabel" type="RichTextLabel" parent="StatsBar"]
+layout_mode = 0
+offset_left = 755.0
+offset_top = 24.0
+offset_right = 900.0
+offset_bottom = 99.0
 mouse_filter = 2
-theme_override_constants/separation = -4
-alignment = 1
+theme_override_fonts/normal_font = ExtResource("10_bold")
+theme_override_font_sizes/normal_font_size = 28
+bbcode_enabled = true
+scroll_active = false
+autowrap_mode = 0
+horizontal_alignment = 1
+vertical_alignment = 1
 
-[node name="Caption" type="Label" parent="StatsBar/Blocks/Income/VBox"]
-layout_mode = 2
+[node name="BoostGauge" type="Control" parent="."]
+texture_filter = 1
+layout_mode = 1
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -259.0
+offset_top = -190.0
+offset_right = 258.0
+offset_bottom = -27.0
+grow_horizontal = 2
+grow_vertical = 0
 mouse_filter = 2
-theme_type_variation = &"SecondaryLabel"
-text = "Per minute"
 
-[node name="IncomeLabel" type="Label" parent="StatsBar/Blocks/Income/VBox"]
-layout_mode = 2
+[node name="Empty" type="TextureRect" parent="BoostGauge"]
+layout_mode = 0
+offset_right = 517.0
+offset_bottom = 163.0
 mouse_filter = 2
-theme_type_variation = &"HudValue"
-text = "$1"
+texture = ExtResource("8_empty")
+expand_mode = 1
 
-[node name="Laps" type="PanelContainer" parent="StatsBar/Blocks"]
-custom_minimum_size = Vector2(130, 0)
-layout_mode = 2
+[node name="FillClip" type="Control" parent="BoostGauge"]
+clip_contents = true
+layout_mode = 0
+offset_right = 34.0
+offset_bottom = 163.0
 mouse_filter = 2
-theme_type_variation = &"HudBlock"
 
-[node name="VBox" type="VBoxContainer" parent="StatsBar/Blocks/Laps"]
-layout_mode = 2
+[node name="Full" type="TextureRect" parent="BoostGauge/FillClip"]
+layout_mode = 0
+offset_right = 517.0
+offset_bottom = 163.0
 mouse_filter = 2
-theme_override_constants/separation = -4
-alignment = 1
+texture = ExtResource("9_full")
+expand_mode = 1
 
-[node name="Caption" type="Label" parent="StatsBar/Blocks/Laps/VBox"]
-layout_mode = 2
+[node name="TabLabel" type="RichTextLabel" parent="BoostGauge"]
+layout_mode = 0
+offset_top = 4.0
+offset_right = 315.0
+offset_bottom = 58.0
 mouse_filter = 2
-theme_type_variation = &"SecondaryLabel"
-text = "Laps"
-
-[node name="LapsLabel" type="Label" parent="StatsBar/Blocks/Laps/VBox"]
-layout_mode = 2
-mouse_filter = 2
-theme_type_variation = &"HudValue"
-text = "0"
-
-[node name="Karts" type="PanelContainer" parent="StatsBar/Blocks"]
-custom_minimum_size = Vector2(120, 0)
-layout_mode = 2
-mouse_filter = 2
-theme_type_variation = &"HudBlock"
-
-[node name="VBox" type="VBoxContainer" parent="StatsBar/Blocks/Karts"]
-layout_mode = 2
-mouse_filter = 2
-theme_override_constants/separation = -4
-alignment = 1
-
-[node name="Caption" type="Label" parent="StatsBar/Blocks/Karts/VBox"]
-layout_mode = 2
-mouse_filter = 2
-theme_type_variation = &"SecondaryLabel"
-text = "Karts"
-
-[node name="CarsLabel" type="Label" parent="StatsBar/Blocks/Karts/VBox"]
-layout_mode = 2
-mouse_filter = 2
-theme_type_variation = &"HudValue"
-text = "1"
-
-[node name="Boost" type="PanelContainer" parent="StatsBar/Blocks"]
-custom_minimum_size = Vector2(300, 0)
-layout_mode = 2
-mouse_filter = 2
-theme_type_variation = &"HudBlock"
-
-[node name="VBox" type="VBoxContainer" parent="StatsBar/Blocks/Boost"]
-layout_mode = 2
-mouse_filter = 2
-theme_override_constants/separation = 4
-alignment = 1
-
-[node name="BoostValueLabel" type="Label" parent="StatsBar/Blocks/Boost/VBox"]
-layout_mode = 2
-mouse_filter = 2
-theme_type_variation = &"SecondaryLabel"
-text = "Field boost ready"
-
-[node name="BoostBar" type="ProgressBar" parent="StatsBar/Blocks/Boost/VBox"]
-custom_minimum_size = Vector2(0, 16)
-layout_mode = 2
-mouse_filter = 2
-max_value = 100.0
-show_percentage = false
+theme_override_fonts/normal_font = ExtResource("10_bold")
+theme_override_font_sizes/normal_font_size = 24
+bbcode_enabled = true
+scroll_active = false
+autowrap_mode = 0
+horizontal_alignment = 1
+vertical_alignment = 1
 
 [node name="HintPanel" type="PanelContainer" parent="."]
 layout_mode = 1
 anchors_preset = 2
 anchor_top = 1.0
 anchor_bottom = 1.0
-offset_left = 16.0
-offset_top = -80.0
-offset_right = 540.0
-offset_bottom = -16.0
+offset_left = 24.0
+offset_top = -96.0
+offset_right = 24.0
+offset_bottom = -24.0
 grow_vertical = 0
 mouse_filter = 2
-theme_type_variation = &"TickerPanel"
+theme_type_variation = &"DarkField"
 
 [node name="HintLabel" type="Label" parent="HintPanel"]
 layout_mode = 2
@@ -181,10 +178,10 @@ vertical_alignment = 1
 
 [node name="GoalPanel" parent="." instance=ExtResource("11_goal")]
 layout_mode = 0
-offset_left = 1320.0
-offset_top = 92.0
-offset_right = 1904.0
-offset_bottom = 192.0
+offset_left = 968.0
+offset_top = 36.0
+offset_right = 1768.0
+offset_bottom = 136.0
 
 [node name="DevPanel" type="PanelContainer" parent="."]
 visible = false
@@ -192,13 +189,12 @@ layout_mode = 1
 anchors_preset = 2
 anchor_top = 1.0
 anchor_bottom = 1.0
-offset_left = 16.0
-offset_top = -162.0
-offset_right = 560.0
-offset_bottom = -96.0
+offset_left = 24.0
+offset_top = -178.0
+offset_right = 568.0
+offset_bottom = -112.0
 grow_vertical = 0
 mouse_filter = 2
-
 [node name="DevLabel" type="Label" parent="DevPanel"]
 layout_mode = 2
 mouse_filter = 2
@@ -224,16 +220,27 @@ stretch_mode = 0
 [node name="HoverSign" type="Label" parent="UpgradesButton"]
 visible = false
 layout_mode = 0
-offset_top = 22.0
-offset_right = 268.8
-offset_bottom = 62.0
+offset_left = 12.0
+offset_top = 2.0
+offset_right = 254.0
+offset_bottom = 38.0
 mouse_filter = 2
-theme_override_colors/font_outline_color = Color(0.078431375, 0.08627451, 0.09803922, 1)
-theme_override_constants/outline_size = 8
-theme_override_font_sizes/font_size = 32
-text = "UPGRADES"
+theme_override_colors/font_shadow_color = Color(0, 0, 0, 1)
+theme_override_constants/shadow_offset_x = 3
+theme_override_constants/shadow_offset_y = 3
+theme_override_font_sizes/font_size = 28
+text = "GARAGE"
 horizontal_alignment = 1
 vertical_alignment = 1
+
+[node name="Outline" type="Panel" parent="UpgradesButton/HoverSign"]
+layout_mode = 0
+offset_left = -4.0
+offset_top = 40.0
+offset_right = 246.0
+offset_bottom = 160.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("garage_outline")
 
 [node name="KartUpgradesButton" type="TextureButton" parent="."]
 visible = false
@@ -252,16 +259,27 @@ stretch_mode = 0
 [node name="HoverSign" type="Label" parent="KartUpgradesButton"]
 visible = false
 layout_mode = 0
-offset_top = 22.0
-offset_right = 268.8
-offset_bottom = 62.0
+offset_left = 12.0
+offset_top = 2.0
+offset_right = 254.0
+offset_bottom = 38.0
 mouse_filter = 2
-theme_override_colors/font_outline_color = Color(0.078431375, 0.08627451, 0.09803922, 1)
-theme_override_constants/outline_size = 8
-theme_override_font_sizes/font_size = 32
-text = "UPGRADES"
+theme_override_colors/font_shadow_color = Color(0, 0, 0, 1)
+theme_override_constants/shadow_offset_x = 3
+theme_override_constants/shadow_offset_y = 3
+theme_override_font_sizes/font_size = 28
+text = "GARAGE"
 horizontal_alignment = 1
 vertical_alignment = 1
+
+[node name="Outline" type="Panel" parent="KartUpgradesButton/HoverSign"]
+layout_mode = 0
+offset_left = -4.0
+offset_top = 40.0
+offset_right = 246.0
+offset_bottom = 160.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("garage_outline")
 
 [node name="ClubUpgradesButton" type="TextureButton" parent="."]
 visible = false
@@ -280,16 +298,27 @@ stretch_mode = 0
 [node name="HoverSign" type="Label" parent="ClubUpgradesButton"]
 visible = false
 layout_mode = 0
-offset_top = 22.0
-offset_right = 268.8
-offset_bottom = 62.0
+offset_left = 12.0
+offset_top = 2.0
+offset_right = 254.0
+offset_bottom = 38.0
 mouse_filter = 2
-theme_override_colors/font_outline_color = Color(0.078431375, 0.08627451, 0.09803922, 1)
-theme_override_constants/outline_size = 8
-theme_override_font_sizes/font_size = 32
-text = "UPGRADES"
+theme_override_colors/font_shadow_color = Color(0, 0, 0, 1)
+theme_override_constants/shadow_offset_x = 3
+theme_override_constants/shadow_offset_y = 3
+theme_override_font_sizes/font_size = 28
+text = "GARAGE"
 horizontal_alignment = 1
 vertical_alignment = 1
+
+[node name="Outline" type="Panel" parent="ClubUpgradesButton/HoverSign"]
+layout_mode = 0
+offset_left = -4.0
+offset_top = 40.0
+offset_right = 246.0
+offset_bottom = 160.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("garage_outline")
 
 [node name="TrackViewButton" type="Button" parent="."]
 visible = false
@@ -297,10 +326,10 @@ layout_mode = 1
 anchors_preset = 1
 anchor_left = 1.0
 anchor_right = 1.0
-offset_left = -472.0
-offset_top = 12.0
-offset_right = -236.0
-offset_bottom = 64.0
+offset_left = -260.0
+offset_top = 138.0
+offset_right = -24.0
+offset_bottom = 198.0
 grow_horizontal = 0
 text = "Kart track"
 
@@ -309,12 +338,35 @@ layout_mode = 1
 anchors_preset = 1
 anchor_left = 1.0
 anchor_right = 1.0
-offset_left = -228.0
-offset_top = 12.0
+offset_left = -126.0
+offset_top = 24.0
 offset_right = -24.0
-offset_bottom = 64.0
+offset_bottom = 126.0
 grow_horizontal = 0
-text = "Settings"
+
+[node name="Line1" type="ColorRect" parent="SettingsButton"]
+layout_mode = 0
+offset_left = 27.0
+offset_top = 30.0
+offset_right = 75.0
+offset_bottom = 38.0
+mouse_filter = 2
+
+[node name="Line2" type="ColorRect" parent="SettingsButton"]
+layout_mode = 0
+offset_left = 27.0
+offset_top = 47.0
+offset_right = 75.0
+offset_bottom = 55.0
+mouse_filter = 2
+
+[node name="Line3" type="ColorRect" parent="SettingsButton"]
+layout_mode = 0
+offset_left = 27.0
+offset_top = 64.0
+offset_right = 75.0
+offset_bottom = 72.0
+mouse_filter = 2
 
 [connection signal="mouse_entered" from="UpgradesButton" to="UpgradesButton/HoverSign" method="show"]
 [connection signal="mouse_exited" from="UpgradesButton" to="UpgradesButton/HoverSign" method="hide"]
@@ -326,4 +378,4 @@ text = "Settings"
 [connection signal="mouse_exited" from="ClubUpgradesButton" to="ClubUpgradesButton/HoverSign" method="hide"]
 [connection signal="pressed" from="ClubUpgradesButton" to="." method="OnUpgradesButtonPressed"]
 [connection signal="pressed" from="TrackViewButton" to="." method="OnTrackViewButtonPressed"]
-[connection signal="pressed" from="SettingsButton" to="." method="OnSettingsButtonPressed"]
+[connection signal="pressed" from="SettingsButton" to="." method="OnMenuButtonPressed"]

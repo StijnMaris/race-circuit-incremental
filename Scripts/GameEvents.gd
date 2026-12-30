@@ -7,6 +7,7 @@ signal UpgradeRequested(upgradeData: UpgradeData)
 signal UpgradePurchased(upgradeData: UpgradeData)
 
 signal SettingsMenuButtonPressed
+signal MainMenuButtonPressed
 
 signal TrySpendCurrency(currency : GameEnums.CurrencyType, amount : int, succesCallback: Callable)
 signal CurrencyChanged(amount : int)
