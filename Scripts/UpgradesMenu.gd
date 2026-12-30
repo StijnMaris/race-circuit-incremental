@@ -214,6 +214,12 @@ func OnUpgradePurchased(upgradeData: UpgradeData) -> void:
 func _cars_on_track_of(upgradeData: UpgradeData) -> int:
 	return trackNode.call("cars_on_track_of", CarCard.class_of(upgradeData))
 
+func _is_blocked(upgradeData: UpgradeData) -> bool:
+	if trackNode == null or not _is_kart_purchase(upgradeData) or UpgradeNode.track_level_for(upgradeData) < 0:
+		return false
+	var level: int = int(_manager().levels.get(upgradeData, 0))
+	return level > 0 and level < upgradeData.maxLevel and not trackNode.call("would_race", CarCard.class_of(upgradeData))
+
 func _frame_unlocks(purchased: UpgradeData) -> void:
 	var manager := _manager()
 	if manager == null or not buttonMap.has(purchased):
@@ -347,7 +353,7 @@ func RefreshAll() -> void:
 		var upgradeNode := buttonMap.get(upgradeData) as UpgradeNode
 		if upgradeNode != null:
 			var lvl: int = int(manager.levels.get(upgradeData, 0))
-			upgradeNode.UpdateVisuals(int(tierMap.get(upgradeData, UpgradeNode.RevealTier.HIDDEN)), lvl, current_money >= _cost_of(upgradeData))
+			upgradeNode.UpdateVisuals(int(tierMap.get(upgradeData, UpgradeNode.RevealTier.HIDDEN)), lvl, current_money >= _cost_of(upgradeData), _is_blocked(upgradeData))
 			if trackNode != null and UpgradeNode.track_level_for(upgradeData) >= 0:
 				upgradeNode.set_track_use(_cars_on_track_of(upgradeData), trackNode.call("get_field_capacity"))
 			if lvl < upgradeData.maxLevel:
@@ -464,7 +470,7 @@ func OnNodePressed(node: UpgradeNode) -> void:
 			print("SMOKE zoom click_ok=1")
 
 func OnBuyButtonPressed() -> void:
-	if selected_data != null:
+	if selected_data != null and not _is_blocked(selected_data):
 		GameEvents.UpgradeRequested.emit(selected_data)
 
 func ResetView() -> void:
@@ -687,13 +693,18 @@ func _show_effects(upgradeData: UpgradeData, maxed: bool) -> void:
 		if not stats.is_empty():
 			rule += "\n" + stats
 		if not maxed and trackNode != null and not trackNode.call("has_room_for_class", CarCard.class_of(upgradeData)):
-			rule += "\nTrack is full"
+			rule += "\n" + _full_track_text(upgradeData)
 	var tip: String = _tip_text(upgradeData)
 	detailEffectHeadLabel.set_text(head)
 	detailEffectLabel.set_text(rule)
 	detailTipLabel.set_text(tip)
 	(detailTipLabel.get_parent() as Control).visible = not tip.is_empty()
 	_effect_box().visible = not rule.is_empty()
+
+func _full_track_text(upgradeData: UpgradeData) -> String:
+	if trackNode.call("would_race", CarCard.class_of(upgradeData)):
+		return "Track is full: takes the place of your slowest car"
+	return "Track is full of better cars: this one has to wait"
 
 func _tip_text(upgradeData: UpgradeData) -> String:
 	if _is_kart_purchase(upgradeData):
@@ -732,10 +743,14 @@ func _refresh_status(maxed: bool) -> void:
 	if buyButton == null:
 		return
 	var cost: int = _cost_of(selected_data)
-	buyButton.disabled = maxed or current_money < cost
+	var blocked: bool = _is_blocked(selected_data)
+	buyButton.disabled = maxed or blocked or current_money < cost
 	if maxed:
 		_set_status(&"StatusMax", "Fully upgraded")
 		buyButton.set_text("MAX")
+	elif blocked:
+		_set_status(&"StatusPoor", "Make room for more cars first")
+		buyButton.set_text("NO ROOM")
 	elif current_money >= cost:
 		_set_status(&"StatusBuy", "You can buy this")
 		buyButton.set_text("%s - $%d" % [_buy_verb(selected_data), cost])

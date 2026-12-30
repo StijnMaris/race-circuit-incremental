@@ -84,7 +84,8 @@ var _class_speed_multipliers: Dictionary = {}
 var _class_acceleration_multipliers: Dictionary = {}
 var _class_braking_multipliers: Dictionary = {}
 var _class_grip_multipliers: Dictionary = {}
-var _boost_held: bool = false
+var _boost_active: bool = false
+var _boost_charge: float = 1.0
 var _current_boost_multiplier: float = 1.0
 var _speed_step: int = 0
 
@@ -317,16 +318,37 @@ func owned_class_ids() -> Array[StringName]:
 
 
 func has_room_for_class(class_id: StringName) -> bool:
-	return cars_on_track_of(class_id) < _field_capacity
+	return _owned_on_track_of(class_id).size() < _field_capacity
+
+
+func would_race(class_id: StringName) -> bool:
+	var earning: float = _class_earning(class_id)
+	var ahead: int = 0
+	for owned: StringName in _owned_on_track_of(class_id):
+		if _class_earning(owned) >= earning:
+			ahead += 1
+	return ahead < _field_capacity
 
 
 func cars_on_track_of(class_id: StringName) -> int:
+	return mini(_owned_on_track_of(class_id).size(), _field_capacity)
+
+
+func _owned_on_track_of(class_id: StringName) -> Array[StringName]:
 	var sim: RaceSimulator = _simulator_for_class(class_id)
-	var used: int = sim.karts.size()
+	var owned: Array[StringName] = []
+	for kart in sim.karts:
+		if kart.vehicle_class != null:
+			owned.append(kart.vehicle_class.class_id)
 	for pending: StringName in _pending_pit_spawn_classes:
 		if _simulator_for_class(pending) == sim:
-			used += 1
-	return used
+			owned.append(pending)
+	return owned
+
+
+func _class_earning(class_id: StringName) -> float:
+	var preset: VehicleClassData = _preset_for_class(class_id)
+	return preset.earning() if preset != null else 0.0
 
 
 func _simulators() -> Array[RaceSimulator]:
@@ -420,14 +442,15 @@ func _record_applied_pit_values(_circuit: Dictionary) -> void:
 
 
 func _update_boost(delta: float) -> void:
-	var cinematic_active: bool = cinematic_camera != null and is_instance_valid(cinematic_camera) and cinematic_camera.is_active()
-	if cinematic_active:
-		_boost_held = false
+	if _boost_active:
+		_boost_charge = move_toward(_boost_charge, 0.0, delta / maxf(0.01, configData.boost_burst_time))
+		_boost_active = _boost_charge > 0.0
+	else:
+		_boost_charge = move_toward(_boost_charge, 1.0, delta / maxf(0.01, configData.boost_recharge_time))
 	var max_multiplier: float = 1.0
 	if configData != null:
 		max_multiplier = maxf(1.0, float(configData.boost_max_multiplier))
-	var boost_disabled: bool = _upgrades_menu_visible() or cinematic_active
-	var target: float = max_multiplier if (_boost_held and not boost_disabled) else 1.0
+	var target: float = max_multiplier if _boost_active else 1.0
 	if delta > 0.0:
 		var spool_time: float = maxf(0.01, float(configData.boost_spool_time)) if configData != null else 0.6
 		var release_time: float = maxf(0.01, float(configData.boost_release_time)) if configData != null else 0.35
@@ -455,7 +478,7 @@ func _menu_visible() -> bool:
 
 
 func _queue_pit_spawn(classId: StringName = &"") -> void:
-	_pending_pit_spawn_classes.append(classId)
+	_pending_pit_spawn_classes.append(classId if classId != &"" else DEFAULT_SPAWN_CLASS)
 	_try_spawn_pending()
 
 
@@ -467,19 +490,42 @@ func _try_spawn_pending() -> void:
 
 
 func _try_spawn_on(sim: RaceSimulator) -> void:
-	if float(_pit_spawn_cooldowns.get(sim, 0.0)) > 0.0 or sim.karts.size() >= _field_capacity:
+	if float(_pit_spawn_cooldowns.get(sim, 0.0)) > 0.0 or _level_of(sim) > _open_level:
 		return
-	if _level_of(sim) > _open_level:
+	var class_id: StringName = _best_waiting_class(sim)
+	if class_id == &"" or not _pit_exit_clear(sim):
 		return
-	for index in range(_pending_pit_spawn_classes.size()):
-		var class_id: StringName = _pending_pit_spawn_classes[index]
-		if _simulator_for_class(class_id) != sim:
-			continue
-		if _pit_exit_clear(sim):
-			_pending_pit_spawn_classes.remove_at(index)
-			_spawn_kart(true, class_id)
-			_pit_spawn_cooldowns[sim] = PIT_SPAWN_INTERVAL
+	if sim.karts.size() >= _field_capacity and not _retire_slower_kart(sim, class_id):
 		return
+	_pending_pit_spawn_classes.erase(class_id)
+	_spawn_kart(true, class_id)
+	_pit_spawn_cooldowns[sim] = PIT_SPAWN_INTERVAL
+
+
+func _best_waiting_class(sim: RaceSimulator) -> StringName:
+	var best: StringName = &""
+	for class_id: StringName in _pending_pit_spawn_classes:
+		if _simulator_for_class(class_id) == sim and (best == &"" or _class_earning(class_id) > _class_earning(best)):
+			best = class_id
+	return best
+
+
+func _retire_slower_kart(sim: RaceSimulator, class_id: StringName) -> bool:
+	var slowest: Kart = null
+	for kart in sim.karts:
+		if kart.vehicle_class != null and (slowest == null or kart.vehicle_class.earning() < slowest.vehicle_class.earning()):
+			slowest = kart
+	if slowest == null or slowest.vehicle_class.earning() >= _class_earning(class_id):
+		return false
+	if not sim._is_racing_state(slowest.state):
+		return false
+	_pending_pit_spawn_classes.append(slowest.vehicle_class.class_id)
+	sim.remove_kart(slowest)
+	slowest.process_mode = Node.PROCESS_MODE_DISABLED
+	var fade: Tween = create_tween()
+	fade.tween_property(slowest, "modulate:a", 0.0, configData.kart_retire_fade_time)
+	fade.tween_callback(slowest.queue_free)
+	return true
 
 
 func _pit_exit_clear(sim: RaceSimulator) -> bool:
@@ -935,11 +981,23 @@ func _on_pit_service_time_multiplied(service_bit: int, factor: float) -> void:
 
 
 func OnBoostButtonDown() -> void:
-	_boost_held = true
+	if _boost_charge >= 1.0 and not cinematic_camera.is_active():
+		_boost_active = true
 
 
-func OnBoostButtonUp() -> void:
-	_boost_held = false
+func get_boost_charge() -> float:
+	return _boost_charge
+
+
+func is_boosting() -> bool:
+	return _boost_active
+
+
+func has_kart_in_pits() -> bool:
+	for kart in _all_karts():
+		if kart.state == GameEnums.GuideState.PIT_ENTRY or kart.state == GameEnums.GuideState.PIT_STOP:
+			return true
+	return false
 
 
 func OnSwitchTrackButtonPressed() -> void:

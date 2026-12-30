@@ -1,0 +1,41 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://Scripts/GoalPanel.gd" id="1_goal"]
+[ext_resource type="FontFile" uid="uid://cmv3yxhhac4mx" path="res://Resources/UI/fonts/Silkscreen-Bold.ttf" id="2_bold"]
+
+[node name="GoalPanel" type="PanelContainer" node_paths=PackedStringArray("step_label", "goal_label", "progress_bar")]
+offset_left = 968.0
+offset_top = 36.0
+offset_right = 1768.0
+offset_bottom = 136.0
+mouse_filter = 2
+theme_type_variation = &"DarkField"
+script = ExtResource("1_goal")
+step_label = NodePath("VBox/StepLabel")
+goal_label = NodePath("VBox/GoalLabel")
+progress_bar = NodePath("VBox/ProgressBar")
+
+[node name="VBox" type="VBoxContainer" parent="."]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 6
+
+[node name="StepLabel" type="Label" parent="VBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_fonts/font = ExtResource("2_bold")
+theme_override_font_sizes/font_size = 24
+text = "NEXT: CLUB TRACK  $0 / $200"
+
+[node name="ProgressBar" type="ProgressBar" parent="VBox"]
+custom_minimum_size = Vector2(0, 12)
+layout_mode = 2
+mouse_filter = 2
+show_percentage = false
+
+[node name="GoalLabel" type="Label" parent="VBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"SecondaryLabel"
+text = "Save up for it"

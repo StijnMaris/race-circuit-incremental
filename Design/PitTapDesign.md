@@ -45,6 +45,8 @@ same kart. It does not add a new income source.
 ## Decisions
 
 - Decided (chat 2026-12-20): the click lives in the pit (variant D); the boost is dropped.
+  Changed 2026-12-30: boost stays as a short burst with a recharge, because the first pit
+  stop only comes after about five minutes.
 - Decided: the interaction is anchored at the station, not in a HUD panel, because the
   visual reward must be where the click is.
 - Decided: timing by closing ring, not by a bar.

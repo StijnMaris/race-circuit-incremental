@@ -1,5 +1,6 @@
 extends Control
 
+const PIT_HINT_TEXT: String = "A kart is in the pits!\nClick it when the rings meet to send it straight out"
 const STATS_POLL_INTERVAL: float = 0.25
 const MONEY_FLASH_DURATION: float = 0.8
 const TRACK_NAMES: Array[String] = ["Kart track", "Club track", "GP track"]
@@ -18,6 +19,7 @@ const MONEY_FLASH: Color = Color(0.9, 0.07, 0.1)
 @onready var follow_info_panel: FollowInfoPanel = $FollowInfoPanel
 @onready var stats_panel: Control = get_node_or_null("StatsBar") as Control
 @onready var hint_panel: Control = get_node_or_null("HintPanel") as Control
+@onready var goal_panel: GoalPanel = get_node_or_null("GoalPanel") as GoalPanel
 @onready var settings_button: Control = get_node_or_null("SettingsButton") as Control
 
 @onready var upgrades_button: Control = get_node_or_null("UpgradesButton") as Control
@@ -31,6 +33,8 @@ var track_node: Node = null
 var _economy: Economy = null
 var _hint_label: Label = null
 var _default_hint_text: String = ""
+var _follow_hint_text: String = ""
+var _pit_tap_learned: bool = false
 var laps: int = 0
 var poll_time: float = 0.0
 var last_boost_text: String = ""
@@ -64,6 +68,7 @@ func _ready() -> void:
 	GameEvents.PassBonusPaid.connect(OnPassBonusPaid)
 	GameEvents.LapPayPaid.connect(_show_pay)
 	GameEvents.PitPayPaid.connect(_show_pay)
+	GameEvents.PitTapResolved.connect(_on_pit_tap_resolved)
 	GameEvents.UpgradesMenuVisibilityChanged.connect(OnUpgradesMenuVisibilityChanged)
 	GameEvents.TrackViewChanged.connect(_update_track_view_button)
 	_update_track_view_button()
@@ -107,6 +112,8 @@ func OnUpgradesMenuVisibilityChanged(is_open: bool) -> void:
 		_popup_layer.visible = hud_visible
 	if hint_panel != null:
 		hint_panel.visible = hud_visible
+	if goal_panel != null:
+		goal_panel.set_suppressed(is_open)
 	if settings_button != null:
 		settings_button.visible = hud_visible
 	_update_track_view_button()
@@ -124,6 +131,7 @@ func _process(delta: float) -> void:
 		poll_time = 0.0
 		_update_car_count()
 		_update_income_label()
+		_update_hint()
 	_update_boost_meter()
 	_pin_garage_to_world()
 
@@ -208,20 +216,32 @@ func _update_car_count() -> void:
 func _update_boost_meter() -> void:
 	if boostBar == null or track_node == null:
 		return
-	var value: float = float(track_node.get("_current_boost_multiplier"))
-	var max_value: float = 2.0
-	var config = track_node.get("configData")
-	if config != null:
-		max_value = maxf(1.0, float(config.get("boost_max_multiplier")))
-	var frac: float = 0.0
-	if max_value > 1.0:
-		frac = clampf((value - 1.0) / (max_value - 1.0), 0.0, 1.0)
+	var frac: float = track_node.get_boost_charge()
 	boostBar.value = frac * 100.0
 	if boostValueLabel != null:
-		var text: String = "Field boost x%.2f" % value
+		var text: String = "Field boost %s" % _boost_state_text(frac)
 		if text != last_boost_text:
 			last_boost_text = text
 			boostValueLabel.set_text(text)
+
+func _boost_state_text(charge: float) -> String:
+	if track_node.is_boosting():
+		return "x%.2f" % float(track_node.get("_current_boost_multiplier"))
+	return "ready" if charge >= 1.0 else "%d%%" % floori(charge * 100.0)
+
+func _on_pit_tap_resolved(_vehicle: Node2D, perfect: bool) -> void:
+	_pit_tap_learned = _pit_tap_learned or perfect
+
+func _update_hint() -> void:
+	if _hint_label == null:
+		return
+	var text: String = _default_hint_text
+	if not _follow_hint_text.is_empty():
+		text = _follow_hint_text
+	elif not _pit_tap_learned and track_node != null and track_node.has_kart_in_pits():
+		text = PIT_HINT_TEXT
+	if _hint_label.text != text:
+		_hint_label.text = text
 
 func _on_cinematic_mode_changed(active: bool, focus: Variant) -> void:
 	_set_garage_clickable(not active)
@@ -233,11 +253,10 @@ func _on_cinematic_mode_changed(active: bool, focus: Variant) -> void:
 			var vc: Variant = focus.get("vehicle_class")
 			if vc != null:
 				class_id = str(vc.get("class_id"))
-		if _hint_label != null:
-			_hint_label.text = "Following: %s - Esc to exit" % class_id
+		_follow_hint_text = "Following: %s - Esc to exit" % class_id
 	else:
-		if _hint_label != null:
-			_hint_label.text = _default_hint_text
+		_follow_hint_text = ""
+	_update_hint()
 
 func OnUpgradesButtonPressed() -> void:
 	GameEvents.UpgradesMenuButtonPressed.emit()

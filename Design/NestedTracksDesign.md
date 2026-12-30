@@ -105,9 +105,13 @@ Mugello.
 
 ## Alternatives considered
 
-- **Swap on full** (a new kart replaces the slowest one on a single track) - not
+- **Swap on full** (a new kart replaces the slowest one on a single track) - now used
+  per track (user, 2026-12-30), because separate tracks still sold more cars than fit.
+  First reason against it: not
   picked; it removes the queue but adds no sense of growth.
-- **Pay per class** (faster classes earn more per lap) - not picked; the pay rate
+- **Pay per class** (faster classes earn more per lap) - now used for the GP cars
+  (user, 2026-12-30), because a Formula 1 took 86 minutes to earn its price back.
+  First reason against it: the pay rate
   per track covers the same gap and keeps the "no class multiplier" decision.
 
 ## First test

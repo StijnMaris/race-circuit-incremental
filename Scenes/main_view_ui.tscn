@@ -3,6 +3,7 @@
 [ext_resource type="Script" uid="uid://cdpkpwlygvmmh" path="res://Scripts/MainViewUi.gd" id="1_h2o1d"]
 [ext_resource type="Texture2D" uid="uid://xoib7mqi50ta" path="res://Content/Art/pitbuilding.png" id="3_qvblb"]
 [ext_resource type="PackedScene" path="res://Scenes/FollowInfoPanel.tscn" id="6_info"]
+[ext_resource type="PackedScene" path="res://Scenes/GoalPanel.tscn" id="11_goal"]
 
 [node name="MainViewUI" type="Control" unique_id=404038304 node_paths=PackedStringArray("moneyLabel", "lapsLabel", "incomeLabel", "carsLabel", "boostBar", "boostValueLabel")]
 z_index = 10
@@ -148,7 +149,7 @@ alignment = 1
 layout_mode = 2
 mouse_filter = 2
 theme_type_variation = &"SecondaryLabel"
-text = "Field boost x1.00"
+text = "Field boost ready"
 
 [node name="BoostBar" type="ProgressBar" parent="StatsBar/Blocks/Boost/VBox"]
 custom_minimum_size = Vector2(0, 16)
@@ -174,9 +175,16 @@ theme_type_variation = &"TickerPanel"
 layout_mode = 2
 mouse_filter = 2
 theme_type_variation = &"SecondaryLabel"
-text = "Hold to boost the field
+text = "Click the track to boost the field
 Click the garage to buy karts and parts"
 vertical_alignment = 1
+
+[node name="GoalPanel" parent="." instance=ExtResource("11_goal")]
+layout_mode = 0
+offset_left = 1320.0
+offset_top = 92.0
+offset_right = 1904.0
+offset_bottom = 192.0
 
 [node name="DevPanel" type="PanelContainer" parent="."]
 visible = false

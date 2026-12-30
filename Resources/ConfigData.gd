@@ -5,9 +5,12 @@ extends Resource
 @export var baseCarAcceleration = 60.0
 @export var baseCarAccelerationTime = 0.5
 @export var field_cap_base: int = 8
+@export var kart_retire_fade_time: float = 0.5
 @export var boost_max_multiplier: float = 2.0
 @export var boost_spool_time: float = 0.6
 @export var boost_release_time: float = 0.35
+@export var boost_burst_time: float = 4.0
+@export var boost_recharge_time: float = 20.0
 @export var base_pay_rate_per_px: float = 0.0007
 @export var pass_bonus_amount: int = 1
 @export var pass_kerb_allowance: float = 8.0

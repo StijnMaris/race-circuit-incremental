@@ -199,8 +199,7 @@ func _run() -> void:
 	var boosted_karts: Array = simulator.get("karts")
 	var spawned_kart: Node2D = boosted_karts[boosted_karts.size() - 1]
 	print("SMOKE boost mid_spawn multiplier=", snappedf(float(spawned_kart.get("boost_multiplier")), 0.01), " karts=", boosted_karts.size())
-	track.call("OnBoostButtonUp")
-	await get_tree().create_timer(0.8).timeout
+	await get_tree().create_timer(float(track.configData.boost_burst_time)).timeout
 	print("SMOKE boost released multiplier=", snappedf(float(boost_kart.get("boost_multiplier")), 0.01), " spawned=", snappedf(float(spawned_kart.get("boost_multiplier")), 0.01))
 	var risk_kart: Node2D = boost_kart
 	for candidate in boosted_karts:

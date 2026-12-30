@@ -136,7 +136,7 @@ func _run() -> void:
 
 	await _click_kart(track, world_root, kart0, cam)
 	_check("click_kart_active", _is_active(cam), "active=%s" % _is_active(cam))
-	_check("click_kart_no_boost", not bool(track.get("_boost_held")) and _boost_max_dev <= 0.001, "_boost_held=%s max_boost_deviation=%s" % [track.get("_boost_held"), _boost_max_dev])
+	_check("click_kart_no_boost", not track.is_boosting() and _boost_max_dev <= 0.001, "is_boosting=%s max_boost_deviation=%s" % [track.is_boosting(), _boost_max_dev])
 	var target_first: Variant = cam.get("_target")
 
 	await _frames(2)

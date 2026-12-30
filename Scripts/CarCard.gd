@@ -36,7 +36,7 @@ static func previous_class(upgrade: UpgradeData) -> StringName:
 
 
 static func per_minute(car: VehicleClassData, income_tier: float) -> float:
-	return car.paid_px_per_sec * car.pay_multiplier * CONFIG.base_pay_rate_per_px * income_tier * 60.0
+	return car.earning() * CONFIG.base_pay_rate_per_px * income_tier * 60.0
 
 
 static func money(amount: float) -> String:

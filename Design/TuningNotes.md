@@ -209,7 +209,8 @@ Corner pins for the shared racing line, found from the centre-line shape alone (
 - **_spawn_kart(true)**: the starting kart rolls out of the pit lane like every bought kart.
 - **_process caveat**: if the upgrades menu stays open a long time, a bought kart is silently delayed until it closes. A "kart waiting in pits" indicator or a max-delay spawn is a noted TBD; do not add UI here.
 - **_sync_pit_geometry**: live tuning (inspector edits with F1 debug on). A cheap equality check per frame re-pushes pit values to the simulator and redraws the debug overlay only when one changed. Procedural circuits always use the generic values.
-- **_update_boost**: the multiplier spools up to `ConfigData.boost_max_multiplier` over `boost_spool_time`, then releases back to 1.0 over `boost_release_time`. It is assigned absolutely to every kart each frame, never multiplied or divided, so karts spawned mid-boost join at the current level and release can never leave a kart stuck below 1.0. `_boost_held` is driven by the track button's button_down / button_up. Boost is unavailable while the cinematic camera is active.
+- **_update_boost**: the multiplier spools up to `ConfigData.boost_max_multiplier` over `boost_spool_time`, then releases back to 1.0 over `boost_release_time`. It is assigned absolutely to every kart each frame, never multiplied or divided, so karts spawned mid-boost join at the current level and release can never leave a kart stuck below 1.0. One click on the track starts a burst (`boost_burst_time`, 4 s) when the charge is full; the charge then refills over `boost_recharge_time` (20 s). Holding boost all the time raised income by about 93% on the kart track and 64% on the club track, so it was the best way to play; the burst is at most about 15%. A burst cannot start while the cinematic camera is active.
+- **Full tracks (_try_spawn_on, _retire_slower_kart)**: the best waiting car goes first. On a full track it takes the place of the slowest-earning car, which fades out and waits until there is room. Cars in the pits, spinning or making a mistake are not replaced until they race again. Loading a save uses the same rule, so the best cars race. `would_race` tells the shop whether one more car would get a place; the shop blocks further levels of a car that would only wait, but always sells the first one because it may unlock others.
 - **_input camera picking**: the full-screen boost button always sits under the cursor but must not block camera picking on the track beneath it (hence the `hovered != _track_background` guard).
 - **_place_kart_at_guide**: the simulator sits under WorldRoot, which is identity while building and placing, so local coords match slice world positions. The body starts exactly on the guide so its own track position matches on the first tick.
 - **_build_current_authored_circuit**: all three authored curves are centre lines traced from their background images (Mugello's was re-traced from the paint after the old hand-authored racing line sat off the road centre), so `trackCurveIsRacingLine` stays false. The builder's racing-line centre derivation remains available for a future authored racing-line curve. The simulator road (22 px half-width) is deliberately wider than the paint, so the painted half-width is passed separately as the lane edge: outer cruise lanes stay inset from the painted edge by at least half the biggest car's width (see `CircuitBuilder._compute_paths`).
@@ -393,7 +394,7 @@ Corner pins for the shared racing line, found from the centre-line shape alone (
 - **Economy branch (2026-12-27)**: 12 upgrades with saveID prefix `Eco`, all growing from Sponsor Stickers.
   - Lap pay bonuses add up (+300% in total, so 4x) and multiply the Better Base Pay tier.
   - Pit stop pay is a share (21% in total) of the lap pay that car earned since its last stop, never a fixed fee, so longer stints do not lower income. The Perfect Stop prize is a flat extra.
-  - `UpgradeData.cost_at(level)` = baseCost x costGrowth ^ level. costGrowth 1 keeps the price flat, as for cars.
+  - `UpgradeData.cost_at(level)` = baseCost x costGrowth ^ level. Every upgrade with more than one level must cost more each time (user, 2026-12-30): cars grow 1.3 per level, Junk Karts 1.5 because 1.3 rounds two levels to the same price. Cars stop at 5 levels.
   - Measured per minute with only lap pay tier 1, mistakes off (`Tests/diag_income_mix.tscn`): 6 karts $13, 3 passes, 1 stop; 24 cars on three tracks $172, 16 passes, 13 stops; 43 cars $344, 128 passes, 20 stops.
   - Prices of all GP track cars and kits were doubled to make up for the extra income. Estimated minutes (`Tests/diag_price_pacing.tscn`, always buys the cheapest upgrade, ignores pace gains and pit queues), before -> after: first Formula 1 198 -> 188 and whole tree 225 -> 266 with one car per type; 99 -> 81 and 112 -> 105 with six per type.
 
@@ -499,7 +500,9 @@ Corner pins for the shared racing line, found from the centre-line shape alone (
 - **Chequer strip**: a racing-red / white strip across the top edge of TopLeftPanel, built as a sibling overlay (not a PanelContainer child, which would be stretched into the content rect) and offset from the panel's position. Presentation only. It sits inside the panel's 2 px border, flush under the top border, 2 px clear of the side borders (4 px inset), 2 px above the content rect; 44 blocks x 8 px = 352 px inside the 360 px panel.
 - **OnUpgradesMenuVisibilityChanged**: the garage covers the whole screen, so the HUD panels are hidden while it is open and restored when it closes.
 - **_unhandled_input**: debug-only dev key list (F1..F5), hidden by default. It toggles independently of Track.gd's F1 debug drawer without consuming the key event.
-- **_update_boost_meter**: reads Track's boost spool value (1.0 up to `ConfigData.boost_max_multiplier`) without touching Track.gd.
+- **_update_boost_meter**: the gauge shows the boost charge from `Track.get_boost_charge()`; the tab reads READY, the multiplier during a burst, or the charge in percent.
+- **_update_hint**: while a kart is in the pits the hint explains the pit tap, until the first perfect tap of the session.
+- **GoalPanel**: shows the next unbought step on the way to the first unowned goal in `GOAL_IDS`.
 
 ## Garage look (UpgradeButton, UpgradesMenu, GarageRopes, wall.gdshader)
 
@@ -592,4 +595,4 @@ Paid lap length (authored_lap_length x lap_pay_multiplier) divided by a solo lap
 
 ### pay_multiplier
 
-Extra lap pay for one class, used where price order and earnings order disagreed without wanting to change lap times: LMP2 1.1 (costs more than F2), Hypercar 1.25 (costs more than MP4/4).
+Extra lap pay for one class, so dearer cars are worth their price without changing lap times. GP cars: GT3 1.5, Formula 2 2.0, LMP2 2.4, MP4/4 2.5, Hypercar 3.6, Formula 1 3.4. The first car of a type then pays its price back in 17 to 25 minutes at base pay (before this it was 25 minutes for a GT3 and 86 for a Formula 1). `earning()` (paid_px_per_sec x pay_multiplier) also decides which cars race on a full track, so keep it in the same order as the prices.

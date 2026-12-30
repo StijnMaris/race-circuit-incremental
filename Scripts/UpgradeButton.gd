@@ -15,7 +15,8 @@ enum Look {
 	UNKNOWN,
 	MAXED,
 	POOR,
-	BUY
+	BUY,
+	BLOCKED
 }
 
 const CARD_SIZE := Vector2(216, 244)
@@ -61,13 +62,14 @@ var upgradeData: UpgradeData
 var tier: int = RevealTier.HIDDEN
 var level: int = 0
 var can_afford: bool = false
+var is_blocked: bool = false
 var is_hovered: bool = false
 var is_selected: bool = false
 
 var cluster_owned: bool = false
 
 var _previous_tier: int = RevealTier.HIDDEN
-var _shown_content := Vector3i(-1, -1, -1)
+var _shown_content := Vector4i(-1, -1, -1, -1)
 var _flare_tween: Tween = null
 var _look: Look = Look.UNKNOWN
 var _card_style: StringName = &"CardLocked"
@@ -118,7 +120,7 @@ func _on_pressed() -> void:
 		return
 	if upgradeData == null:
 		return
-	if level >= upgradeData.maxLevel:
+	if level >= upgradeData.maxLevel or is_blocked:
 		return
 	GameEvents.UpgradeRequested.emit(upgradeData)
 
@@ -137,11 +139,12 @@ func SetSelected(value: bool) -> void:
 	is_selected = value
 	_apply_style()
 
-func UpdateVisuals(new_tier: int, button_level: int, afford: bool) -> void:
+func UpdateVisuals(new_tier: int, button_level: int, afford: bool, blocked: bool = false) -> void:
 	var old_tier: int = _previous_tier
 	tier = new_tier
 	level = button_level
 	can_afford = afford
+	is_blocked = blocked
 	if not is_node_ready():
 		return
 	visible = tier != RevealTier.HIDDEN
@@ -161,7 +164,7 @@ func _render_tier() -> int:
 	return tier
 
 func _show_content(render_tier: int) -> void:
-	var content := Vector3i(render_tier, level, int(can_afford))
+	var content := Vector4i(render_tier, level, int(can_afford), int(is_blocked))
 	if content == _shown_content:
 		return
 	_shown_content = content
@@ -169,7 +172,7 @@ func _show_content(render_tier: int) -> void:
 	var unknown: bool = _look == Look.UNKNOWN
 
 	textureButtonNode.texture_normal = _icon_for(upgradeData)
-	textureButtonNode.material = poorMaterial if _look == Look.POOR else null
+	textureButtonNode.material = poorMaterial if _look in [Look.POOR, Look.BLOCKED] else null
 	stripeNode.color = class_color_for(upgradeData)
 	fillNode.visible = _look == Look.POOR
 
@@ -182,6 +185,8 @@ func _show_content(render_tier: int) -> void:
 			_show_state(&"CardMax", &"BandMax", &"band_max", "MAX", pinBrown)
 		Look.POOR:
 			_show_state(&"CardNormal", &"BandPoor", &"band_poor", "$%d" % upgradeData.cost_at(level), pinRed)
+		Look.BLOCKED:
+			_show_state(&"CardNormal", &"BandPoor", &"band_poor", "NO ROOM", pinRed)
 		Look.BUY:
 			_show_state(&"CardBuy", &"BandBuy", &"band_buy", "BUY $%d" % upgradeData.cost_at(level), pinGreen)
 	_fit_band(unknown)
@@ -193,6 +198,8 @@ func _look_for(render_tier: int) -> Look:
 		return Look.UNKNOWN
 	if level >= upgradeData.maxLevel:
 		return Look.MAXED
+	if is_blocked:
+		return Look.BLOCKED
 	return Look.BUY if can_afford else Look.POOR
 
 func set_far(value: bool) -> void:
@@ -210,7 +217,7 @@ func _apply_distance() -> void:
 	pipsNode.visible = not _far and not unknown
 	stripeNode.visible = not _far and not unknown
 	trackTagNode.visible = not _far and _shows_tag
-	textureButtonNode.visible = not unknown and (not _far or _look == Look.POOR)
+	textureButtonNode.visible = not unknown and (not _far or _look in [Look.POOR, Look.BLOCKED])
 	questionNode.visible = unknown
 	var icon_rect: Rect2 = FAR_ICON_RECT if _far else ICON_RECT
 	textureButtonNode.position = icon_rect.position
@@ -235,7 +242,7 @@ func _show_name() -> void:
 		Look.MAXED:
 			upgradeNameNode.add_theme_color_override("font_color", upgradeNameNode.get_theme_color(&"name_max", &"Garage"))
 			upgradeNameNode.add_theme_color_override("font_shadow_color", upgradeNameNode.get_theme_color(&"name_max_shadow", &"Garage"))
-		Look.POOR:
+		Look.POOR, Look.BLOCKED:
 			upgradeNameNode.add_theme_color_override("font_color", upgradeNameNode.get_theme_color(&"price_locked", &"Garage"))
 	_fit_name()
 
@@ -315,7 +322,7 @@ func _update_track_tag(render_tier: int) -> void:
 
 func set_track_use(used: int, limit: int) -> void:
 	var short_name: String = TRACK_SHORT_NAMES[track_level_for(upgradeData)]
-	trackTagNode.text = "%s FULL" % short_name if used >= limit else "%s %d/%d" % [short_name, used, limit]
+	trackTagNode.text = "%s FULL" % short_name if is_blocked else "%s %d/%d" % [short_name, used, limit]
 
 func _apply_style() -> void:
 	if cardNode == null or not is_node_ready():

@@ -20,3 +20,7 @@ extends Resource
 @export var line_apex_shift: float = 0.0
 @export_range(0.0, 1.0) var line_variation: float = 0.5
 @export_range(0.5, 3.0) var visual_scale: float = 1.0
+
+
+func earning() -> float:
+	return paid_px_per_sec * pay_multiplier

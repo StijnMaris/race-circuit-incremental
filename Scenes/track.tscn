@@ -89,5 +89,4 @@ theme_override_font_sizes/font_size = 20
 text = "Track: Mugello >"
 
 [connection signal="button_down" from="TextureButton" to="." method="OnBoostButtonDown"]
-[connection signal="button_up" from="TextureButton" to="." method="OnBoostButtonUp"]
 [connection signal="pressed" from="SwitchTrackButton" to="." method="OnSwitchTrackButtonPressed"]
