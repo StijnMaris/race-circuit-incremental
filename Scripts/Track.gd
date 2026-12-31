@@ -328,10 +328,18 @@ func has_room_for_class(class_id: StringName) -> bool:
 
 
 func would_race(class_id: StringName) -> bool:
-	var earning: float = _class_earning(class_id)
+	return _earns_a_place(class_id, _class_earning(class_id))
+
+
+func would_race_with_stat_bonus(class_id: StringName, stat_bonus: float) -> bool:
+	var preset: VehicleClassData = _preset_for_class(class_id)
+	return preset != null and _earns_a_place(class_id, preset.earning(stat_bonus))
+
+
+func _earns_a_place(class_id: StringName, earning: float) -> bool:
 	var ahead: int = 0
 	for owned: StringName in _owned_on_track_of(class_id):
-		if _class_earning(owned) >= earning:
+		if owned == class_id or _class_earning(owned) >= earning:
 			ahead += 1
 	return ahead < _field_capacity
 

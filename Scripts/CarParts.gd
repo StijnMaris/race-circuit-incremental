@@ -49,3 +49,15 @@ static func _grant_first_tiers(levels: Dictionary, upgrades: Array[UpgradeData],
 
 static func _has_any(upgrade: UpgradeData, stats: Array[GameEnums.AttributeType]) -> bool:
 	return upgrade.effects.any(func(effect: UpgradeEffect) -> bool: return stats.has(effect.attributeType))
+
+
+static func max_stat_bonus(class_id: StringName, upgrades: Array[UpgradeData]) -> float:
+	var stats: Array[GameEnums.AttributeType] = GO_STATS + CORNER_STATS
+	var percent: float = 0.0
+	for upgrade in upgrades:
+		if not is_part(upgrade) or UpgradeTreeLayout.group_key(upgrade) != class_id:
+			continue
+		for effect in upgrade.effects:
+			if stats.has(effect.attributeType):
+				percent += effect.valuePerLevel * upgrade.maxLevel
+	return percent / 100.0 / stats.size()

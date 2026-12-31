@@ -757,7 +757,7 @@ func _refresh_status(maxed: bool) -> void:
 		_set_status(&"StatusMax", "Fully upgraded")
 		buyButton.set_text("MAX")
 	elif blocked:
-		_set_status(&"StatusPoor", "Upgrade this car or make room for more")
+		_set_status(&"StatusPoor", _blocked_text(selected_data))
 		buyButton.set_text("NO ROOM")
 	elif current_money >= cost:
 		_set_status(&"StatusBuy", "You can buy this")
@@ -765,6 +765,12 @@ func _refresh_status(maxed: bool) -> void:
 	else:
 		_set_status(&"StatusPoor", "$%d more needed" % (cost - current_money))
 		buyButton.set_text("$%d" % cost)
+
+func _blocked_text(upgradeData: UpgradeData) -> String:
+	var class_id: StringName = CarCard.class_of(upgradeData)
+	if trackNode.call("would_race_with_stat_bonus", class_id, CarParts.max_stat_bonus(class_id, _manager().GetUpgrades())):
+		return "Upgrade this car or make room for more"
+	return "Make room for more cars first"
 
 func _panel_content_size() -> Vector2:
 	var style: StyleBox = detailPanel.get_theme_stylebox(&"panel")
