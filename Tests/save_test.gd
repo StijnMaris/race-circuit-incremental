@@ -114,6 +114,7 @@ func _run() -> void:
 	await _test_menu_flow()
 	await _test_round_trip()
 	await _test_copy_and_backup()
+	await _test_old_kits()
 	await _test_bad_files()
 	await _test_active_slot_removed()
 
@@ -211,6 +212,32 @@ func _test_bad_files() -> void:
 	_node("SaveManager").save_now()
 	_check("newer save not changed", _file_text(3) == newer_text)
 	_check("newer save not played", SaveManager.active_slot == 0)
+
+func _test_old_kits() -> void:
+	var upgrades: Dictionary = {"BasePayStep": 1, "ClubTrack": 1, "GPTrack": 1}
+	for car: String in ["Junk", "Rental", "Sport", "MX5", "S2000", "GT4", "Formula4", "Super", "GT3", "LMP2", "Hypercar", "Formula2", "MP4", "Formula1"]:
+		upgrades["BuyNext" + car] = 1
+		upgrades[car + "Power"] = 1
+		upgrades[car + "Corner"] = 1
+	SaveManager.write_slot(3, {"version": 1, "money": 5, "circuit": "Mugello", "upgrades": upgrades})
+	await _boot(3)
+	var levels: Dictionary = _manager().export_levels()
+	var parts: int = 0
+	for data in _manager().upgradeDatabase.upgrades:
+		if CarParts.is_part(data) and int(_manager().levels[data]) > 0:
+			parts += 1
+			_check("%s starts at tier 1" % data.saveID, int(_manager().levels[data]) == 1)
+			_check("%s is reachable" % data.saveID, _manager().isUnlocked(data))
+	_check("kits became parts", parts >= 14 * 4)
+	for save_id: String in upgrades:
+		if save_id.ends_with("Power") or save_id.ends_with("Corner"):
+			_check("%s is gone" % save_id, not levels.has(save_id))
+		else:
+			_check("%s is kept" % save_id, int(levels.get(save_id, 0)) == 1)
+	_check("money is kept", _node("Economy").currentMoney >= 5 and _node("Economy").currentMoney < 100)
+	_node("SaveManager").save_now()
+	_check("saved as version 2", SaveManager.read_slot(3)["data"]["version"] == 2)
+	SaveManager.delete_slot(3)
 
 func _test_active_slot_removed() -> void:
 	await _boot(2)

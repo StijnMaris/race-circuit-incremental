@@ -1,0 +1,51 @@
+class_name CarParts
+extends RefCounted
+
+const GO_STATS: Array[GameEnums.AttributeType] = [GameEnums.AttributeType.CAR_SPEED, GameEnums.AttributeType.CAR_ACCELERATION]
+const CORNER_STATS: Array[GameEnums.AttributeType] = [GameEnums.AttributeType.CAR_BRAKING, GameEnums.AttributeType.CAR_GRIP]
+const RETIRED_KITS: Dictionary = {
+	"Junk": &"JunkKart",
+	"Rental": &"RentalKart",
+	"Sport": &"SportKart",
+	"MX5": &"MX5",
+	"S2000": &"S2000",
+	"GT4": &"GT4",
+	"Formula4": &"Formula4",
+	"Super": &"SuperKart",
+	"GT3": &"GT3",
+	"LMP2": &"LMP2",
+	"Hypercar": &"Hypercar",
+	"Formula2": &"Formula2",
+	"MP4": &"MP4_4",
+	"Formula1": &"Formula1",
+}
+
+
+static func is_part(upgrade: UpgradeData) -> bool:
+	return not upgrade.tierNames.is_empty()
+
+
+static func convert_kits(saved: Dictionary, upgrades: Array[UpgradeData]) -> Dictionary:
+	var levels: Dictionary = saved.duplicate()
+	for prefix: String in RETIRED_KITS:
+		for is_corner: bool in [false, true]:
+			var kit_id: String = prefix + ("Corner" if is_corner else "Power")
+			var owned: bool = int(levels.get(kit_id, 0)) > 0
+			levels.erase(kit_id)
+			if owned:
+				_grant_first_tiers(levels, upgrades, RETIRED_KITS[prefix], is_corner)
+	return levels
+
+
+static func _grant_first_tiers(levels: Dictionary, upgrades: Array[UpgradeData], class_id: StringName, is_corner: bool) -> void:
+	for upgrade in upgrades:
+		if not is_part(upgrade) or UpgradeTreeLayout.group_key(upgrade) != class_id:
+			continue
+		var is_corner_part: bool = _has_any(upgrade, CORNER_STATS)
+		if is_corner_part == is_corner and (is_corner_part or _has_any(upgrade, GO_STATS)):
+			var save_id := String(upgrade.saveID)
+			levels[save_id] = maxi(int(levels.get(save_id, 0)), 1)
+
+
+static func _has_any(upgrade: UpgradeData, stats: Array[GameEnums.AttributeType]) -> bool:
+	return upgrade.effects.any(func(effect: UpgradeEffect) -> bool: return stats.has(effect.attributeType))

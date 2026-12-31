@@ -4,7 +4,7 @@ signal reload_requested
 
 enum SlotState { EMPTY, USED, DAMAGED, TOO_NEW }
 
-const VERSION: int = 1
+const VERSION: int = 2
 const SLOT_COUNT: int = 3
 const AUTOSAVE_MSEC: int = 120000
 const SECTION: String = "save"
@@ -147,7 +147,8 @@ func _load_slot(slot: int) -> void:
 	var data: Dictionary = saved["data"]
 	if not data.is_empty():
 		track.restore_circuit(str(data.get("circuit", "")))
-		_upgrade_manager().restore_levels(_with_needed_tracks(data["upgrades"]))
+		var levels: Dictionary = CarParts.convert_kits(data["upgrades"], _upgrade_manager().GetUpgrades())
+		_upgrade_manager().restore_levels(_with_needed_tracks(levels))
 		track.finish_track_reveal()
 		economy.restore_money(data["money"])
 	active_slot = slot

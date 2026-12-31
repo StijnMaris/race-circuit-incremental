@@ -1,6 +1,24 @@
 extends Node
 
 const DT: float = RaceSimulator.FIXED_DT
+const PARTS_PER_CAR: int = 5
+const TIERS: int = 3
+const STAT_TOTALS: Dictionary = {
+	&"JunkKart": 30.0, &"RentalKart": 39.0, &"SportKart": 15.0, &"MX5": 24.0, &"S2000": 15.0,
+	&"GT4": 30.0, &"Formula4": 13.5, &"SuperKart": 15.0, &"GT3": 18.0, &"LMP2": 13.5,
+	&"Hypercar": 18.0, &"Formula2": 15.0, &"MP4_4": 15.0, &"Formula1": 15.0,
+}
+const TIER_1_PRICES: Dictionary = {
+	&"JunkKart": 2, &"RentalKart": 3, &"SportKart": 6, &"MX5": 15, &"S2000": 12,
+	&"GT4": 30, &"Formula4": 26, &"SuperKart": 26, &"GT3": 55, &"LMP2": 105,
+	&"Hypercar": 230, &"Formula2": 135, &"MP4_4": 160, &"Formula1": 285,
+}
+const RACE_STATS: Array[GameEnums.AttributeType] = [
+	GameEnums.AttributeType.CAR_SPEED,
+	GameEnums.AttributeType.CAR_ACCELERATION,
+	GameEnums.AttributeType.CAR_BRAKING,
+	GameEnums.AttributeType.CAR_GRIP,
+]
 
 var _failures: int = 0
 var _track: Node
@@ -31,6 +49,9 @@ func _run() -> void:
 	_test_stock_order()
 	_test_maxed_car_keeps_place()
 	_test_part_brings_waiting_car_in()
+	_test_part_data()
+	_test_stat_totals()
+	_test_convert_kits()
 	print("PARTS DONE failures=%d" % _failures)
 	get_tree().quit(1 if _failures > 0 else 0)
 
@@ -97,6 +118,55 @@ func _test_part_brings_waiting_car_in() -> void:
 	_run_race(sim, 10.0)
 	_check("a part brings the S2000 in", _count(sim, &"S2000") == 1 and _count(sim, &"MX5") == 7)
 	_check("the replaced MX-5 waits", _track._pending_pit_spawn_classes == ([&"MX5"] as Array[StringName]))
+
+
+func _test_part_data() -> void:
+	var seen: Dictionary = {}
+	for upgrade in _manager.GetUpgrades():
+		_check("%s has its own saveID" % upgrade.saveID, not seen.has(upgrade.saveID))
+		seen[upgrade.saveID] = true
+	var parts: Dictionary = _parts_by_class()
+	_check("14 cars have parts", parts.size() == STAT_TOTALS.size())
+	for class_id: StringName in STAT_TOTALS:
+		var found: Array = parts.get(class_id, [])
+		_check("%s has 5 parts" % class_id, found.size() == PARTS_PER_CAR)
+		for part: UpgradeData in found:
+			_check("%s has 3 named tiers" % part.saveID, part.maxLevel == TIERS and part.tierNames.size() == TIERS)
+			_check("%s doubles its price" % part.saveID, part.baseCost == TIER_1_PRICES[class_id] and part.costGrowth == 2.0)
+			_check("%s hangs behind one card" % part.saveID, part.prerequisites.size() == 1)
+			_check("%s does not reuse a kit id" % part.saveID, not String(part.saveID).ends_with("Power") and not String(part.saveID).ends_with("Corner"))
+
+
+func _test_stat_totals() -> void:
+	var parts: Dictionary = _parts_by_class()
+	for class_id: StringName in STAT_TOTALS:
+		for stat in RACE_STATS:
+			var total: float = 0.0
+			for part: UpgradeData in parts.get(class_id, []):
+				for effect in part.effects:
+					if effect.attributeType == stat:
+						_check("%s only helps its own car" % part.saveID, effect.targetClassId == class_id)
+						total += effect.valuePerLevel * TIERS
+			_check("%s stat %d adds up to %.1f: got %.3f" % [class_id, stat, STAT_TOTALS[class_id], total], absf(total - STAT_TOTALS[class_id]) < 0.01)
+
+
+func _test_convert_kits() -> void:
+	var upgrades: Array[UpgradeData] = _manager.GetUpgrades()
+	var saved: Dictionary = {"MX5Power": 1, "BuyNextMX5": 2}
+	_check("a power kit becomes go parts", CarParts.convert_kits(saved, upgrades) == {"BuyNextMX5": 2, "MX5IntakeExhaust": 1, "MX5Gearbox": 1})
+	_check("the save itself is not changed", saved == {"MX5Power": 1, "BuyNextMX5": 2})
+	_check("a corner kit becomes corner parts", CarParts.convert_kits({"LMP2Corner": 1}, upgrades) == {"LMP2CarbonDiscs": 1, "LMP2LowDragBody": 1})
+	_check("a power kit gives no corner parts", not CarParts.convert_kits({"LMP2Power": 1}, upgrades).has("LMP2LowDragBody"))
+	_check("a higher tier stays", CarParts.convert_kits({"MX5Power": 1, "MX5Gearbox": 2}, upgrades)["MX5Gearbox"] == 2)
+	_check("an unbought kit gives nothing", CarParts.convert_kits({"MX5Power": 0}, upgrades).is_empty())
+
+
+func _parts_by_class() -> Dictionary:
+	var found: Dictionary = {}
+	for upgrade in _manager.GetUpgrades():
+		if CarParts.is_part(upgrade):
+			found.get_or_add(UpgradeTreeLayout.group_key(upgrade), []).append(upgrade)
+	return found
 
 
 func _fill_club_track_with_mx5s() -> void:
