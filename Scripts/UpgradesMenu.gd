@@ -87,8 +87,6 @@ func _ready() -> void:
 		_apply_pan()
 		RefreshAll()
 		_select_first_available()
-		if DisplayServer.get_name() == "headless":
-			call_deferred("_headless_zoom_click_check")
 
 	process_mode = PROCESS_MODE_INHERIT if visible else PROCESS_MODE_DISABLED
 
@@ -190,6 +188,7 @@ func OnVisibilityChanged() -> void:
 		_update_rate()
 		if _manager() != null and not buttonMap.is_empty():
 			_compute_reset_pan()
+			var is_first_open: bool = not _has_been_opened
 			if _has_been_opened:
 				_clamp_pan()
 			else:
@@ -198,7 +197,7 @@ func OnVisibilityChanged() -> void:
 			_apply_zoom()
 			_apply_pan()
 			RefreshAll()
-			if selected_data == null or int(tierMap.get(selected_data, UpgradeNode.RevealTier.HIDDEN)) == UpgradeNode.RevealTier.HIDDEN:
+			if selected_data == null or int(tierMap.get(selected_data, UpgradeNode.RevealTier.HIDDEN)) == UpgradeNode.RevealTier.HIDDEN or (is_first_open and _is_maxed(selected_data)):
 				_select_first_available()
 	else:
 		process_mode = PROCESS_MODE_DISABLED
@@ -444,18 +443,25 @@ func _select_first_available() -> void:
 	var manager := _manager()
 	if manager == null:
 		return
-	var fallback: UpgradeData = null
+	var best: UpgradeData = null
+	var best_rank: int = 0
 	for upgradeData in manager.GetUpgrades():
-		var tier: int = int(tierMap.get(upgradeData, UpgradeNode.RevealTier.HIDDEN))
-		if tier == UpgradeNode.RevealTier.HIDDEN:
-			continue
-		if fallback == null:
-			fallback = upgradeData
-		var lvl: int = int(manager.levels.get(upgradeData, 0))
-		if tier == UpgradeNode.RevealTier.AVAILABLE and lvl < upgradeData.maxLevel:
-			SelectData(upgradeData)
-			return
-	SelectData(fallback)
+		var rank: int = _selection_rank(upgradeData)
+		if rank > best_rank:
+			best = upgradeData
+			best_rank = rank
+	SelectData(best)
+
+func _selection_rank(upgradeData: UpgradeData) -> int:
+	var tier: int = int(tierMap.get(upgradeData, UpgradeNode.RevealTier.HIDDEN))
+	if tier == UpgradeNode.RevealTier.HIDDEN:
+		return 0
+	if tier != UpgradeNode.RevealTier.AVAILABLE or _is_maxed(upgradeData):
+		return 1
+	return 3 if current_money >= _cost_of(upgradeData) and not _is_blocked(upgradeData) else 2
+
+func _is_maxed(upgradeData: UpgradeData) -> bool:
+	return int(_manager().levels.get(upgradeData, 0)) >= upgradeData.maxLevel
 
 func OnNodeHovered(node: UpgradeNode) -> void:
 	if isDraggingGroup:
@@ -466,8 +472,6 @@ func OnNodeHovered(node: UpgradeNode) -> void:
 func OnNodePressed(node: UpgradeNode) -> void:
 	if node != null and node.upgradeData != null:
 		SelectData(node.upgradeData)
-		if zoom <= _min_zoom + 0.001:
-			print("SMOKE zoom click_ok=1")
 
 func OnBuyButtonPressed() -> void:
 	if selected_data != null and not _is_blocked(selected_data):
@@ -948,15 +952,3 @@ func _format_number(value: float) -> String:
 	if value == snappedf(value, 1.0):
 		return str(int(value))
 	return str(snappedf(value, 0.01))
-
-func _headless_zoom_click_check() -> void:
-	if buttonMap.is_empty():
-		return
-	var first_node: UpgradeNode = null
-	for upgradeData in buttonMap.keys():
-		var n := buttonMap[upgradeData] as UpgradeNode
-		if n != null and n.visible:
-			first_node = n
-			break
-	if first_node != null:
-		OnNodePressed(first_node)
