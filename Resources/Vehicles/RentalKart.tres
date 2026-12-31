@@ -6,7 +6,7 @@
 script = ExtResource("1_vehicle")
 class_id = &"RentalKart"
 paid_px_per_sec = 64.3
-parts_pace_share = 0.77
+parts_pace_share = 0.79
 display_name = "Rental Kart"
 top_speed = 102.0
 acceleration = 100.0

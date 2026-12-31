@@ -609,24 +609,24 @@ Extra lap pay for one class, so dearer cars are worth their price without changi
 
 ### parts_pace_share
 
-Pace gained per unit of average stat gain (speed, acceleration, braking, grip) with every car part at tier 3. A full track uses it to rank cars with their parts included, without measuring a lap. Re-measure with `Tests/diag_part_pace.tscn` after changing class stats or parts (class names after `--` split it into parallel runs; a car and its next car must be in the same run).
+Pace gained per unit of average stat gain (speed, acceleration, braking, grip) with every car part at tier 3. A full track uses it to rank cars with their parts included, without measuring a lap. Re-measure with `Tests/diag_part_pace.tscn` after changing class stats or parts (class names after `--` split it into parallel runs; a car and its next car must be in the same run). Runs repeat exactly; before the simulators were seeded, shares moved by up to 0.1 between runs.
 
 Measured 2026-12-31, pace in paid px per second. The target is the next car's stock pace, or the fixed gain in `CarPartsDesign.md`:
 
-  - Formula1 stock=411.6 maxed=447.4 gain=8.7% target=452.8 off=-1.2% share=0.58
-  - Formula2 stock=336.8 maxed=381.5 gain=13.3% target=378.6 off=+0.8% share=0.88
-  - Formula4 stock=242.5 maxed=267.1 gain=10.2% target=265.9 off=+0.5% share=0.75
-  - GT3 stock=279.9 maxed=313.1 gain=11.9% target=310.4 off=+0.9% share=0.66
-  - GT4 stock=227.5 maxed=263.8 gain=15.9% target=265.9 off=-0.8% share=0.53
-  - Hypercar stock=316.3 maxed=353.2 gain=11.7% target=347.9 off=+1.5% share=0.65
-  - JunkKart stock=50.4 maxed=63.9 gain=26.8% target=63.3 off=+1.0% share=0.89
-  - LMP2 stock=310.4 maxed=331.9 gain=6.9% target=335.2 off=-1.0% share=0.51
-  - MP4_4 stock=378.6 maxed=413.4 gain=9.2% target=411.6 off=+0.4% share=0.61
-  - MX5 stock=187.5 maxed=211.8 gain=13.0% target=208.8 off=+1.4% share=0.54
-  - RentalKart stock=63.3 maxed=83.3 gain=31.6% target=84.2 off=-1.1% share=0.81
-  - S2000 stock=208.8 maxed=227.5 gain=8.9% target=227.5 off=-0.0% share=0.60
-  - SportKart stock=84.2 maxed=94.1 gain=11.7% target=94.3 off=-0.3% share=0.78
-  - SuperKart stock=265.9 maxed=294.4 gain=10.7% target=292.5 off=+0.7% share=0.72
+  - Formula1 stock=413.6 maxed=449.2 gain=8.6% target=455.0 off=-1.3% share=0.57
+  - Formula2 stock=339.8 maxed=382.6 gain=12.6% target=378.5 off=+1.1% share=0.84
+  - Formula4 stock=243.7 maxed=267.4 gain=9.7% target=265.6 off=+0.7% share=0.72
+  - GT3 stock=281.4 maxed=310.0 gain=10.2% target=309.8 off=+0.1% share=0.57
+  - GT4 stock=228.9 maxed=263.7 gain=15.2% target=265.6 off=-0.7% share=0.51
+  - Hypercar stock=318.2 maxed=354.0 gain=11.3% target=350.0 off=+1.1% share=0.63
+  - JunkKart stock=50.7 maxed=64.1 gain=26.5% target=63.9 off=+0.4% share=0.88
+  - LMP2 stock=309.8 maxed=334.7 gain=8.0% target=334.6 off=+0.0% share=0.59
+  - MP4_4 stock=378.5 maxed=416.3 gain=10.0% target=413.6 off=+0.7% share=0.67
+  - MX5 stock=188.4 maxed=212.7 gain=12.9% target=211.0 off=+0.8% share=0.54
+  - RentalKart stock=63.9 maxed=83.5 gain=30.8% target=84.6 off=-1.2% share=0.79
+  - S2000 stock=211.0 maxed=228.8 gain=8.4% target=228.9 off=-0.0% share=0.56
+  - SportKart stock=84.6 maxed=94.4 gain=11.7% target=94.7 off=-0.3% share=0.78
+  - SuperKart stock=265.6 maxed=293.7 gain=10.6% target=292.2 off=+0.5% share=0.70
 
 ### Car part prices
 

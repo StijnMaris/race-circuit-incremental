@@ -54,20 +54,20 @@ Measured with `Tests/diag_part_pace.tscn` (6 drivers, solo laps, mistakes off): 
 
 | Car | Pace target | Stat total | Pace share | Price of tier 1 |
 |---|---|---|---|---|
-| Junk Kart | Rental, +29% | 30% | 0.91 | $2 |
-| Rental Kart | Sport, +33% | 39% | 0.77 | $3 |
-| Sport Kart | +12% | 15% | 0.92 | $6 |
-| MX-5 | S2000, +13% | 24% | 0.55 | $15 |
-| S2000 | GT4, +8% | 15% | 0.50 | $12 |
-| GT4 | Super Kart, +15% | 30% | 0.54 | $30 |
-| Formula 4 | Super Kart, +11% | 13.5% | 0.79 | $26 |
-| Super Kart | +10% | 15% | 0.68 | $26 |
-| GT3 | LMP2, +9% | 18% | 0.54 | $55 |
-| LMP2 | +8% | 13.5% | 0.55 | $105 |
-| Hypercar | +10% | 18% | 0.62 | $230 |
-| Formula 2 | MP4/4, +13% | 15% | 0.81 | $135 |
-| MP4/4 | Formula 1, +10% | 15% | 0.69 | $160 |
-| Formula 1 | +10% | 15% | 0.65 | $285 |
+| Junk Kart | Rental, +29% | 30% | 0.88 | $2 |
+| Rental Kart | Sport, +33% | 39% | 0.79 | $3 |
+| Sport Kart | +12% | 15% | 0.78 | $6 |
+| MX-5 | S2000, +13% | 24% | 0.54 | $15 |
+| S2000 | GT4, +8% | 15% | 0.56 | $12 |
+| GT4 | Super Kart, +15% | 30% | 0.51 | $30 |
+| Formula 4 | Super Kart, +11% | 13.5% | 0.72 | $26 |
+| Super Kart | +10% | 15% | 0.70 | $26 |
+| GT3 | LMP2, +9% | 18% | 0.57 | $55 |
+| LMP2 | +8% | 13.5% | 0.59 | $105 |
+| Hypercar | +10% | 18% | 0.63 | $230 |
+| Formula 2 | MP4/4, +13% | 15% | 0.84 | $135 |
+| MP4/4 | Formula 1, +10% | 15% | 0.67 | $160 |
+| Formula 1 | +10% | 15% | 0.57 | $285 |
 
 **Prices:** every part of a car costs the same, and each tier costs twice the one before. Tier 1 is priced so that, with 5 of that car, it earns itself back about as fast as buying the fifth car did. Rule: 0.95 x car price x pace target, at least $2.
 
