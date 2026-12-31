@@ -23,8 +23,7 @@ Lane file ownership:
 
 Suggested order, not order of importance: G5 matters most. Details: "Gameplay review follow-ups (2026-12-31)".
 
-- **G3 (READY, Lane C)**: Passes pay too much around the Club Track.
-- **G4 (READY, Lane C, after G3)**: Driver training and pit upgrades feel weak for their price (kits are done, now car parts).
+- **G4 (READY, Lane C)**: Driver training and pit upgrades feel weak for their price (kits are done, now car parts).
 - **G5 (needs a design decision from the user)**: The game runs out of things to buy.
 - **G6 (READY to investigate, Lane A)**: One unexplained crash while loading a late game.
 
@@ -77,7 +76,6 @@ Agent can finish and verify alone (headless numbers or paper):
 
 Numbers come from bots playing the real `main.tscn` with mistakes on. Whole-game times are estimates and probably a bit short, because the estimate runs higher than measured income.
 
-- [ ] G3, pass pay (`EcoOvertakeBonus` in `Resources/UpgradeDatabase.tres`): two levels cost $240 and triple pass pay. Passes were 41-45% of income just after Club Track (target 10-25%, `Design/CoreLoopDesign.md`), about 25% at GP Track and about 10% at Title Sponsor. Options: raise the price or unlock it later. Done when the Club Track share is back near the target.
 - [ ] G4, weak upgrades (kits part done 2026-12-31: replaced by 5 parts per car, `Design/CarPartsDesign.md`; driver training and pit upgrades still open): on a 12-kart kart track (two runs of 5-6 min each, so rough) all 6 kart kits ($220) gave about +5% income, all driver training ($5650) about +8%, all pit upgrades ($1090) about +6%. Sponsor Stickers level 1 ($30) gives +10% lap pay. First measure with longer runs, more seeds and the club and GP tracks, then change prices or effects. Part of "Balance loop over all axes".
 - [ ] G5, the game runs out: everything is bought after an estimated 65-125 min, depending on what the player buys first, and the NEXT panel disappears once its last goal (Title Sponsor) is bought. Decide what comes next: prestige, another track, endless upgrades or a clear ending. See "Prestige rules" and "Session/offline/save" under Deferred.
 - [ ] G6, crash while loading: Godot crashed once (segmentation fault, no error message) within 8 s of loading a GP-stage game in a test scene, and not in 27 more late-game loads. Cause unknown; it may be the test scene. First suspect to check, not proven: each track running on its own thread (`RaceSimulator.run_on_own_thread`) while karts spawn. If it happens in the real game, note what was on screen.

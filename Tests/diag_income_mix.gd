@@ -6,6 +6,7 @@ const KART_CLASSES: Array[String] = ["Junk", "Rental", "Sport", "Super"]
 const STAGES: Dictionary = {
 	"early": {"karts": {"Junk": 3, "Rental": 2}, "capacity": 0},
 	"kart_full": {"karts": {"Junk": 1, "Rental": 3, "Sport": 4}, "capacity": 0},
+	"club_start": {"karts": {"Junk": 1, "Rental": 2, "Sport": 5, "MX5": 1}, "capacity": 0},
 	"club": {"karts": {"Sport": 7, "MX5": 3, "S2000": 2, "GT4": 3}, "capacity": 0},
 	"gp": {"karts": {"Sport": 7, "GT4": 6, "Formula4": 2, "GT3": 4, "LMP2": 2, "Formula2": 2}, "capacity": 0},
 	"late": {"karts": {"Sport": 6, "Super": 6, "GT4": 6, "Formula4": 6, "LMP2": 6, "Hypercar": 6, "Formula1": 6}, "capacity": 12},
@@ -28,14 +29,19 @@ func _ready() -> void:
 
 
 func _run() -> void:
+	var wanted: PackedStringArray = OS.get_cmdline_user_args()
+	var seeds: Array = Array(wanted).filter(func(argument: String) -> bool: return argument.is_valid_int())
 	for stage: String in STAGES:
-		await _measure(stage, STAGES[stage])
+		if not wanted.is_empty() and not wanted.has(stage):
+			continue
+		for value: String in seeds if not seeds.is_empty() else ["1"]:
+			await _measure(stage, STAGES[stage], int(value))
 	print("MIX DONE")
 	get_tree().quit()
 
 
-func _measure(stage: String, setup: Dictionary) -> void:
-	seed(1)
+func _measure(stage: String, setup: Dictionary, run_seed: int) -> void:
+	seed(run_seed)
 	var main: Node = (load("res://Scenes/main.tscn") as PackedScene).instantiate()
 	var track: Node = main.find_child("Track", true, false)
 	track.set("force_nested_tracks", true)

@@ -398,6 +398,8 @@ Corner pins for the shared racing line, found from the centre-line shape alone (
   - Measured per minute with only lap pay tier 1, mistakes off (`Tests/diag_income_mix.tscn`): 6 karts $13, 3 passes, 1 stop; 24 cars on three tracks $172, 16 passes, 13 stops; 43 cars $344, 128 passes, 20 stops.
   - Prices of all GP track cars and kits were doubled to make up for the extra income. Estimated minutes (`Tests/diag_price_pacing.tscn`, always buys the cheapest upgrade, ignores pace gains and pit queues), before -> after: first Formula 1 198 -> 188 and whole tree 225 -> 266 with one car per type; 99 -> 81 and 112 -> 105 with six per type.
 
+- **Overtake Bonus price (2026-12-31)**: 60 then 180 -> 120 then 480. `Tests/diag_income_mix.tscn` (mistakes off, 3 seeds) just after Club Track opens: 13.5 passes and $30 of base lap pay per minute, so with both levels passes were 35-40% of income. The second level now costs about as much as filling the club track, where passes are about 16% of income. In `diag_price_pacing` (always buys the cheapest) the share at Club Track goes from 29% to 21%; the target is 10-25%.
+
 ## Scripts/CinematicCamera.gd
 
 - **_process smoothing**: position uses exponential smoothing with a time constant scaled by sim time_scale. Zoom ramps with the enter time when zooming in and the exit time when zooming out. When inactive, position eases to screen centre and zoom to 1 over the exit time; the world_root transform is reset to identity only when fully inactive. The ring follows the target with the class tint colour.
