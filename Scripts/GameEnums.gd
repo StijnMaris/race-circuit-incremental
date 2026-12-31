@@ -33,7 +33,9 @@ enum AttributeType {
 	LAP_PAY,
 	PASS_PAY,
 	PIT_STOP_PAY,
-	PERFECT_STOP_PAY
+	PERFECT_STOP_PAY,
+	CAR_TYRE_LIFE,
+	CAR_FUEL_RANGE
 }
 
 enum CurrencyType

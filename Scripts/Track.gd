@@ -84,6 +84,8 @@ var _class_speed_multipliers: Dictionary = {}
 var _class_acceleration_multipliers: Dictionary = {}
 var _class_braking_multipliers: Dictionary = {}
 var _class_grip_multipliers: Dictionary = {}
+var _class_tyre_life_multipliers: Dictionary = {}
+var _class_fuel_range_multipliers: Dictionary = {}
 var _boost_active: bool = false
 var _boost_charge: float = 1.0
 var _current_boost_multiplier: float = 1.0
@@ -198,6 +200,8 @@ func _ready() -> void:
 	GameEvents.IncreaseClassAccelerationMultiplier.connect(OnIncreaseClassAccelerationMultiplier)
 	GameEvents.IncreaseClassBrakingMultiplier.connect(OnIncreaseClassBrakingMultiplier)
 	GameEvents.IncreaseClassGripMultiplier.connect(OnIncreaseClassGripMultiplier)
+	GameEvents.IncreaseClassTyreLife.connect(OnIncreaseClassTyreLife)
+	GameEvents.IncreaseClassFuelRange.connect(OnIncreaseClassFuelRange)
 	GameEvents.LapCompleted.connect(_on_kart_lap_completed)
 	GameEvents.PitBaysAdded.connect(_on_pit_bays_added)
 	GameEvents.PitMultiBaysAdded.connect(_on_pit_multi_bays_added)
@@ -888,6 +892,8 @@ func _apply_class_pace_to(kart: Kart) -> void:
 	kart.acceleration_multiplier = float(_class_acceleration_multipliers.get(class_id, 1.0))
 	kart.braking_multiplier = float(_class_braking_multipliers.get(class_id, 1.0))
 	kart.grip_multiplier = float(_class_grip_multipliers.get(class_id, 1.0))
+	kart.tyre_life_multiplier = float(_class_tyre_life_multipliers.get(class_id, 1.0))
+	kart.fuel_range_multiplier = float(_class_fuel_range_multipliers.get(class_id, 1.0))
 
 
 func OnIncreaseCarAmount(amount: int) -> void:
@@ -926,31 +932,35 @@ func OnIncreaseCarSpeedMultipier(amount: float) -> void:
 
 
 func OnIncreaseClassSpeedMultiplier(amount: float, classId: StringName) -> void:
-	_class_speed_multipliers[classId] = float(_class_speed_multipliers.get(classId, 1.0)) * (1.0 + amount)
-	for kart in _all_karts():
-		if kart != null and kart.vehicle_class != null and kart.vehicle_class.class_id == classId:
-			_apply_class_pace_to(kart)
+	_add_class_bonus(_class_speed_multipliers, amount, classId)
 
 
 func OnIncreaseClassAccelerationMultiplier(amount: float, classId: StringName) -> void:
-	_class_acceleration_multipliers[classId] = float(_class_acceleration_multipliers.get(classId, 1.0)) * (1.0 + amount)
-	for kart in _all_karts():
-		if kart != null and kart.vehicle_class != null and kart.vehicle_class.class_id == classId:
-			_apply_class_pace_to(kart)
+	_add_class_bonus(_class_acceleration_multipliers, amount, classId)
 
 
 func OnIncreaseClassBrakingMultiplier(amount: float, classId: StringName) -> void:
-	_class_braking_multipliers[classId] = float(_class_braking_multipliers.get(classId, 1.0)) * (1.0 + amount)
-	for kart in _all_karts():
-		if kart != null and kart.vehicle_class != null and kart.vehicle_class.class_id == classId:
-			_apply_class_pace_to(kart)
+	_add_class_bonus(_class_braking_multipliers, amount, classId)
 
 
 func OnIncreaseClassGripMultiplier(amount: float, classId: StringName) -> void:
-	_class_grip_multipliers[classId] = float(_class_grip_multipliers.get(classId, 1.0)) * (1.0 + amount)
+	_add_class_bonus(_class_grip_multipliers, amount, classId)
+
+
+func OnIncreaseClassTyreLife(amount: float, classId: StringName) -> void:
+	_add_class_bonus(_class_tyre_life_multipliers, amount, classId)
+
+
+func OnIncreaseClassFuelRange(amount: float, classId: StringName) -> void:
+	_add_class_bonus(_class_fuel_range_multipliers, amount, classId)
+
+
+func _add_class_bonus(multipliers: Dictionary, amount: float, class_id: StringName) -> void:
+	multipliers[class_id] = float(multipliers.get(class_id, 1.0)) + amount
 	for kart in _all_karts():
-		if kart != null and kart.vehicle_class != null and kart.vehicle_class.class_id == classId:
+		if kart != null and kart.vehicle_class != null and kart.vehicle_class.class_id == class_id:
 			_apply_class_pace_to(kart)
+	_try_spawn_pending()
 
 
 func _on_kart_lap_completed(vehicle: Node2D) -> void:

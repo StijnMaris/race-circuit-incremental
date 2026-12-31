@@ -78,6 +78,8 @@ var acceleration_multiplier: float = 1.0
 var braking_multiplier: float = 1.0
 var grip_multiplier: float = 1.0
 var turn_rate_multiplier: float = 1.0
+var tyre_life_multiplier: float = 1.0
+var fuel_range_multiplier: float = 1.0
 
 var corner_confidence: float = 1.0
 var aggression: float = 0.6

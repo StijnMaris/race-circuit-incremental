@@ -128,11 +128,11 @@ func _deplete_wear(kart: Kart, slice: TrackSlice, delta_time: float) -> void:
 	var is_sport: bool = sim._is_sport_class(kart)
 	var tank_laps: float = _fuel_tank_laps(is_sport)
 	var tyre_laps: float = _tyre_life_laps(is_sport)
-	var fuel_span: float = maxf(tank_laps * sim.training.fuel_range * sim.lap_length, 0.001)
+	var fuel_span: float = maxf(tank_laps * sim.training.fuel_range * kart.fuel_range_multiplier * sim.lap_length, 0.001)
 	kart.fuel = clampf(kart.fuel - (100.0 / fuel_span) * travelled, 0.0, 100.0)
 	var curvature: float = absf(slice.curvature) if slice != null else 0.0
 	var tyre_span: float = maxf(tyre_laps * sim.lap_length, 0.001)
-	var tyre_wear: float = (100.0 / tyre_span) * travelled * (1.0 + curvature * 10.0) / kart.tyre_care
+	var tyre_wear: float = (100.0 / tyre_span) * travelled * (1.0 + curvature * 10.0) / (kart.tyre_care * kart.tyre_life_multiplier)
 	kart.tyre_condition = clampf(kart.tyre_condition - tyre_wear, 0.0, 100.0)
 
 

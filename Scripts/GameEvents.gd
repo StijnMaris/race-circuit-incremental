@@ -24,6 +24,8 @@ signal IncreaseClassSpeedMultiplier(amount: float, classId: StringName)
 signal IncreaseClassAccelerationMultiplier(amount: float, classId: StringName)
 signal IncreaseClassBrakingMultiplier(amount: float, classId: StringName)
 signal IncreaseClassGripMultiplier(amount: float, classId: StringName)
+signal IncreaseClassTyreLife(amount: float, classId: StringName)
+signal IncreaseClassFuelRange(amount: float, classId: StringName)
 
 signal DriverTrained(attribute: GameEnums.AttributeType, amount: float)
 

@@ -126,6 +126,20 @@ func ApplyEffect(upgradeEffect: UpgradeEffect, effectValue: float) -> void:
 			push_warning("UpgradeManager.ApplyEffect: CAR_GRIP effect '%s' targets class '%s' with FLAT_ADD, which is only supported globally - effect ignored." % [upgradeEffect.resource_path, upgradeEffect.targetClassId])
 		else:
 			push_warning("UpgradeManager.ApplyEffect: CAR_GRIP effect '%s' has no target class and no global signal exists - effect ignored." % upgradeEffect.resource_path)
+	elif upgradeEffect.attributeType == GameEnums.AttributeType.CAR_TYRE_LIFE:
+		if isTargeted and isPercentStyle:
+			GameEvents.IncreaseClassTyreLife.emit(_effect_fraction(upgradeEffect), upgradeEffect.targetClassId)
+		elif isTargeted:
+			push_warning("UpgradeManager.ApplyEffect: CAR_TYRE_LIFE effect '%s' targets class '%s' with FLAT_ADD, which is not supported - effect ignored." % [upgradeEffect.resource_path, upgradeEffect.targetClassId])
+		else:
+			push_warning("UpgradeManager.ApplyEffect: CAR_TYRE_LIFE effect '%s' has no target class and no global signal exists - effect ignored." % upgradeEffect.resource_path)
+	elif upgradeEffect.attributeType == GameEnums.AttributeType.CAR_FUEL_RANGE:
+		if isTargeted and isPercentStyle:
+			GameEvents.IncreaseClassFuelRange.emit(_effect_fraction(upgradeEffect), upgradeEffect.targetClassId)
+		elif isTargeted:
+			push_warning("UpgradeManager.ApplyEffect: CAR_FUEL_RANGE effect '%s' targets class '%s' with FLAT_ADD, which is not supported - effect ignored." % [upgradeEffect.resource_path, upgradeEffect.targetClassId])
+		else:
+			push_warning("UpgradeManager.ApplyEffect: CAR_FUEL_RANGE effect '%s' has no target class and no global signal exists - effect ignored." % upgradeEffect.resource_path)
 	elif upgradeEffect.attributeType == GameEnums.AttributeType.INCOME_PER_LAP:
 		currentIncomePerLap += int(effectValue)
 		GameEvents.IncomePerLapChanged.emit(currentIncomePerLap)
