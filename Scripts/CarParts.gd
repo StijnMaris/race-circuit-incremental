@@ -56,13 +56,35 @@ static func full_name(upgrade: UpgradeData) -> String:
 	return "%s %s" % [car.display_name, upgrade.displayName] if car != null else upgrade.displayName.trim_prefix("Buy ")
 
 
-static func max_stat_bonus(class_id: StringName, upgrades: Array[UpgradeData]) -> float:
+static func open_tier_bonuses(class_id: StringName, upgrades: Array[UpgradeData], levels: Dictionary) -> Array[float]:
+	var bonuses: Array[float] = []
+	for upgrade in upgrades:
+		if is_part(upgrade) and UpgradeTreeLayout.group_key(upgrade) == class_id:
+			for tier in range(int(levels.get(upgrade, 0)), upgrade.maxLevel):
+				bonuses.append(_tier_stat_bonus(upgrade))
+	bonuses.sort()
+	bonuses.reverse()
+	return bonuses
+
+
+## `races_with` gets the class id and its total stat bonus. Returns 0 when no number of tiers is enough.
+static func tiers_needed(class_id: StringName, upgrades: Array[UpgradeData], levels: Dictionary, races_with: Callable) -> int:
+	var bonus: float = 0.0
+	for upgrade in upgrades:
+		if is_part(upgrade) and UpgradeTreeLayout.group_key(upgrade) == class_id:
+			bonus += _tier_stat_bonus(upgrade) * int(levels.get(upgrade, 0))
+	var open_tiers: Array[float] = open_tier_bonuses(class_id, upgrades, levels)
+	for index in range(open_tiers.size()):
+		bonus += open_tiers[index]
+		if races_with.call(class_id, bonus):
+			return index + 1
+	return 0
+
+
+static func _tier_stat_bonus(upgrade: UpgradeData) -> float:
 	var stats: Array[GameEnums.AttributeType] = GO_STATS + CORNER_STATS
 	var percent: float = 0.0
-	for upgrade in upgrades:
-		if not is_part(upgrade) or UpgradeTreeLayout.group_key(upgrade) != class_id:
-			continue
-		for effect in upgrade.effects:
-			if stats.has(effect.attributeType):
-				percent += effect.valuePerLevel * upgrade.maxLevel
+	for effect in upgrade.effects:
+		if stats.has(effect.attributeType):
+			percent += effect.valuePerLevel
 	return percent / 100.0 / stats.size()

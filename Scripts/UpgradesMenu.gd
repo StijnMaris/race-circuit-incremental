@@ -772,9 +772,10 @@ func _refresh_status(maxed: bool) -> void:
 
 func _blocked_text(upgradeData: UpgradeData) -> String:
 	var class_id: StringName = CarCard.class_of(upgradeData)
-	if trackNode.call("would_race_with_stat_bonus", class_id, CarParts.max_stat_bonus(class_id, _manager().GetUpgrades())):
-		return "Upgrade this car or make room for more"
-	return "Make room for more cars first"
+	var tiers: int = CarParts.tiers_needed(class_id, _manager().GetUpgrades(), _manager().levels, Callable(trackNode, "would_race_with_stat_bonus"))
+	if tiers == 0:
+		return "Make room for more cars first"
+	return "Needs %d more part tier%s to race" % [tiers, "" if tiers == 1 else "s"]
 
 func _panel_content_size() -> Vector2:
 	var style: StyleBox = detailPanel.get_theme_stylebox(&"panel")

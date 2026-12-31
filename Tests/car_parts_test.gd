@@ -188,7 +188,19 @@ func _test_waiting_car_text() -> void:
 	_manager.levels[s2000] = 1
 	_menu.selected_data = s2000
 	_menu.RefreshAll()
-	_check("a waiting car says what to do: %s" % _menu.detailStatusLabel.text, _menu.detailStatusLabel.text == "Upgrade this car or make room for more")
+	var needed: int = CarParts.tiers_needed(&"S2000", _manager.GetUpgrades(), _manager.levels, _track.would_race_with_stat_bonus)
+	_check("an S2000 needs several tiers: %d" % needed, needed > 1)
+	_check("a waiting car says how many tiers it needs: %s" % _menu.detailStatusLabel.text, _menu.detailStatusLabel.text == "Needs %d more part tiers to race" % needed)
+	var tiers: Array[float] = CarParts.open_tier_bonuses(&"S2000", _manager.GetUpgrades(), _manager.levels)
+	var bonus: float = 0.0
+	for index in range(needed - 1):
+		bonus += tiers[index]
+	_check("one tier fewer is not enough", not _track.would_race_with_stat_bonus(&"S2000", bonus))
+	_check("that many tiers are enough", _track.would_race_with_stat_bonus(&"S2000", bonus + tiers[needed - 1]))
+	for upgrade in _manager.GetUpgrades():
+		if CarParts.is_part(upgrade) and UpgradeTreeLayout.group_key(upgrade) == &"S2000":
+			_manager.levels[upgrade] = 1
+	_check("fitted tiers count", CarParts.tiers_needed(&"S2000", _manager.GetUpgrades(), _manager.levels, _track.would_race_with_stat_bonus) < needed)
 
 
 func _test_hopeless_car_text() -> void:
@@ -208,7 +220,7 @@ func _test_hopeless_car_text() -> void:
 	_menu.selected_data = mx5
 	_menu.RefreshAll()
 	_check("parts do not make room when your own cars fill the track: %s" % _menu.detailStatusLabel.text, _menu.detailStatusLabel.text == "Make room for more cars first")
-	_check_near("a maxed MX-5 has 24 percent on all stats", CarParts.max_stat_bonus(&"MX5", _manager.GetUpgrades()), 0.24)
+	_check_near("a maxed MX-5 has 24 percent on all stats", CarParts.open_tier_bonuses(&"MX5", _manager.GetUpgrades(), {}).reduce(func(sum: float, tier: float) -> float: return sum + tier, 0.0), 0.24)
 
 
 func _test_part_names_fit() -> void:
