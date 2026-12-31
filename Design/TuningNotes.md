@@ -604,3 +604,28 @@ Paid lap length (authored_lap_length x lap_pay_multiplier) divided by a solo lap
 ### pay_multiplier
 
 Extra lap pay for one class, so dearer cars are worth their price without changing lap times. GP cars: GT3 1.5, Formula 2 2.0, LMP2 2.4, MP4/4 2.5, Hypercar 3.6, Formula 1 3.4. The first car of a type then pays its price back in 17 to 25 minutes at base pay (before this it was 25 minutes for a GT3 and 86 for a Formula 1). `earning()` (paid_px_per_sec x pay_multiplier) also decides which cars race on a full track, so keep it in the same order as the prices.
+
+### parts_pace_share
+
+Pace gained per unit of average stat gain (speed, acceleration, braking, grip) with every car part at tier 3. A full track uses it to rank cars with their parts included, without measuring a lap. Re-measure with `Tests/diag_part_pace.tscn` after changing class stats or parts (class names after `--` split it into parallel runs; a car and its next car must be in the same run).
+
+Measured 2026-12-31, pace in paid px per second. The target is the next car's stock pace, or the fixed gain in `CarPartsDesign.md`:
+
+  - Formula1 stock=411.6 maxed=447.4 gain=8.7% target=452.8 off=-1.2% share=0.58
+  - Formula2 stock=336.8 maxed=381.5 gain=13.3% target=378.6 off=+0.8% share=0.88
+  - Formula4 stock=242.5 maxed=267.1 gain=10.2% target=265.9 off=+0.5% share=0.75
+  - GT3 stock=279.9 maxed=313.1 gain=11.9% target=310.4 off=+0.9% share=0.66
+  - GT4 stock=227.5 maxed=263.8 gain=15.9% target=265.9 off=-0.8% share=0.53
+  - Hypercar stock=316.3 maxed=353.2 gain=11.7% target=347.9 off=+1.5% share=0.65
+  - JunkKart stock=50.4 maxed=63.9 gain=26.8% target=63.3 off=+1.0% share=0.89
+  - LMP2 stock=310.4 maxed=331.9 gain=6.9% target=335.2 off=-1.0% share=0.51
+  - MP4_4 stock=378.6 maxed=413.4 gain=9.2% target=411.6 off=+0.4% share=0.61
+  - MX5 stock=187.5 maxed=211.8 gain=13.0% target=208.8 off=+1.4% share=0.54
+  - RentalKart stock=63.3 maxed=83.3 gain=31.6% target=84.2 off=-1.1% share=0.81
+  - S2000 stock=208.8 maxed=227.5 gain=8.9% target=227.5 off=-0.0% share=0.60
+  - SportKart stock=84.2 maxed=94.1 gain=11.7% target=94.3 off=-0.3% share=0.78
+  - SuperKart stock=265.9 maxed=294.4 gain=10.7% target=292.5 off=+0.7% share=0.72
+
+### Car part prices
+
+Rule: tier 1 = 0.95 x car price x pace target, at least $2, and each tier doubles. Estimated minutes with `Tests/diag_price_pacing.tscn` (always buys the cheapest upgrade and ignores the pace that parts give, so it overstates the slowdown), kits -> parts: whole tree 219 -> 247 with one car per type and 104 -> 120 with six; first Sport Kart 11 -> 18 and 7 -> 12, because the cheap Junk and Rental parts are bought first.
