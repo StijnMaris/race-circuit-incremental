@@ -23,6 +23,7 @@ const RACE_STATS: Array[GameEnums.AttributeType] = [
 var _failures: int = 0
 var _track: Node
 var _manager: UpgradeManager
+var _menu: Control
 
 
 func _ready() -> void:
@@ -39,7 +40,8 @@ func _run() -> void:
 	add_child(main)
 	await get_tree().process_frame
 	_track = main.get_node("Track")
-	_manager = main.get_node("UpgradesMenu").upgradeManagerNode
+	_menu = main.get_node("UpgradesMenu")
+	_manager = _menu.upgradeManagerNode
 	_track.set_process(false)
 	for sim: RaceSimulator in _track._simulators():
 		sim.set_process(false)
@@ -52,6 +54,9 @@ func _run() -> void:
 	_test_part_data()
 	_test_stat_totals()
 	_test_convert_kits()
+	_test_tier_text()
+	_test_waiting_car_text()
+	_test_part_names_fit()
 	print("PARTS DONE failures=%d" % _failures)
 	get_tree().quit(1 if _failures > 0 else 0)
 
@@ -159,6 +164,62 @@ func _test_convert_kits() -> void:
 	_check("a power kit gives no corner parts", not CarParts.convert_kits({"LMP2Power": 1}, upgrades).has("LMP2LowDragBody"))
 	_check("a higher tier stays", CarParts.convert_kits({"MX5Power": 1, "MX5Gearbox": 2}, upgrades)["MX5Gearbox"] == 2)
 	_check("an unbought kit gives nothing", CarParts.convert_kits({"MX5Power": 0}, upgrades).is_empty())
+
+
+func _test_tier_text() -> void:
+	_own_car_with_part("BuyNextMX5", "MX5BigBrakes")
+	_manager.levels[_upgrade("MX5Coilovers")] = 1
+	_expect_panel("MX5Tyres", 0, "Next tier: Street", "+4% grip, +10% tyre life")
+	_expect_panel("MX5Tyres", 1, "Next tier: Semi-Slick", "+4% grip, +10% tyre life")
+	_expect_panel("MX5Tyres", 3, "Fitted: Race Slick", "+12% grip, +30% tyre life")
+	_own_car_with_part("BuyNextJunk", "JunkLawnmowerEngine")
+	_manager.levels[_upgrade("JunkChain")] = 1
+	_expect_panel("JunkFuelCan", 0, "Next tier: Jerry Can", "+10% fuel range")
+	_manager.levels[_upgrade("BasePayStep")] = 1
+	_expect_panel("EcoSponsorStickers", 0, "Each level", "+10% lap pay")
+
+
+func _test_waiting_car_text() -> void:
+	_fill_club_track_with_mx5s()
+	_raise_all_stats(&"MX5", 0.24)
+	var s2000: UpgradeData = _upgrade("BuyNextS2000")
+	_own_car_with_part("BuyNextMX5", "MX5Gearbox")
+	_manager.levels[s2000] = 1
+	_menu.selected_data = s2000
+	_menu.RefreshAll()
+	_check("a waiting car says what to do: %s" % _menu.detailStatusLabel.text, _menu.detailStatusLabel.text == "Upgrade this car or make room for more")
+
+
+func _test_part_names_fit() -> void:
+	for upgrade in _manager.GetUpgrades():
+		if not CarParts.is_part(upgrade):
+			continue
+		var card: UpgradeNode = _menu.buttonMap[upgrade]
+		card.cluster_owned = true
+		card.UpdateVisuals(UpgradeNode.RevealTier.AVAILABLE, 0, true)
+		_check("%s fits its card" % upgrade.displayName, card._name_fits(card.upgradeNameNode.get_theme_font_size("font_size")))
+
+
+func _own_car_with_part(car_id: String, part_id: String) -> void:
+	_manager.levels[_upgrade("ClubTrack")] = 1
+	_manager.levels[_upgrade(car_id)] = 1
+	_manager.levels[_upgrade(part_id)] = 1
+
+
+func _expect_panel(save_id: String, level: int, head: String, effect: String) -> void:
+	var upgrade: UpgradeData = _upgrade(save_id)
+	_manager.levels[upgrade] = level
+	_menu.selected_data = upgrade
+	_menu.RefreshAll()
+	_check("%s level %d head: %s" % [save_id, level, _menu.detailEffectHeadLabel.text], _menu.detailEffectHeadLabel.text == head)
+	_check("%s level %d effect: %s" % [save_id, level, _menu.detailEffectLabel.text], _menu.detailEffectLabel.text == effect)
+
+
+func _upgrade(save_id: String) -> UpgradeData:
+	for upgrade in _manager.GetUpgrades():
+		if String(upgrade.saveID) == save_id:
+			return upgrade
+	return null
 
 
 func _parts_by_class() -> Dictionary:

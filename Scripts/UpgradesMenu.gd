@@ -686,7 +686,7 @@ func _effect_box() -> Control:
 	return detailEffectLabel.get_parent().get_parent().get_parent() as Control
 
 func _show_effects(upgradeData: UpgradeData, maxed: bool) -> void:
-	var head: String = "You have" if maxed else ("Effect" if upgradeData.maxLevel == 1 else "Each level")
+	var head: String = _effect_head(upgradeData, maxed)
 	var rule: String = _format_effects(upgradeData, upgradeData.maxLevel if maxed else 1)
 	if _is_kart_purchase(upgradeData):
 		var stats: String = CarCard.stats_text(upgradeData).replace(":\n", ": ").replace("\n", ", ")
@@ -700,6 +700,14 @@ func _show_effects(upgradeData: UpgradeData, maxed: bool) -> void:
 	detailTipLabel.set_text(tip)
 	(detailTipLabel.get_parent() as Control).visible = not tip.is_empty()
 	_effect_box().visible = not rule.is_empty()
+
+func _effect_head(upgradeData: UpgradeData, maxed: bool) -> String:
+	if CarParts.is_part(upgradeData):
+		var level: int = int(_manager().levels.get(upgradeData, 0))
+		return "Fitted: %s" % upgradeData.tierNames[-1] if maxed else "Next tier: %s" % upgradeData.tierNames[level]
+	if maxed:
+		return "You have"
+	return "Effect" if upgradeData.maxLevel == 1 else "Each level"
 
 func _full_track_text(upgradeData: UpgradeData) -> String:
 	if trackNode.call("would_race", CarCard.class_of(upgradeData)):
@@ -719,7 +727,7 @@ func _tip_text(upgradeData: UpgradeData) -> String:
 				return "Lap pay upgrades"
 			GameEnums.AttributeType.PERFECT_STOP_PAY:
 				return "Quick fingers"
-			GameEnums.AttributeType.CAR_SPEED, GameEnums.AttributeType.CAR_ACCELERATION, GameEnums.AttributeType.CAR_BRAKING, GameEnums.AttributeType.CAR_GRIP:
+			GameEnums.AttributeType.CAR_SPEED, GameEnums.AttributeType.CAR_ACCELERATION, GameEnums.AttributeType.CAR_BRAKING, GameEnums.AttributeType.CAR_GRIP, GameEnums.AttributeType.CAR_TYRE_LIFE, GameEnums.AttributeType.CAR_FUEL_RANGE:
 				if effect.targetClassId != &"":
 					return "Owning more of that car"
 	return ""
@@ -749,7 +757,7 @@ func _refresh_status(maxed: bool) -> void:
 		_set_status(&"StatusMax", "Fully upgraded")
 		buyButton.set_text("MAX")
 	elif blocked:
-		_set_status(&"StatusPoor", "Make room for more cars first")
+		_set_status(&"StatusPoor", "Upgrade this car or make room for more")
 		buyButton.set_text("NO ROOM")
 	elif current_money >= cost:
 		_set_status(&"StatusBuy", "You can buy this")
@@ -842,6 +850,9 @@ func _format_effects(upgradeData: UpgradeData, levels: int) -> String:
 			parts.append("Opens the GP track")
 			continue
 		var value: float = effect.valuePerLevel * levels
+		if effect.attributeType in [GameEnums.AttributeType.CAR_TYRE_LIFE, GameEnums.AttributeType.CAR_FUEL_RANGE]:
+			parts.append(_format_car_effect(effect.attributeType, value))
+			continue
 		if effect.attributeType >= GameEnums.AttributeType.LAP_PAY:
 			parts.append(_format_income_effect(effect.attributeType, value))
 			continue
@@ -861,6 +872,10 @@ func _format_car_effect(type: GameEnums.AttributeType, amount: float) -> String:
 			return "+%s%% braking" % value
 		GameEnums.AttributeType.CAR_GRIP:
 			return "+%s%% grip" % value
+		GameEnums.AttributeType.CAR_TYRE_LIFE:
+			return "+%s%% tyre life" % value
+		GameEnums.AttributeType.CAR_FUEL_RANGE:
+			return "+%s%% fuel range" % value
 		GameEnums.AttributeType.CAR_AMOUNT:
 			return "+%s %s" % [value, "car" if amount == 1.0 else "cars"]
 		GameEnums.AttributeType.INCOME_PER_LAP:
