@@ -64,3 +64,4 @@ Done items moved out of `TODO.md` on 2026-12-19, grouped by the section they wer
 - [x] (done 2026-12-31) G1, NEXT panel suggests upgrades that pay back before the next unlock (`Scripts/BuyAdvisor.gd`): estimated first Formula 1 at 41 min following the panel, was 63.
 - [x] (done 2026-12-31) G2, the garage opens on a card you can buy after loading a save (`Tests/garage_test.tscn`).
 - [x] (done 2026-12-31) G3, Overtake Bonus costs 120 and 480 instead of 60 and 180; estimated pass share at Club Track 29% -> 21%.
+- [x] (done 2026-12-31) G4 prices: measured driver training and pit upgrades on all three tracks; driver training costs 2640 in total instead of 5650, pit prices stay.

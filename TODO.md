@@ -23,7 +23,7 @@ Lane file ownership:
 
 Suggested order, not order of importance: G5 matters most. Details: "Gameplay review follow-ups (2026-12-31)".
 
-- **G4 (READY, Lane C)**: Driver training and pit upgrades feel weak for their price (kits are done, now car parts).
+- **G4 (needs a design decision from the user)**: Driver safety and passing upgrades earn nothing.
 - **G5 (needs a design decision from the user)**: The game runs out of things to buy.
 - **G6 (READY to investigate, Lane A)**: One unexplained crash while loading a late game.
 
@@ -76,7 +76,7 @@ Agent can finish and verify alone (headless numbers or paper):
 
 Numbers come from bots playing the real `main.tscn` with mistakes on. Whole-game times are estimates and probably a bit short, because the estimate runs higher than measured income.
 
-- [ ] G4, weak upgrades (kits part done 2026-12-31: replaced by 5 parts per car, `Design/CarPartsDesign.md`; driver training and pit upgrades still open): on a 12-kart kart track (two runs of 5-6 min each, so rough) all 6 kart kits ($220) gave about +5% income, all driver training ($5650) about +8%, all pit upgrades ($1090) about +6%. Sponsor Stickers level 1 ($30) gives +10% lap pay. First measure with longer runs, more seeds and the club and GP tracks, then change prices or effects. Part of "Balance loop over all axes".
+- [ ] G4, the 9 driver safety and passing upgrades add no measurable lap pay (`Design/TuningNotes.md`, "Driver training and pit prices"). Prices were cut 2026-12-31. Decide whether they should earn something, for example a bonus for a lap without mistakes, or stay cheap extras.
 - [ ] G5, the game runs out: everything is bought after an estimated 84-117 min (`Tests/diag_price_pacing.tscn`), depending on what the player buys first. After that the NEXT panel has nothing left to show. Decide what comes next. Options, none started: (a) prestige: sell the team, start again with a permanent bonus; reuses all content, needs reset rules; (b) a fourth track around the GP track; most new to see, most work (track, cars, art, balance); (c) endless levels on a few money upgrades; smallest change, but only numbers go up; (d) a clear ending: a championship screen, then free play. Suggested: (d) first because it is small, then (a). See "Prestige rules" and "Session/offline/save" under Deferred.
 - [ ] G6, crash while loading: Godot crashed once (segmentation fault, no error message) within 8 s of loading a GP-stage game in a test scene, and not in 27 more late-game loads. Cause unknown; it may be the test scene. First suspect to check, not proven: each track running on its own thread (`RaceSimulator.run_on_own_thread`) while karts spawn. If it happens in the real game, note what was on screen. Checked 2026-12-31, still open: 12 more loads with every upgrade bought, 4.5 s each, no crash; the smoke/skid `EffectPool` of each track is always built on the main thread, so that is not the cause.
 

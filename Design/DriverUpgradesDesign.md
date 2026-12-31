@@ -17,14 +17,14 @@ A driver branch of 16 one-time tiles starting from Better Base Pay. Each tile is
 ```text
 Better Base Pay
 └─ Driver School ($80)
-   ├─ SPEED:     Fitness Training ($100) → Throttle Application ($150)
-   │             → Cornering Training ($600) → Braking Point Practice ($400)
-   ├─ CONTROL:   Weight Transfer ($150) → Trail Braking ($250)
-   │             → Awareness ($350) → Quick Recovery ($500)
-   ├─ RACECRAFT: Slipstream Training ($150) → Overtaking Lessons ($300) → Slingshot ($500)
-   └─ STINT:     Tire Management ($120) → Fuel Management ($200) → Pit Lane Practice ($300)
+   ├─ SPEED:     Fitness Training ($100) → Throttle Application ($120)
+   │             → Cornering Training ($200) → Braking Point Practice ($250)
+   ├─ CONTROL:   Weight Transfer ($100) → Trail Braking ($120)
+   │             → Awareness ($150) → Quick Recovery ($200)
+   ├─ RACECRAFT: Slipstream Training ($100) → Overtaking Lessons ($150) → Slingshot ($200)
+   └─ STINT:     Tire Management ($100) → Fuel Management ($120) → Pit Lane Practice ($150)
 
-Pro Coaching ($1500) needs Braking Point Practice + Quick Recovery
+Pro Coaching ($500) needs Braking Point Practice + Quick Recovery
 ```
 
 ## Tiles

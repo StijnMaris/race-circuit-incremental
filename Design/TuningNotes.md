@@ -637,3 +637,19 @@ Rule: tier 1 = 0.95 x car price x pace target, at least $2, and each tier double
 The NEXT panel names the next unlock, unless a cheaper upgrade earns itself back before the unlock would be reached: cost / income + unlock cost / (income + gain) < unlock cost / income. Of those it shows the one with the shortest payback. Income is estimated from lap pay only (cars that fit on each track, car parts, lap pay and pit stop pay); pass pay, driver training and pit speed are left out, so it never recommends those before the last goal.
 
 Bots in `Tests/diag_price_pacing.tscn` (estimated minutes, 2026-12-31), buying only the next unlock -> following the panel: Club Track 13 -> 8, GP Track 28 -> 18, Formula 1 63 -> 41, Title Sponsor 88 -> 56, everything 117 -> 84. The kart track is full (8 karts) when Club Track is bought; before it had 4.
+
+## Driver training and pit prices
+
+`Tests/diag_upgrade_worth.tscn`, 2026-12-31: gain in lap pay per minute on a busy track (12 karts on the kart track, 16 on Club Track, 20 on GP), 240 s after a 60 s warm-up, mistakes on. Pass pay is not counted.
+
+| Group | Cost then | Kart | Club | GP |
+| --- | --- | --- | --- | --- |
+| Pit crew (all 7), 2 seeds, GP 1 | 1090 | +4.4% | +20.2% | +20.3% |
+| Driver pace (4) | 1250 | +3.5% | +4.2% | +4.6% |
+| Driver pits (3) | 620 | +1.8% | +1.2% | +0.8% |
+| Driver passing (3) | 950 | -0.1% | +0.3% | +0.1% |
+| Driver safety (6) | 2830 | -0.2% | +0.3% | -0.1% |
+
+The driver rows are 3 seeds on top of a full pit crew (`with_pits`); without it, karts queue for the pit boxes and faster drivers gain almost nothing. Differences under about 2% are within the spread between seeds.
+
+Income following the NEXT panel is about $640 per minute at the first Formula 1, so pit crew pays back in about 9 minutes there and driver pace took about 43. Pit prices stay; driver training went from 5650 to 2640 in total, which brings driver pace to about 23 minutes. Passing and safety still earn next to nothing at any price: they only change what you see (fewer spins). In `diag_price_pacing` the panel follower is unchanged (84 min); the bot that always buys the cheapest reaches Club Track at 44 min instead of 38, because it now buys driver training earlier.

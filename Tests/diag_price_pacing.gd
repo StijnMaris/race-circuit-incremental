@@ -23,6 +23,7 @@ func _play(buyer: Buyer) -> void:
 	var reached: Array[String] = []
 	var cars_at_club: int = 0
 	var pass_share: Array[String] = []
+	var income_at: Array[String] = []
 	while minutes < MAX_MINUTES:
 		var pick: UpgradeData = _pick(buyer, levels)
 		if pick == null:
@@ -34,9 +35,11 @@ func _play(buyer: Buyer) -> void:
 		if MILESTONES.has(save_id) and level == 0:
 			reached.append("%s=%d" % [save_id.trim_prefix("BuyNext").trim_prefix("Eco"), roundi(minutes)])
 			pass_share.append("%s=%d%%" % [save_id.trim_prefix("BuyNext").trim_prefix("Eco"), roundi(100.0 * _pass_income(levels) / _income(levels))])
+			income_at.append("%s=%d" % [save_id.trim_prefix("BuyNext").trim_prefix("Eco"), roundi(_income(levels))])
 			if save_id == "ClubTrack":
 				cars_at_club = _car_count(levels)
 	print("PACE %s all=%dmin end_income=%d cars_at_club=%d | %s" % [Buyer.keys()[buyer], roundi(minutes), roundi(_income(levels)), cars_at_club, " ".join(reached)])
+	print("PACE %s income per min | %s" % [Buyer.keys()[buyer], " ".join(income_at)])
 	print("PACE %s pass share of income | %s" % [Buyer.keys()[buyer], " ".join(pass_share)])
 
 
