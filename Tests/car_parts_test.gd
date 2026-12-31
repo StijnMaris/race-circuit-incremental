@@ -286,6 +286,7 @@ func _count(sim: RaceSimulator, class_id: StringName) -> int:
 func _reset_bonuses() -> void:
 	for stat: String in ["speed", "acceleration", "braking", "grip", "tyre_life", "fuel_range"]:
 		(_track.get("_class_%s_multipliers" % stat) as Dictionary).clear()
+	_track._class_earnings.clear()
 
 
 func _check(label: String, passed: bool) -> void:

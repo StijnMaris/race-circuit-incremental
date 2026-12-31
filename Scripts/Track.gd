@@ -86,6 +86,7 @@ var _class_braking_multipliers: Dictionary = {}
 var _class_grip_multipliers: Dictionary = {}
 var _class_tyre_life_multipliers: Dictionary = {}
 var _class_fuel_range_multipliers: Dictionary = {}
+var _class_earnings: Dictionary = {}
 var _boost_active: bool = false
 var _boost_charge: float = 1.0
 var _current_boost_multiplier: float = 1.0
@@ -361,8 +362,10 @@ func _owned_on_track_of(class_id: StringName) -> Array[StringName]:
 
 
 func _class_earning(class_id: StringName) -> float:
-	var preset: VehicleClassData = _preset_for_class(class_id)
-	return preset.earning(_class_stat_bonus(class_id)) if preset != null else 0.0
+	if not _class_earnings.has(class_id):
+		var preset: VehicleClassData = _preset_for_class(class_id)
+		_class_earnings[class_id] = preset.earning(_class_stat_bonus(class_id)) if preset != null else 0.0
+	return _class_earnings[class_id]
 
 
 func _class_stat_bonus(class_id: StringName) -> float:
@@ -972,10 +975,10 @@ func OnIncreaseClassFuelRange(amount: float, classId: StringName) -> void:
 
 func _add_class_bonus(multipliers: Dictionary, amount: float, class_id: StringName) -> void:
 	multipliers[class_id] = float(multipliers.get(class_id, 1.0)) + amount
+	_class_earnings.erase(class_id)
 	for kart in _all_karts():
 		if kart != null and kart.vehicle_class != null and kart.vehicle_class.class_id == class_id:
 			_apply_class_pace_to(kart)
-	_try_spawn_pending()
 
 
 func _on_kart_lap_completed(vehicle: Node2D) -> void:

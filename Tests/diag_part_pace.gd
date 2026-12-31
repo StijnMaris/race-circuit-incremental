@@ -78,6 +78,7 @@ func _report(class_id: StringName, stock: Dictionary) -> void:
 func _pace(class_id: StringName) -> float:
 	seed(7)
 	var sim: RaceSimulator = _track.call("_simulator_for_class", class_id)
+	sim.random._own.seed = 7
 	var total: float = 0.0
 	for driver in range(DRIVERS):
 		total += _lap_seconds(sim, class_id)
