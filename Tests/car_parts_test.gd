@@ -56,6 +56,7 @@ func _run() -> void:
 	_test_convert_kits()
 	_test_tier_text()
 	_test_waiting_car_text()
+	_test_hopeless_car_text()
 	_test_part_names_fit()
 	print("PARTS DONE failures=%d" % _failures)
 	get_tree().quit(1 if _failures > 0 else 0)
@@ -188,6 +189,26 @@ func _test_waiting_car_text() -> void:
 	_menu.selected_data = s2000
 	_menu.RefreshAll()
 	_check("a waiting car says what to do: %s" % _menu.detailStatusLabel.text, _menu.detailStatusLabel.text == "Upgrade this car or make room for more")
+
+
+func _test_hopeless_car_text() -> void:
+	_fill_club_track_with_mx5s()
+	GameEvents.GpTrackUnlocked.emit()
+	for car in range(_track.get_field_capacity()):
+		_track._spawn_kart(false, &"Formula1").distance_along_track = 200.0 + car * 90.0
+	var gt3: UpgradeData = _upgrade("BuyNextGT3")
+	_manager.levels[_upgrade("GPTrack")] = 1
+	_manager.levels[gt3] = 1
+	_menu.selected_data = gt3
+	_menu.RefreshAll()
+	_check("no parts can bring a GT3 past Formula 1 cars: %s" % _menu.detailStatusLabel.text, _menu.detailStatusLabel.text == "Make room for more cars first")
+	_fill_club_track_with_mx5s()
+	var mx5: UpgradeData = _upgrade("BuyNextMX5")
+	_manager.levels[mx5] = 4
+	_menu.selected_data = mx5
+	_menu.RefreshAll()
+	_check("parts do not make room when your own cars fill the track: %s" % _menu.detailStatusLabel.text, _menu.detailStatusLabel.text == "Make room for more cars first")
+	_check_near("a maxed MX-5 has 24 percent on all stats", CarParts.max_stat_bonus(&"MX5", _manager.GetUpgrades()), 0.24)
 
 
 func _test_part_names_fit() -> void:
