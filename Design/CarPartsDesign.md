@@ -1,6 +1,6 @@
 # Car Parts Design
 
-Status: approach and rules approved 2026-12-31, not built. Part names, tier names and numbers below are proposals.
+Status: built 2026-12-31. The user approved the approach and rules; part names, tier names and prices are still first proposals.
 Related: [UpgradeCatalogueDesign.md](UpgradeCatalogueDesign.md), [UpgradeTreeDesign.md](UpgradeTreeDesign.md), [SaveGameDesign.md](SaveGameDesign.md)
 Plan: [ExecutionPlans/CarPartsExecutionPlan.md](ExecutionPlans/CarPartsExecutionPlan.md)
 

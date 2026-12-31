@@ -23,7 +23,7 @@ One file per slot, `user://save_1.cfg` to `user://save_3.cfg`, written with `Con
 
 | Key | Example | Source |
 |---|---|---|
-| `version` | `1` | constant in `SaveManager.gd` |
+| `version` | `2` (since car parts, 2026-12-31) | constant in `SaveManager.gd` |
 | `money` | `1250` | `Economy.currentMoney` |
 | `circuit` | `"Spa"` | `Track.trackNames[_current_track_index]` |
 | `upgrades` | `{"BuyNextSport": 3}` | `UpgradeManager.levels`, keyed by `saveID` |
@@ -130,6 +130,7 @@ By hand: start slot 1, buy two karts, switch to Spa, copy to slot 2, quit, reope
 - **Tests touching real saves:** about 40 test scripts load `main.tscn`. `SaveManager` only turns itself on when `main.tscn` is the running scene; `save_test` turns it on explicitly with its own folder.
 - **Slow kart return:** karts leave the pits one at a time, so a 20-kart field takes a while to fill and earns less at first. Accepted by the user.
 - **Starter kart position:** switching circuit puts existing karts on the start line, so on Spa or Silverstone the starter kart does not begin in the pits.
+- **Retired kits:** version 1 saves can hold `<car>Power` and `<car>Corner`. `CarParts.convert_kits` turns them into tier 1 of that car's parts when the save loads. Never reuse those ids.
 - **Renamed `saveID`:** the upgrade is lost from old saves. Treat a `saveID` as permanent once players have saves.
 - **Cheats:** F4 and F7 money is saved like any other money.
 

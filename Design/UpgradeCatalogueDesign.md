@@ -167,7 +167,8 @@ per-class parts + frozen income stack).
 - Decided: **per-class scope for kart parts; global only for rigs/crews**
   (and the 2 income steps) — follows the decided scope default; per-kart
   slots (max 3) are deferred behind Stages 1–3 baselines.
-- Decided: **pace collapses to 2 tiles per class** (Power = top speed +
+- Replaced 2026-12-31 by 5 parts per car with 3 tiers each, see
+  [CarPartsDesign.md](CarPartsDesign.md). Before that: **pace collapses to 2 tiles per class** (Power = top speed +
   acceleration; Corner = braking + grip) — because bare single-stat tiles are
   invisible at kart scale and multiply balance surfaces without adding
   decisions. Whether Power splits into named Brakes/Gearbox/Engine parts
