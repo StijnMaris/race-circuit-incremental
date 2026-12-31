@@ -309,12 +309,15 @@ static func track_level_for(data: UpgradeData) -> int:
 	for effect in data.effects:
 		if effect.attributeType != GameEnums.AttributeType.CAR_AMOUNT:
 			continue
-		if effect.targetClassId == &"" or TrackScript.KART_TRACK_CLASSES.has(effect.targetClassId):
-			return TrackScript.KART_LEVEL
-		if TrackScript.CLUB_TRACK_CLASSES.has(effect.targetClassId):
-			return TrackScript.CLUB_LEVEL
-		return TrackScript.GP_LEVEL
+		return track_level_of_class(effect.targetClassId)
 	return -1
+
+static func track_level_of_class(class_id: StringName) -> int:
+	if class_id == &"" or TrackScript.KART_TRACK_CLASSES.has(class_id):
+		return TrackScript.KART_LEVEL
+	if TrackScript.CLUB_TRACK_CLASSES.has(class_id):
+		return TrackScript.CLUB_LEVEL
+	return TrackScript.GP_LEVEL
 
 func _update_track_tag(render_tier: int) -> void:
 	var track_level: int = track_level_for(upgradeData)

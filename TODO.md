@@ -21,10 +21,8 @@ Lane file ownership:
 
 ### Gameplay review (2026-12-31)
 
-Suggested order, not order of importance: G1 and G5 matter most. Details: "Gameplay review follow-ups (2026-12-31)".
+Suggested order, not order of importance: G5 matters most. Details: "Gameplay review follow-ups (2026-12-31)".
 
-- **G1 (READY, Lane E)**: NEXT panel suggests filling the track, not only the next unlock.
-- **G2 (READY, Lane C)**: Garage opens on a finished card after loading a save.
 - **G3 (READY, Lane C)**: Passes pay too much around the Club Track.
 - **G4 (READY, Lane C, after G3)**: Driver training and pit upgrades feel weak for their price (kits are done, now car parts).
 - **G5 (needs a design decision from the user)**: The game runs out of things to buy.
@@ -79,8 +77,6 @@ Agent can finish and verify alone (headless numbers or paper):
 
 Numbers come from bots playing the real `main.tscn` with mistakes on. Whole-game times are estimates and probably a bit short, because the estimate runs higher than measured income.
 
-- [ ] G1, NEXT panel (`Scripts/GoalPanel.gd`, `_current_goal` / `_next_step`): it only names the next unlock, which is a slow way to play. A bot following it had 4 karts on the kart track, then waited 9 min for Club Track and 7 more for Formula 4. Estimated time to the first Formula 1: 63 min following the panel, 35 min buying what pays back fastest. Idea: suggest a cheap kart or pay upgrade while the track has room. Done when a bot that follows the panel fills the kart track before Club Track and reaches Formula 1 clearly sooner.
-- [ ] G2, garage card after loading (`Scripts/UpgradesMenu.gd`, `OnVisibilityChanged`): the clipboard shows Better Base Pay "MAX" while other upgrades can be bought. A new card is only picked when the old one is hidden. Fix: on the first open after loading a save, also pick a new card when the selected one is at max level. Keep the current card after a normal purchase.
 - [ ] G3, pass pay (`EcoOvertakeBonus` in `Resources/UpgradeDatabase.tres`): two levels cost $240 and triple pass pay. Passes were 41-45% of income just after Club Track (target 10-25%, `Design/CoreLoopDesign.md`), about 25% at GP Track and about 10% at Title Sponsor. Options: raise the price or unlock it later. Done when the Club Track share is back near the target.
 - [ ] G4, weak upgrades (kits part done 2026-12-31: replaced by 5 parts per car, `Design/CarPartsDesign.md`; driver training and pit upgrades still open): on a 12-kart kart track (two runs of 5-6 min each, so rough) all 6 kart kits ($220) gave about +5% income, all driver training ($5650) about +8%, all pit upgrades ($1090) about +6%. Sponsor Stickers level 1 ($30) gives +10% lap pay. First measure with longer runs, more seeds and the club and GP tracks, then change prices or effects. Part of "Balance loop over all axes".
 - [ ] G5, the game runs out: everything is bought after an estimated 65-125 min, depending on what the player buys first, and the NEXT panel disappears once its last goal (Title Sponsor) is bought. Decide what comes next: prestige, another track, endless upgrades or a clear ending. See "Prestige rules" and "Session/offline/save" under Deferred.

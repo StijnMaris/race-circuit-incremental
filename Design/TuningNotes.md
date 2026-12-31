@@ -629,3 +629,9 @@ Measured 2026-12-31, pace in paid px per second. The target is the next car's st
 ### Car part prices
 
 Rule: tier 1 = 0.95 x car price x pace target, at least $2, and each tier doubles. Estimated minutes with `Tests/diag_price_pacing.tscn` (always buys the cheapest upgrade and ignores the pace that parts give, so it overstates the slowdown), kits -> parts: whole tree 219 -> 247 with one car per type and 104 -> 120 with six; first Sport Kart 11 -> 18 and 7 -> 12, because the cheap Junk and Rental parts are bought first.
+
+## Scripts/BuyAdvisor.gd and GoalPanel.gd
+
+The NEXT panel names the next unlock, unless a cheaper upgrade earns itself back before the unlock would be reached: cost / income + unlock cost / (income + gain) < unlock cost / income. Of those it shows the one with the shortest payback. Income is estimated from lap pay only (cars that fit on each track, car parts, lap pay and pit stop pay); pass pay, driver training and pit speed are left out, so it never recommends those before the last goal.
+
+Bots in `Tests/diag_price_pacing.tscn` (estimated minutes, 2026-12-31), buying only the next unlock -> following the panel: Club Track 13 -> 8, GP Track 28 -> 18, Formula 1 63 -> 41, Title Sponsor 88 -> 56, everything 117 -> 84. The kart track is full (8 karts) when Club Track is bought; before it had 4.

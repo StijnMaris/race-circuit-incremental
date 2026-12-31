@@ -10,6 +10,8 @@ const STATS: Dictionary = {
 	"Grip": &"grip",
 }
 
+static var _vehicles: Dictionary = {}
+
 
 static func class_of(upgrade: UpgradeData) -> StringName:
 	for effect in upgrade.effects:
@@ -19,8 +21,10 @@ static func class_of(upgrade: UpgradeData) -> StringName:
 
 
 static func vehicle(class_id: StringName) -> VehicleClassData:
-	var path: String = VEHICLE_PATH % class_id
-	return load(path) as VehicleClassData if class_id != &"" and ResourceLoader.exists(path) else null
+	if not _vehicles.has(class_id):
+		var path: String = VEHICLE_PATH % class_id
+		_vehicles[class_id] = load(path) as VehicleClassData if class_id != &"" and ResourceLoader.exists(path) else null
+	return _vehicles[class_id]
 
 
 static func previous_class(upgrade: UpgradeData) -> StringName:
@@ -35,8 +39,8 @@ static func previous_class(upgrade: UpgradeData) -> StringName:
 	return &""
 
 
-static func per_minute(car: VehicleClassData, income_tier: float) -> float:
-	return car.earning() * CONFIG.base_pay_rate_per_px * income_tier * 60.0
+static func per_minute(car: VehicleClassData, income_tier: float, stat_bonus: float = 0.0) -> float:
+	return car.earning(stat_bonus) * CONFIG.base_pay_rate_per_px * income_tier * 60.0
 
 
 static func money(amount: float) -> String:

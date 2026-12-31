@@ -49,3 +49,8 @@ static func _grant_first_tiers(levels: Dictionary, upgrades: Array[UpgradeData],
 
 static func _has_any(upgrade: UpgradeData, stats: Array[GameEnums.AttributeType]) -> bool:
 	return upgrade.effects.any(func(effect: UpgradeEffect) -> bool: return stats.has(effect.attributeType))
+
+
+static func full_name(upgrade: UpgradeData) -> String:
+	var car: VehicleClassData = CarCard.vehicle(UpgradeTreeLayout.group_key(upgrade)) if is_part(upgrade) else null
+	return "%s %s" % [car.display_name, upgrade.displayName] if car != null else upgrade.displayName.trim_prefix("Buy ")
