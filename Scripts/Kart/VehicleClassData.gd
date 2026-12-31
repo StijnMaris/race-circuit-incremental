@@ -5,6 +5,7 @@ extends Resource
 @export var display_name: String = ""
 @export var paid_px_per_sec: float = 0.0
 @export var pay_multiplier: float = 1.0
+@export var parts_pace_share: float = 0.0
 @export var top_speed: float = 220.0
 @export var acceleration: float = 140.0
 @export var braking: float = 220.0
@@ -22,5 +23,5 @@ extends Resource
 @export_range(0.5, 3.0) var visual_scale: float = 1.0
 
 
-func earning() -> float:
-	return paid_px_per_sec * pay_multiplier
+func earning(stat_bonus: float = 0.0) -> float:
+	return paid_px_per_sec * (1.0 + parts_pace_share * stat_bonus) * pay_multiplier

@@ -28,6 +28,9 @@ func _run() -> void:
 	_test_tiers_add_up()
 	_test_wear()
 	_test_late_car()
+	_test_stock_order()
+	_test_maxed_car_keeps_place()
+	_test_part_brings_waiting_car_in()
 	print("PARTS DONE failures=%d" % _failures)
 	get_tree().quit(1 if _failures > 0 else 0)
 
@@ -67,6 +70,65 @@ func _test_late_car() -> void:
 	_check_near("a car bought later gets fuel range", gt3.fuel_range_multiplier, 1.1)
 	_check_near("other cars keep their tyre life", lmp2.tyre_life_multiplier, 1.0)
 	_check_near("other cars keep their fuel range", lmp2.fuel_range_multiplier, 1.0)
+
+
+func _test_stock_order() -> void:
+	_reset_bonuses()
+	for car: VehicleClassData in _track.vehicle_classes:
+		_check_near("%s earns its stock pay" % car.class_id, _track._class_earning(car.class_id), car.paid_px_per_sec * car.pay_multiplier)
+
+
+func _test_maxed_car_keeps_place() -> void:
+	_fill_club_track_with_mx5s()
+	_check("a stock S2000 takes the place of a stock MX-5", _track.would_race(&"S2000"))
+	_raise_all_stats(&"MX5", 0.24)
+	_check("a maxed MX-5 keeps its place against a stock S2000", not _track.would_race(&"S2000"))
+	_check("a stock GT4 still takes the place of a maxed MX-5", _track.would_race(&"GT4"))
+
+
+func _test_part_brings_waiting_car_in() -> void:
+	_fill_club_track_with_mx5s()
+	var sim: RaceSimulator = _track.club_track.simulator
+	_raise_all_stats(&"MX5", 0.24)
+	GameEvents.IncreaseCarAmountForClass.emit(1, &"S2000")
+	_run_race(sim, 10.0)
+	_check("a stock S2000 waits", _count(sim, &"S2000") == 0 and _track.get_pending_spawn_count() == 1)
+	_raise_all_stats(&"S2000", 0.05)
+	_run_race(sim, 10.0)
+	_check("a part brings the S2000 in", _count(sim, &"S2000") == 1 and _count(sim, &"MX5") == 7)
+	_check("the replaced MX-5 waits", _track._pending_pit_spawn_classes == ([&"MX5"] as Array[StringName]))
+
+
+func _fill_club_track_with_mx5s() -> void:
+	_reset_bonuses()
+	_track._pending_pit_spawn_classes.clear()
+	for sim: RaceSimulator in _track._simulators():
+		for kart: Kart in sim.karts.duplicate():
+			sim.remove_kart(kart)
+			kart.queue_free()
+	GameEvents.ClubTrackUnlocked.emit()
+	for car in range(_track.get_field_capacity()):
+		var kart: Kart = _track._spawn_kart(false, &"MX5")
+		kart.distance_along_track = 200.0 + car * 90.0
+
+
+func _raise_all_stats(class_id: StringName, amount: float) -> void:
+	GameEvents.IncreaseClassSpeedMultiplier.emit(amount, class_id)
+	GameEvents.IncreaseClassAccelerationMultiplier.emit(amount, class_id)
+	GameEvents.IncreaseClassBrakingMultiplier.emit(amount, class_id)
+	GameEvents.IncreaseClassGripMultiplier.emit(amount, class_id)
+
+
+func _run_race(sim: RaceSimulator, seconds: float) -> void:
+	for step in range(roundi(seconds / DT)):
+		_track._process(DT)
+		sim._step_guide(DT)
+		sim._step_body(DT)
+		sim._resolve_bumps()
+
+
+func _count(sim: RaceSimulator, class_id: StringName) -> int:
+	return sim.karts.filter(func(kart: Kart) -> bool: return kart.vehicle_class.class_id == class_id).size()
 
 
 func _reset_bonuses() -> void:

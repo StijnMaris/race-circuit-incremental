@@ -354,7 +354,14 @@ func _owned_on_track_of(class_id: StringName) -> Array[StringName]:
 
 func _class_earning(class_id: StringName) -> float:
 	var preset: VehicleClassData = _preset_for_class(class_id)
-	return preset.earning() if preset != null else 0.0
+	return preset.earning(_class_stat_bonus(class_id)) if preset != null else 0.0
+
+
+func _class_stat_bonus(class_id: StringName) -> float:
+	var total: float = 0.0
+	for multipliers: Dictionary in [_class_speed_multipliers, _class_acceleration_multipliers, _class_braking_multipliers, _class_grip_multipliers]:
+		total += float(multipliers.get(class_id, 1.0)) - 1.0
+	return total / 4.0
 
 
 func _simulators() -> Array[RaceSimulator]:
@@ -521,9 +528,9 @@ func _best_waiting_class(sim: RaceSimulator) -> StringName:
 func _retire_slower_kart(sim: RaceSimulator, class_id: StringName) -> bool:
 	var slowest: Kart = null
 	for kart in sim.karts:
-		if kart.vehicle_class != null and (slowest == null or kart.vehicle_class.earning() < slowest.vehicle_class.earning()):
+		if kart.vehicle_class != null and (slowest == null or _class_earning(kart.vehicle_class.class_id) < _class_earning(slowest.vehicle_class.class_id)):
 			slowest = kart
-	if slowest == null or slowest.vehicle_class.earning() >= _class_earning(class_id):
+	if slowest == null or _class_earning(slowest.vehicle_class.class_id) >= _class_earning(class_id):
 		return false
 	if not sim._is_racing_state(slowest.state):
 		return false
