@@ -36,7 +36,8 @@ func _run() -> void:
 func _test_prices() -> void:
 	for upgrade in _manager.GetUpgrades():
 		if CarCard.class_of(upgrade) != &"" and String(upgrade.saveID).begins_with("BuyNext"):
-			_check("%s stops at 5" % upgrade.saveID, upgrade.maxLevel == 5)
+			var owned_at_start: int = 1 if CarCard.class_of(upgrade) == BuyAdvisor.STARTING_CLASS else 0
+			_check("%s stops at 5 cars" % upgrade.saveID, upgrade.maxLevel + owned_at_start == 5)
 		for level in range(1, upgrade.maxLevel):
 			_check("%s level %d costs more" % [upgrade.saveID, level + 1], upgrade.cost_at(level) > upgrade.cost_at(level - 1))
 

@@ -663,7 +663,7 @@ func RefreshDetailPanel() -> void:
 	detailIcon.texture = (buttonMap[selected_data] as UpgradeNode).textureButtonNode.texture_normal
 	detailPips.visible = true
 	detailPips.set_level(lvl, selected_data.maxLevel)
-	_set_optional(detailDescLabel, selected_data.description)
+	_set_optional(detailDescLabel, _description_text(selected_data))
 	_show_effects(selected_data, maxed)
 	_set_optional(detailTrackLabel, _track_text(selected_data))
 	_refresh_status(maxed)
@@ -698,6 +698,8 @@ func _show_effects(upgradeData: UpgradeData, maxed: bool) -> void:
 			rule += "\n" + stats
 		if not maxed and trackNode != null and not trackNode.call("has_room_for_class", CarCard.class_of(upgradeData)):
 			rule += "\n" + _full_track_text(upgradeData)
+	if CarParts.is_part(upgradeData):
+		rule = "%s\n%s" % [upgradeData.tierNames[_shown_tier(upgradeData)], rule]
 	var tip: String = _tip_text(upgradeData)
 	detailEffectHeadLabel.set_text(head)
 	detailEffectLabel.set_text(rule)
@@ -707,11 +709,19 @@ func _show_effects(upgradeData: UpgradeData, maxed: bool) -> void:
 
 func _effect_head(upgradeData: UpgradeData, maxed: bool) -> String:
 	if CarParts.is_part(upgradeData):
-		var level: int = int(_manager().levels.get(upgradeData, 0))
-		return "Fitted: %s" % upgradeData.tierNames[-1] if maxed else "Next tier: %s" % upgradeData.tierNames[level]
+		var tiers: int = upgradeData.tierNames.size()
+		return "Fitted: tier %d of %d" % [tiers, tiers] if maxed else "Tier %d of %d" % [_shown_tier(upgradeData) + 1, tiers]
 	if maxed:
 		return "You have"
 	return "Effect" if upgradeData.maxLevel == 1 else "Each level"
+
+func _description_text(upgradeData: UpgradeData) -> String:
+	if not CarParts.is_part(upgradeData):
+		return upgradeData.description
+	return "%s\n%s" % [upgradeData.description, " > ".join(upgradeData.tierNames)]
+
+func _shown_tier(upgradeData: UpgradeData) -> int:
+	return mini(int(_manager().levels.get(upgradeData, 0)), upgradeData.tierNames.size() - 1)
 
 func _full_track_text(upgradeData: UpgradeData) -> String:
 	if trackNode.call("would_race", CarCard.class_of(upgradeData)):

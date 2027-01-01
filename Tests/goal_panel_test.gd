@@ -49,6 +49,12 @@ func _test_advice() -> void:
 	_check("the advice is unlocked and cheaper", BuyAdvisor.is_buyable(advice, few_karts) and advice.cost_at(int(few_karts.get(advice, 0))) < club.baseCost)
 	var rental: UpgradeData = _by_id["BuyNextRental"]
 	_check("a cheap unlock is not delayed by a dear upgrade", BuyAdvisor.next_buy(rental, _levels({"BasePayStep": 1, "BuyNextJunk": 5, "EcoSponsorStickers": 1}), _manager.GetUpgrades()) == rental)
+	var sport: UpgradeData = _by_id["BuyNextSport"]
+	var first_rental: Dictionary = _levels({"BasePayStep": 1, "BuyNextJunk": 1, "BuyNextRental": 1})
+	var car: UpgradeData = BuyAdvisor.next_buy(sport, first_rental, _manager.GetUpgrades())
+	_check("after a first Rental Kart comes another Rental, not a Junk: %s" % car.saveID, car == rental)
+	_check("a better car that takes minutes to save for does not hold back the Rental", BuyAdvisor.next_buy(null, first_rental, _manager.GetUpgrades()) == rental)
+	_check("you can own 5 Junk Karts, counting the one you start with", _by_id["BuyNextJunk"].maxLevel == 4)
 	var all_owned: Dictionary = {}
 	for upgrade in _manager.GetUpgrades():
 		all_owned[upgrade] = upgrade.maxLevel

@@ -2,6 +2,7 @@ class_name BuyAdvisor
 extends RefCounted
 
 const CONFIG: ConfigData = preload("res://Resources/ConfigData.tres")
+const BETTER_CAR_WAIT_MINUTES: float = 1.0
 const STARTING_CLASS: StringName = &"JunkKart"
 const RACE_STATS: Array[GameEnums.AttributeType] = [
 	GameEnums.AttributeType.CAR_SPEED,
@@ -57,7 +58,7 @@ static func next_buy(step: UpgradeData, owned: Dictionary, upgrades: Array[Upgra
 		if cheapest == null or cost < _cost(cheapest, owned):
 			cheapest = upgrade
 		var gain: float = lap_income(_with_one_more(owned, upgrade)) - income
-		if gain <= 0.0 or cost / gain >= best_payback:
+		if gain <= 0.0 or cost / gain >= best_payback or _better_car_is_close(upgrade, owned, upgrades, income):
 			continue
 		if step == null or _saves_time(cost, gain, _cost(step, owned), income):
 			best = upgrade
@@ -67,6 +68,20 @@ static func next_buy(step: UpgradeData, owned: Dictionary, upgrades: Array[Upgra
 
 static func _saves_time(cost: float, gain: float, step_cost: float, income: float) -> bool:
 	return cost / income + step_cost / (income + gain) < step_cost / income
+
+
+static func _better_car_is_close(upgrade: UpgradeData, owned: Dictionary, upgrades: Array[UpgradeData], income: float) -> bool:
+	var car: VehicleClassData = CarCard.vehicle(CarCard.class_of(upgrade))
+	if car == null:
+		return false
+	var track: int = UpgradeNode.track_level_of_class(car.class_id)
+	for other in upgrades:
+		var better: VehicleClassData = CarCard.vehicle(CarCard.class_of(other))
+		if better == null or UpgradeNode.track_level_of_class(better.class_id) != track or not is_buyable(other, owned):
+			continue
+		if CarCard.per_minute(better, 1.0) > CarCard.per_minute(car, 1.0) and _cost(other, owned) <= income * BETTER_CAR_WAIT_MINUTES:
+			return true
+	return false
 
 
 static func _racing_pay(cars: Dictionary, stat_bonuses: Dictionary, capacity: int) -> float:

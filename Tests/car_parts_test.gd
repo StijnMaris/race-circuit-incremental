@@ -170,12 +170,13 @@ func _test_convert_kits() -> void:
 func _test_tier_text() -> void:
 	_own_car_with_part("BuyNextMX5", "MX5BigBrakes")
 	_manager.levels[_upgrade("MX5Coilovers")] = 1
-	_expect_panel("MX5Tyres", 0, "Next tier: Street", "+4% grip, +10% tyre life")
-	_expect_panel("MX5Tyres", 1, "Next tier: Semi-Slick", "+4% grip, +10% tyre life")
-	_expect_panel("MX5Tyres", 3, "Fitted: Race Slick", "+12% grip, +30% tyre life")
+	_expect_panel("MX5Tyres", 0, "Tier 1 of 3", "Street\n+4% grip, +10% tyre life")
+	_expect_panel("MX5Tyres", 1, "Tier 2 of 3", "Semi-Slick\n+4% grip, +10% tyre life")
+	_expect_panel("MX5Tyres", 3, "Fitted: tier 3 of 3", "Race Slick\n+12% grip, +30% tyre life")
+	_check("the panel lists all tiers: %s" % _menu.detailDescLabel.text, _menu.detailDescLabel.text.ends_with("\nStreet > Semi-Slick > Race Slick"))
 	_own_car_with_part("BuyNextJunk", "JunkLawnmowerEngine")
 	_manager.levels[_upgrade("JunkChain")] = 1
-	_expect_panel("JunkFuelCan", 0, "Next tier: Jerry Can", "+10% fuel range")
+	_expect_panel("JunkFuelCan", 0, "Tier 1 of 3", "Jerry Can\n+10% fuel range")
 	_manager.levels[_upgrade("BasePayStep")] = 1
 	_expect_panel("EcoSponsorStickers", 0, "Each level", "+10% lap pay")
 
@@ -230,6 +231,11 @@ func _test_part_names_fit() -> void:
 		var card: UpgradeNode = _menu.buttonMap[upgrade]
 		card.cluster_owned = true
 		card.UpdateVisuals(UpgradeNode.RevealTier.AVAILABLE, 0, true)
+		_manager.levels[upgrade] = 1
+		_menu.selected_data = upgrade
+		_menu.RefreshAll()
+		var area: Vector2 = _menu._panel_content_size()
+		_check("%s fits the panel" % upgrade.displayName, _menu._panel_content_height(area.x) <= area.y)
 		_check("%s fits its card" % upgrade.displayName, card._name_fits(card.upgradeNameNode.get_theme_font_size("font_size")))
 
 

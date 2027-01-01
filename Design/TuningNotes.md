@@ -638,6 +638,10 @@ The NEXT panel names the next unlock, unless a cheaper upgrade earns itself back
 
 Bots in `Tests/diag_price_pacing.tscn` (estimated minutes, 2026-12-31), buying only the next unlock -> following the panel: Club Track 13 -> 8, GP Track 28 -> 18, Formula 1 63 -> 41, Title Sponsor 88 -> 56, everything 117 -> 84. The kart track is full (8 karts) when Club Track is bought; before it had 4.
 
+`BETTER_CAR_WAIT_MINUTES` (1.0): a car is not suggested while a better-paying car for the same track costs less than this many minutes of income. Payback alone kept suggesting Junk Karts after the first Rental Kart, although Junk Karts lose their place first once the track is full. In `diag_price_pacing` Club Track goes from 8 to 9 min, GP Track (18) and Formula 1 (41) stay the same.
+
+`BuyNextJunk` has 4 levels, not 5: the game starts with one Junk Kart, so this also makes 5.
+
 ## Driver training and pit prices
 
 `Tests/diag_upgrade_worth.tscn`, 2026-12-31: gain in lap pay per minute on a busy track (12 karts on the kart track, 16 on Club Track, 20 on GP), 240 s after a 60 s warm-up, mistakes on. Pass pay is not counted.
