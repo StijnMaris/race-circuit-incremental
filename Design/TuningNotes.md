@@ -422,7 +422,7 @@ Design: [UpgradeTreeLayoutDesign.md](UpgradeTreeLayoutDesign.md). Pure logic wit
 - **Adding a car**: give it a cell in `CAR_CELLS`, two columns further out in its lane. Side lanes need 2 free rows above and below. An upgrade without a cell lands in a row under the map (`SPARE_ROW`) and `Tests/tree_layout_test` fails.
 - **ROW_PITCH (325)**: one row above and one below the centre fit on screen at zoom 1. At 350 the hint bar covered the prices of the lower row.
 - **GROUP_PROGRESSION**: order of the class colours only.
-- Map with 125 upgrades: 16 columns x 17 rows, 0 card overlaps, 0 ropes crossing, 0 ropes over other cards.
+- Map with 125 upgrades: 17 columns x 18 rows, 0 card overlaps, 0 ropes crossing, 0 ropes over other cards.
 
 ## Scripts/UpgradeButton.gd
 
