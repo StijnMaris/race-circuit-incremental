@@ -36,7 +36,6 @@ const KART_SPRITE_PATH: String = "res://Content/Art/f1_pixel.png"
 @export var detailEffectLabel: Label
 @export var detailTipLabel: Label
 @export var detailTrackLabel: Label
-@export var detailFlavourLabel: Label
 @export var buyButton: Button
 @export var closeButton: Button
 @export var resetViewButton: Button
@@ -664,8 +663,7 @@ func RefreshDetailPanel() -> void:
 	detailIcon.texture = (buttonMap[selected_data] as UpgradeNode).textureButtonNode.texture_normal
 	detailPips.visible = true
 	detailPips.set_level(lvl, selected_data.maxLevel)
-	_set_optional(detailDescLabel, selected_data.description)
-	_set_optional(detailFlavourLabel, _flavour_text(selected_data))
+	_set_optional(detailDescLabel, _description_text(selected_data))
 	_show_effects(selected_data, maxed)
 	_set_optional(detailTrackLabel, _track_text(selected_data))
 	_refresh_status(maxed)
@@ -678,7 +676,6 @@ func _show_unrevealed(title: String, description: String, hint: String) -> void:
 	_set_optional(detailDescLabel, description)
 	_effect_box().visible = false
 	_set_optional(detailTrackLabel, "")
-	_set_optional(detailFlavourLabel, "")
 	_set_status(&"StatusLocked", hint)
 	if buyButton != null:
 		buyButton.disabled = true
@@ -718,8 +715,10 @@ func _effect_head(upgradeData: UpgradeData, maxed: bool) -> String:
 		return "You have"
 	return "Effect" if upgradeData.maxLevel == 1 else "Each level"
 
-func _flavour_text(upgradeData: UpgradeData) -> String:
-	return upgradeData.tierTexts[_shown_tier(upgradeData)] if CarParts.is_part(upgradeData) else ""
+func _description_text(upgradeData: UpgradeData) -> String:
+	if not CarParts.is_part(upgradeData):
+		return upgradeData.description
+	return "%s, so your %s" % [upgradeData.tierTexts[_shown_tier(upgradeData)], upgradeData.description.trim_prefix("Your ")]
 
 func _shown_tier(upgradeData: UpgradeData) -> int:
 	return mini(int(_manager().levels.get(upgradeData, 0)), upgradeData.tierNames.size() - 1)
@@ -742,9 +741,6 @@ func _tip_text(upgradeData: UpgradeData) -> String:
 				return "Lap pay upgrades"
 			GameEnums.AttributeType.PERFECT_STOP_PAY:
 				return "Quick fingers"
-			GameEnums.AttributeType.CAR_SPEED, GameEnums.AttributeType.CAR_ACCELERATION, GameEnums.AttributeType.CAR_BRAKING, GameEnums.AttributeType.CAR_GRIP, GameEnums.AttributeType.CAR_TYRE_LIFE, GameEnums.AttributeType.CAR_FUEL_RANGE:
-				if effect.targetClassId != &"":
-					return "Owning more of that car"
 	return ""
 
 func _track_text(upgradeData: UpgradeData) -> String:
@@ -768,17 +764,14 @@ func _refresh_status(maxed: bool) -> void:
 	var cost: int = _cost_of(selected_data)
 	var blocked: bool = _is_blocked(selected_data)
 	buyButton.disabled = maxed or blocked or current_money < cost
+	_set_status(&"StatusPoor", _blocked_text(selected_data) if blocked and not maxed else "")
 	if maxed:
-		_set_status(&"StatusMax", "Fully upgraded")
 		buyButton.set_text("MAX")
 	elif blocked:
-		_set_status(&"StatusPoor", _blocked_text(selected_data))
 		buyButton.set_text("NO ROOM")
 	elif current_money >= cost:
-		_set_status(&"StatusBuy", "You can buy this")
 		buyButton.set_text("%s - $%d" % [_buy_verb(selected_data), cost])
 	else:
-		_set_status(&"StatusPoor", "$%d more needed" % (cost - current_money))
 		buyButton.set_text("$%d" % cost)
 
 func _blocked_text(upgradeData: UpgradeData) -> String:
@@ -799,7 +792,7 @@ func _fit_panel() -> void:
 	var area: Vector2 = _panel_content_size()
 	_fit_button_text(area.x)
 	detailIcon.custom_minimum_size.y = HERO_SIZE
-	var texts: Array[Label] = [detailDescLabel, detailEffectLabel, detailTipLabel, detailFlavourLabel]
+	var texts: Array[Label] = [detailDescLabel, detailEffectLabel, detailTipLabel]
 	for label in texts:
 		label.remove_theme_font_size_override(&"font_size")
 	var excess: float = _panel_content_height(area.x) - area.y

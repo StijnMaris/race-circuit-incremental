@@ -142,6 +142,7 @@ func _test_part_data() -> void:
 			_check("%s has 3 named tiers" % part.saveID, part.maxLevel == TIERS and part.tierNames.size() == TIERS)
 			_check("%s has a text for every tier" % part.saveID, part.tierTexts.size() == TIERS)
 			for text in part.tierTexts:
+				_check("only one so in a sentence: %s" % text, not text.contains(" so "))
 				_check("text is used once: %s" % text, not text.is_empty() and not seen.has(text))
 				seen[text] = true
 			_check("%s doubles its price" % part.saveID, part.baseCost == TIER_1_PRICES[class_id] and part.costGrowth == 2.0)
@@ -185,13 +186,14 @@ func _test_tier_text() -> void:
 		_manager.levels[_upgrade("RentalBrakeDiscs")] = level
 		_menu.selected_data = _upgrade("RentalBrakeDiscs")
 		_menu.RefreshAll()
-		texts.append(_menu.detailFlavourLabel.text)
-	_check("the flavour text is under the status", _menu.detailFlavourLabel.get_index() > _menu.detailStatusLabel.get_index())
-	_check("the top text says what the part does: %s" % _menu.detailDescLabel.text, _menu.detailDescLabel.text == "Your Rental Karts brake later into corners")
+		texts.append(_menu.detailDescLabel.text)
+		_check("no status clutter on a card you can read from the button", not _menu.detailStatusLabel.visible)
+	_check("the effect comes before the text", _menu._effect_box().get_index() < _menu.detailDescLabel.get_index())
+	_check("no tip on parts", not _menu.detailTipLabel.is_visible_in_tree())
 	_menu.selected_data = _upgrade("BuyNextRental")
 	_menu.RefreshAll()
-	_check("other cards have no flavour text", not _menu.detailFlavourLabel.visible)
-	_check("each tier tells what gets swapped: %s" % [texts], texts == ["Fits budget discs that at least stop straight", "Swaps the budget discs for bigger sport discs", "Swaps the sport discs for drilled race discs"])
+	_check("other cards keep their own text", _menu.detailDescLabel.text == "Adds a Rental Kart to the race")
+	_check("each tier tells what gets swapped: %s" % [texts], texts == ["Fits budget discs that at least stop straight, so your Rental Karts brake later into corners", "Swaps the budget discs for bigger sport discs, so your Rental Karts brake later into corners", "Swaps the sport discs for drilled race discs, so your Rental Karts brake later into corners"])
 	_own_car_with_part("BuyNextJunk", "JunkLawnmowerEngine")
 	_manager.levels[_upgrade("JunkChain")] = 1
 	_expect_panel("JunkFuelCan", 0, "Tier 1 of 3", "Jerry Can\n+10% fuel range")
@@ -256,7 +258,7 @@ func _test_part_names_fit() -> void:
 			_menu.selected_data = upgrade
 			_menu.RefreshAll()
 			var area: Vector2 = _menu._panel_content_size()
-			_check("%s tier %d is not locked" % [upgrade.displayName, level + 1], _menu.detailFlavourLabel.text == upgrade.tierTexts[mini(level, 2)])
+			_check("%s tier %d is not locked" % [upgrade.displayName, level + 1], _menu.detailDescLabel.text.begins_with(upgrade.tierTexts[mini(level, 2)] + ", so your "))
 			_check("%s tier %d fits the panel" % [upgrade.displayName, level + 1], _menu._panel_content_height(area.x) <= area.y)
 		_check("%s fits its card" % upgrade.displayName, card._name_fits(card.upgradeNameNode.get_theme_font_size("font_size")))
 
