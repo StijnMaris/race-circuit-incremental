@@ -17,7 +17,7 @@ shader_parameter/tile = ExtResource("7_wallart")
 shader_parameter/tile_size = Vector2(512, 512)
 shader_parameter/darken = 0.5
 
-[node name="UpgradesMenu" type="Control" unique_id=18762419 node_paths=PackedStringArray("connectionsNode", "buttonsNode", "upgradeManagerNode", "wallNode", "moneyLabel", "rateLabel", "rateTimer", "detailPanel", "detailNameLabel", "detailIcon", "detailPips", "detailStatusLabel", "detailDescLabel", "detailEffectHeadLabel", "detailEffectLabel", "detailTipLabel", "detailTrackLabel", "buyButton", "closeButton", "resetViewButton", "zoomToNextButton")]
+[node name="UpgradesMenu" type="Control" unique_id=18762419 node_paths=PackedStringArray("connectionsNode", "buttonsNode", "upgradeManagerNode", "wallNode", "moneyLabel", "rateLabel", "rateTimer", "detailPanel", "detailNameLabel", "detailIcon", "detailPips", "detailStatusLabel", "detailDescLabel", "detailEffectHeadLabel", "detailEffectLabel", "detailTipLabel", "detailTrackLabel", "detailFlavourLabel", "buyButton", "closeButton", "resetViewButton", "zoomToNextButton")]
 z_index = 10
 z_as_relative = false
 texture_filter = 3
@@ -48,6 +48,7 @@ detailEffectHeadLabel = NodePath("DetailPanel/DetailVBox/EffectBox/Sections/Rule
 detailEffectLabel = NodePath("DetailPanel/DetailVBox/EffectBox/Sections/Rule/DetailEffectLabel")
 detailTipLabel = NodePath("DetailPanel/DetailVBox/EffectBox/Sections/Tip/DetailTipLabel")
 detailTrackLabel = NodePath("DetailPanel/DetailVBox/DetailTrackLabel")
+detailFlavourLabel = NodePath("DetailPanel/DetailVBox/DetailFlavourLabel")
 buyButton = NodePath("DetailPanel/DetailVBox/BuyButton")
 closeButton = NodePath("TopBar/Row/CloseButton")
 resetViewButton = NodePath("TopBar/Row/ResetViewButton")
@@ -288,6 +289,12 @@ mouse_filter = 2
 theme_type_variation = &"StatusLocked"
 autowrap_mode = 2
 uppercase = true
+
+[node name="DetailFlavourLabel" type="Label" parent="DetailPanel/DetailVBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"SecondaryLabel"
+autowrap_mode = 2
 
 [node name="Spacer" type="Control" parent="DetailPanel/DetailVBox"]
 layout_mode = 2

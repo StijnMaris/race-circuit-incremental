@@ -36,6 +36,7 @@ const KART_SPRITE_PATH: String = "res://Content/Art/f1_pixel.png"
 @export var detailEffectLabel: Label
 @export var detailTipLabel: Label
 @export var detailTrackLabel: Label
+@export var detailFlavourLabel: Label
 @export var buyButton: Button
 @export var closeButton: Button
 @export var resetViewButton: Button
@@ -663,7 +664,8 @@ func RefreshDetailPanel() -> void:
 	detailIcon.texture = (buttonMap[selected_data] as UpgradeNode).textureButtonNode.texture_normal
 	detailPips.visible = true
 	detailPips.set_level(lvl, selected_data.maxLevel)
-	_set_optional(detailDescLabel, _description_text(selected_data))
+	_set_optional(detailDescLabel, selected_data.description)
+	_set_optional(detailFlavourLabel, _flavour_text(selected_data))
 	_show_effects(selected_data, maxed)
 	_set_optional(detailTrackLabel, _track_text(selected_data))
 	_refresh_status(maxed)
@@ -676,6 +678,7 @@ func _show_unrevealed(title: String, description: String, hint: String) -> void:
 	_set_optional(detailDescLabel, description)
 	_effect_box().visible = false
 	_set_optional(detailTrackLabel, "")
+	_set_optional(detailFlavourLabel, "")
 	_set_status(&"StatusLocked", hint)
 	if buyButton != null:
 		buyButton.disabled = true
@@ -715,10 +718,8 @@ func _effect_head(upgradeData: UpgradeData, maxed: bool) -> String:
 		return "You have"
 	return "Effect" if upgradeData.maxLevel == 1 else "Each level"
 
-func _description_text(upgradeData: UpgradeData) -> String:
-	if not CarParts.is_part(upgradeData):
-		return upgradeData.description
-	return "%s\n\n%s" % [upgradeData.tierTexts[_shown_tier(upgradeData)], upgradeData.description]
+func _flavour_text(upgradeData: UpgradeData) -> String:
+	return upgradeData.tierTexts[_shown_tier(upgradeData)] if CarParts.is_part(upgradeData) else ""
 
 func _shown_tier(upgradeData: UpgradeData) -> int:
 	return mini(int(_manager().levels.get(upgradeData, 0)), upgradeData.tierNames.size() - 1)
@@ -798,7 +799,7 @@ func _fit_panel() -> void:
 	var area: Vector2 = _panel_content_size()
 	_fit_button_text(area.x)
 	detailIcon.custom_minimum_size.y = HERO_SIZE
-	var texts: Array[Label] = [detailDescLabel, detailEffectLabel, detailTipLabel]
+	var texts: Array[Label] = [detailDescLabel, detailEffectLabel, detailTipLabel, detailFlavourLabel]
 	for label in texts:
 		label.remove_theme_font_size_override(&"font_size")
 	var excess: float = _panel_content_height(area.x) - area.y

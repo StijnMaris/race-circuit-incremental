@@ -48,7 +48,7 @@ Each car has three branches, so the garage does not reveal 5 cards at once: **Go
 
 ## Tier texts
 
-Every tier has its own line in the garage panel (`UpgradeData.tierTexts`) that says what the mechanics do, and from tier 2 usually what comes off: "Fits budget discs that at least stop straight", "Swaps the budget discs for bigger sport discs", "Swaps the sport discs for drilled race discs". Below it stays the line that says what the part does for the car. No line is used twice.
+Every tier has its own line in the garage panel (`UpgradeData.tierTexts`) that says what the mechanics do, and from tier 2 usually what comes off: "Fits budget discs that at least stop straight", "Swaps the budget discs for bigger sport discs", "Swaps the sport discs for drilled race discs". It is flavour, so it sits last in the panel, under the status and dimmer. Panel order: what the part does, tier and bonus, whether you can buy it, flavour text, button. No line is used twice.
 
 ## Numbers
 

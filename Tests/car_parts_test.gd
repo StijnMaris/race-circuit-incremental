@@ -185,7 +185,12 @@ func _test_tier_text() -> void:
 		_manager.levels[_upgrade("RentalBrakeDiscs")] = level
 		_menu.selected_data = _upgrade("RentalBrakeDiscs")
 		_menu.RefreshAll()
-		texts.append(_menu.detailDescLabel.text.get_slice("\n", 0))
+		texts.append(_menu.detailFlavourLabel.text)
+	_check("the flavour text is under the status", _menu.detailFlavourLabel.get_index() > _menu.detailStatusLabel.get_index())
+	_check("the top text says what the part does: %s" % _menu.detailDescLabel.text, _menu.detailDescLabel.text == "Your Rental Karts brake later into corners")
+	_menu.selected_data = _upgrade("BuyNextRental")
+	_menu.RefreshAll()
+	_check("other cards have no flavour text", not _menu.detailFlavourLabel.visible)
 	_check("each tier tells what gets swapped: %s" % [texts], texts == ["Fits budget discs that at least stop straight", "Swaps the budget discs for bigger sport discs", "Swaps the sport discs for drilled race discs"])
 	_own_car_with_part("BuyNextJunk", "JunkLawnmowerEngine")
 	_manager.levels[_upgrade("JunkChain")] = 1
@@ -251,7 +256,7 @@ func _test_part_names_fit() -> void:
 			_menu.selected_data = upgrade
 			_menu.RefreshAll()
 			var area: Vector2 = _menu._panel_content_size()
-			_check("%s tier %d is not locked" % [upgrade.displayName, level + 1], _menu.detailDescLabel.text.begins_with(upgrade.tierTexts[mini(level, 2)]))
+			_check("%s tier %d is not locked" % [upgrade.displayName, level + 1], _menu.detailFlavourLabel.text == upgrade.tierTexts[mini(level, 2)])
 			_check("%s tier %d fits the panel" % [upgrade.displayName, level + 1], _menu._panel_content_height(area.x) <= area.y)
 		_check("%s fits its card" % upgrade.displayName, card._name_fits(card.upgradeNameNode.get_theme_font_size("font_size")))
 
