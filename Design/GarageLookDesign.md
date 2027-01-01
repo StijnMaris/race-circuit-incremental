@@ -136,6 +136,7 @@ Car purchases show the car's stats compared with the previous car, and "Track is
 - The originals are the `.jpeg` files in `Content/Art/`; they are never edited.
 - `Content/Art/Garage/` holds the game's pictures, taken from the larger, cleaner cut in `Design/Mockups/art_hd/` plus the icons cut from `icon set 2.jpeg`.
 - Made from the user's art by recolouring: `cards/card_done.png` (brown, from the grey card), and `parts/pin_green.png` and `parts/pin_brown.png` (from the red pin). They exist only in `art_hd` and must still be copied to `Content/Art/Garage/`.
+- Icons (2027-01-01): every upgrade that is not a car has its own picture; `Tests/car_parts_test.gd` fails if two share one. Icons not cut from the sheets come from the scripts in `Tools/PixelArt/`: each part is a small 3D model, lit from the top left and turned into 48x48 pixels (shown at exactly 2x, details thinner than one pixel turn into specks), because flat drawings had no depth next to the sheet icons. `solid.py` holds the colours, light and outlines for all of them. Rebuild from that folder with `python build.py <output folder>`, then copy the PNGs to `Content/Art/Garage/icons/`. The game icon (`icon.png`) comes from `python game_icon.py <output folder>`.
 - No longer used: the gold card, gold pin, rosette and padlock.
 - Examples from 12 other games: [Mockups/upgrade_tree_examples.png](Mockups/upgrade_tree_examples.png).
 - The sheets cover all 41 current upgrade icon names. There is no TV picture; the mockup uses an eye for TV Deal.

@@ -79,5 +79,5 @@ Measured with `Tests/diag_part_pace.tscn` (6 drivers, solo laps, mistakes off): 
 
 ## Left to the builder
 
-- Icons reuse the pixel icons the garage already has, one per kind of part. New art is a follow-up (TODO E1).
+- Icons: every part has its own pixel icon (since 2027-01-01), see "Art" in [GarageLookDesign.md](GarageLookDesign.md).
 - Stat totals and pace shares may move to hit the pace targets; update this table when they do.

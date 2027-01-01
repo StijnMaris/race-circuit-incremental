@@ -17,7 +17,7 @@ Lane file ownership:
 
 - **B1 (READY, needs input from the user)**: Racing-line kinks. Ask the user for slice numbers or a screenshot first. Detail: "Racing line follow-up pass", under Next.
 - **Y1 (READY, the user only)**: Play the game once and watch a pit stop, a spin and an overtake. Detail: item (a) of "RaceSimulator split follow-ups".
-- **E1, E2 (READY, any time)**: E1 pixel-art part icons and UI follow-ups; E2 tidy `Design/TuningNotes.md`. Details: "UI follow-ups from the pixel pass" and item (b) of "RaceSimulator split follow-ups".
+- **E1 (rest)**: game icon. `icon.png` is still in the older flat drawing style; decide whether to redo it like the part icons.
 
 ### Gameplay review (2026-12-31)
 
@@ -59,11 +59,10 @@ Needs your eyes (the agent builds and measures headless first, then you confirm 
 - **Y1** play-through of a pit stop, a spin and an overtake.
 - **A4** overtaking follow-up ("cars bunch up oddly" is a feel judgement); **A5** pit-entry pass bug; **A6** multi-car avoidance; **A8** kerb effect and runoff.
 - **D1** generator variety and pit building (how the layouts look).
-- **E1** pixel icons and UI follow-ups; **S6** pit tap prototype.
+- **E1** game icon style; **S6** pit tap prototype.
 - **S2** the visible part of tyre wear (grip loss, smoke, wide lines); **L1** menu grouping, feel additions, pit-spawn indicator.
 
 Agent can finish and verify alone (headless numbers or paper):
-- **E2** `TuningNotes.md` tidy.
 - **A7** predicting the leader (`diag_pass_stuck`, `diag_slowdowns`).
 - **S1** slot model (paper); **S2** fuel and tyre data model; **S3** automatic pit visits; **S4** pit stations (queue and dwell numbers); **S5** fuel/tyre/pit-ops upgrades.
 - **L1** pace-part measurement, balance loop, catalogue baselines refresh.
@@ -100,8 +99,7 @@ Numbers come from bots playing the real `main.tscn` with mistakes on. Whole-game
 
 ## Tech / Polish (later)
 - [ ] Engine and boost sounds: test whether they stay pleasant with 20 cars before building them in. Options to compare: (a) one shared engine hum that follows the field's average speed, (b) only the followed or nearest car has an engine, (c) no engines, only a rising sound while boost is held. Hook-up point: `Scripts/AudioManager.gd`; notes in `Design/TuningNotes.md`.
-- [ ] UI follow-ups from the pixel pass: car parts reuse old icons (tyre care, steering wheel, brake), so they could get their own; replace the clashing smooth SVG part icons on tiles with pixel art; optional segmented boost bar and 9-slice pixel texture kit (plan Task 9 note). Dev-key text is debug-only under F1 since 2026-12-16 (plan Task 5)
-- [ ] RaceSimulator split follow-ups: (a) play the game in the editor and watch a pit stop, a spin and an overtake (only headless tests were run, with mistakes off); (b) tidy `Design/TuningNotes.md` (it is a raw dump of old comments, with session history and some stale text). Baseline for later runs: `diag_pass_stuck` gives OvertakeCompleted=24 on Mugello with `--fixed-fps 60`.
+- [ ] RaceSimulator split follow-ups: (a) play the game in the editor and watch a pit stop, a spin and an overtake (only headless tests were run, with mistakes off). Baseline for later runs: `diag_pass_stuck` gives OvertakeCompleted=24 on Mugello with `--fixed-fps 60`.
 - [ ] Agent setup â€” maybe add a `tester` role to `.opencode/models.json` (plus a `tester.md` template and orchestrator wiring). Not needed now: there's no test suite, and the orchestrator runs the headless check itself, one at a time. Revisit if a real automated test suite appears whose runs are slow or whose output needs summarising (a cheap model runs it and reports the failures).
 - [ ] Catalogue playtest baselines: keep `Tests/catalogue_playtest` runs and `Baselines/UpgradeCatalogueBaselines.md` refreshed after catalogue/economy changes (harness and baselines file exist as of 2026-12-16). Status 2026-12-17: baselines were recorded 2026-12-10 for the 7-tile Rental/Sport slice; the catalogue has since grown to 13 tiles across 4 classes (Rental/Sport/GT/Formula) plus `BasePayStep`, so the existing baselines are stale and need a fresh run.
 

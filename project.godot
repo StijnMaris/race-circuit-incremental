@@ -13,7 +13,7 @@ config_version=5
 config/name="RaceCircuitIncremental"
 run/main_scene="uid://crr06ri5dijjs"
 config/features=PackedStringArray("4.8", "Forward Plus")
-config/icon="res://icon.svg"
+config/icon="res://icon.png"
 
 [autoload]
 

@@ -3,10 +3,6 @@
 [ext_resource type="Script" uid="uid://d1y0lsc7p8q0c" path="res://Resources/UpgradeDatabase.gd" id="1_ei8lx"]
 [ext_resource type="Script" uid="uid://csf5u7gwwqn03" path="res://Resources/UpgradeData.gd" id="2_32kba"]
 [ext_resource type="Script" uid="uid://dklxjpljnalrd" path="res://Resources/UpgradeEffect.gd" id="3_7p76q"]
-[ext_resource type="Texture2D" uid="uid://c55i16hx1xgdn" path="res://addons/at-icons/control/gauge.svg" id="3_32kba"]
-[ext_resource type="Texture2D" uid="uid://cky2517iun4w5" path="res://addons/at-icons/control/car.svg" id="3_75htk"]
-[ext_resource type="Texture2D" uid="uid://dxepek2fbgoae" path="res://addons/at-icons/control/wing.svg" id="3_gd61q"]
-[ext_resource type="Texture2D" uid="uid://deecm65ayj74o" path="res://addons/at-icons/control/baseball_bat.svg" id="7_o2iy8"]
 [ext_resource type="Texture2D" path="res://Content/Art/Garage/icons/lap_pay.png" id="eco_lap"]
 [ext_resource type="Texture2D" path="res://Content/Art/Garage/icons/pass_pay.png" id="eco_pass"]
 [ext_resource type="Texture2D" path="res://Content/Art/Garage/icons/pit_pay.png" id="eco_pit"]
@@ -24,7 +20,6 @@
 [ext_resource type="Texture2D" path="res://Content/Art/Garage/icons/sponsorship.png" id="ico_sponsorship"]
 [ext_resource type="Texture2D" path="res://Content/Art/Garage/icons/club_track.png" id="ico_club_track"]
 [ext_resource type="Texture2D" path="res://Content/Art/Garage/icons/power_kit.png" id="ico_power_kit"]
-[ext_resource type="Texture2D" path="res://Content/Art/Garage/icons/corner_kit.png" id="ico_corner_kit"]
 [ext_resource type="Texture2D" path="res://Content/Art/Garage/icons/gp_track.png" id="ico_gp_track"]
 [ext_resource type="Texture2D" path="res://Content/Art/Garage/icons/fuel_rig.png" id="ico_fuel_rig"]
 [ext_resource type="Texture2D" path="res://Content/Art/Garage/icons/fuel_fast.png" id="ico_fuel_fast"]
@@ -45,6 +40,80 @@
 [ext_resource type="Texture2D" path="res://Content/Art/Garage/icons/overtaking.png" id="ico_overtaking"]
 [ext_resource type="Texture2D" path="res://Content/Art/Garage/icons/slingshot.png" id="ico_slingshot"]
 [ext_resource type="Texture2D" path="res://Content/Art/Garage/icons/tyre_care.png" id="ico_tyre_care"]
+[ext_resource type="Texture2D" path="res://Content/Art/Garage/icons/aero_kit.png" id="ico_aero_kit"]
+[ext_resource type="Texture2D" path="res://Content/Art/Garage/icons/air_filter.png" id="ico_air_filter"]
+[ext_resource type="Texture2D" path="res://Content/Art/Garage/icons/bodywork.png" id="ico_bodywork"]
+[ext_resource type="Texture2D" path="res://Content/Art/Garage/icons/brake_board.png" id="ico_brake_board"]
+[ext_resource type="Texture2D" path="res://Content/Art/Garage/icons/brake_caliper.png" id="ico_brake_caliper"]
+[ext_resource type="Texture2D" path="res://Content/Art/Garage/icons/brake_carbon.png" id="ico_brake_carbon"]
+[ext_resource type="Texture2D" path="res://Content/Art/Garage/icons/brake_carbon_red.png" id="ico_brake_carbon_red"]
+[ext_resource type="Texture2D" path="res://Content/Art/Garage/icons/brake_classic.png" id="ico_brake_classic"]
+[ext_resource type="Texture2D" path="res://Content/Art/Garage/icons/brake_disc.png" id="ico_brake_disc"]
+[ext_resource type="Texture2D" path="res://Content/Art/Garage/icons/brake_duct.png" id="ico_brake_duct"]
+[ext_resource type="Texture2D" path="res://Content/Art/Garage/icons/brake_glow.png" id="ico_brake_glow"]
+[ext_resource type="Texture2D" path="res://Content/Art/Garage/icons/brake_hydraulic.png" id="ico_brake_hydraulic"]
+[ext_resource type="Texture2D" path="res://Content/Art/Garage/icons/brake_pads.png" id="ico_brake_pads"]
+[ext_resource type="Texture2D" path="res://Content/Art/Garage/icons/brake_slotted.png" id="ico_brake_slotted"]
+[ext_resource type="Texture2D" path="res://Content/Art/Garage/icons/brake_vented.png" id="ico_brake_vented"]
+[ext_resource type="Texture2D" path="res://Content/Art/Garage/icons/brake_wave.png" id="ico_brake_wave"]
+[ext_resource type="Texture2D" path="res://Content/Art/Garage/icons/brake_wire.png" id="ico_brake_wire"]
+[ext_resource type="Texture2D" path="res://Content/Art/Garage/icons/camshaft.png" id="ico_camshaft"]
+[ext_resource type="Texture2D" path="res://Content/Art/Garage/icons/chain.png" id="ico_chain"]
+[ext_resource type="Texture2D" path="res://Content/Art/Garage/icons/crossed_tools.png" id="ico_crossed_tools"]
+[ext_resource type="Texture2D" path="res://Content/Art/Garage/icons/damper.png" id="ico_damper"]
+[ext_resource type="Texture2D" path="res://Content/Art/Garage/icons/dyno.png" id="ico_dyno"]
+[ext_resource type="Texture2D" path="res://Content/Art/Garage/icons/electric_motor.png" id="ico_electric_motor"]
+[ext_resource type="Texture2D" path="res://Content/Art/Garage/icons/engine_map.png" id="ico_engine_map"]
+[ext_resource type="Texture2D" path="res://Content/Art/Garage/icons/front_wing_small.png" id="ico_front_wing_small"]
+[ext_resource type="Texture2D" path="res://Content/Art/Garage/icons/fuel_cell.png" id="ico_fuel_cell"]
+[ext_resource type="Texture2D" path="res://Content/Art/Garage/icons/fuel_gauge.png" id="ico_fuel_gauge"]
+[ext_resource type="Texture2D" path="res://Content/Art/Garage/icons/fuel_nozzle.png" id="ico_fuel_nozzle"]
+[ext_resource type="Texture2D" path="res://Content/Art/Garage/icons/fuel_tank.png" id="ico_fuel_tank"]
+[ext_resource type="Texture2D" path="res://Content/Art/Garage/icons/gear_cluster.png" id="ico_gear_cluster"]
+[ext_resource type="Texture2D" path="res://Content/Art/Garage/icons/gear_knob.png" id="ico_gear_knob"]
+[ext_resource type="Texture2D" path="res://Content/Art/Garage/icons/gear_pair.png" id="ico_gear_pair"]
+[ext_resource type="Texture2D" path="res://Content/Art/Garage/icons/gearbox.png" id="ico_gearbox"]
+[ext_resource type="Texture2D" path="res://Content/Art/Garage/icons/jack.png" id="ico_jack"]
+[ext_resource type="Texture2D" path="res://Content/Art/Garage/icons/low_ride.png" id="ico_low_ride"]
+[ext_resource type="Texture2D" path="res://Content/Art/Garage/icons/manual_box.png" id="ico_manual_box"]
+[ext_resource type="Texture2D" path="res://Content/Art/Garage/icons/oil_bottle.png" id="ico_oil_bottle"]
+[ext_resource type="Texture2D" path="res://Content/Art/Garage/icons/paddles.png" id="ico_paddles"]
+[ext_resource type="Texture2D" path="res://Content/Art/Garage/icons/podium.png" id="ico_podium"]
+[ext_resource type="Texture2D" path="res://Content/Art/Garage/icons/power_unit.png" id="ico_power_unit"]
+[ext_resource type="Texture2D" path="res://Content/Art/Garage/icons/pressure_gauge.png" id="ico_pressure_gauge"]
+[ext_resource type="Texture2D" path="res://Content/Art/Garage/icons/sequential.png" id="ico_sequential"]
+[ext_resource type="Texture2D" path="res://Content/Art/Garage/icons/start_lights.png" id="ico_start_lights"]
+[ext_resource type="Texture2D" path="res://Content/Art/Garage/icons/stopwatch.png" id="ico_stopwatch"]
+[ext_resource type="Texture2D" path="res://Content/Art/Garage/icons/transaxle.png" id="ico_transaxle"]
+[ext_resource type="Texture2D" path="res://Content/Art/Garage/icons/turbine.png" id="ico_turbine"]
+[ext_resource type="Texture2D" path="res://Content/Art/Garage/icons/twin_turbo.png" id="ico_twin_turbo"]
+[ext_resource type="Texture2D" path="res://Content/Art/Garage/icons/two_stroke.png" id="ico_two_stroke"]
+[ext_resource type="Texture2D" path="res://Content/Art/Garage/icons/tyre_endurance.png" id="ico_tyre_endurance"]
+[ext_resource type="Texture2D" path="res://Content/Art/Garage/icons/tyre_formula.png" id="ico_tyre_formula"]
+[ext_resource type="Texture2D" path="res://Content/Art/Garage/icons/tyre_gt.png" id="ico_tyre_gt"]
+[ext_resource type="Texture2D" path="res://Content/Art/Garage/icons/tyre_race.png" id="ico_tyre_race"]
+[ext_resource type="Texture2D" path="res://Content/Art/Garage/icons/tyre_racing.png" id="ico_tyre_racing"]
+[ext_resource type="Texture2D" path="res://Content/Art/Garage/icons/tyre_rental.png" id="ico_tyre_rental"]
+[ext_resource type="Texture2D" path="res://Content/Art/Garage/icons/tyre_scrap.png" id="ico_tyre_scrap"]
+[ext_resource type="Texture2D" path="res://Content/Art/Garage/icons/tyre_soft.png" id="ico_tyre_soft"]
+[ext_resource type="Texture2D" path="res://Content/Art/Garage/icons/tyre_track.png" id="ico_tyre_track"]
+[ext_resource type="Texture2D" path="res://Content/Art/Garage/icons/tyre_wide.png" id="ico_tyre_wide"]
+[ext_resource type="Texture2D" path="res://Content/Art/Garage/icons/wing_set.png" id="ico_wing_set"]
+[ext_resource type="Texture2D" path="res://Content/Art/Garage/icons/front_wing.png" id="ico_front_wing"]
+[ext_resource type="Texture2D" path="res://Content/Art/Garage/icons/rear_wing.png" id="ico_rear_wing"]
+[ext_resource type="Texture2D" path="res://Content/Art/Garage/icons/aero_body.png" id="ico_aero_body"]
+[ext_resource type="Texture2D" path="res://Content/Art/Garage/icons/floor.png" id="ico_floor"]
+[ext_resource type="Texture2D" path="res://Content/Art/Garage/icons/coilover.png" id="ico_coilover"]
+[ext_resource type="Texture2D" path="res://Content/Art/Garage/icons/axle.png" id="ico_axle"]
+[ext_resource type="Texture2D" path="res://Content/Art/Garage/icons/sway_bar.png" id="ico_sway_bar"]
+[ext_resource type="Texture2D" path="res://Content/Art/Garage/icons/exhaust.png" id="ico_exhaust"]
+[ext_resource type="Texture2D" path="res://Content/Art/Garage/icons/clutch.png" id="ico_clutch"]
+[ext_resource type="Texture2D" path="res://Content/Art/Garage/icons/spark_plug.png" id="ico_spark_plug"]
+[ext_resource type="Texture2D" path="res://Content/Art/Garage/icons/piston.png" id="ico_piston"]
+[ext_resource type="Texture2D" path="res://Content/Art/Garage/icons/gear.png" id="ico_gear"]
+[ext_resource type="Texture2D" path="res://Content/Art/Garage/icons/battery.png" id="ico_battery"]
+[ext_resource type="Texture2D" path="res://Content/Art/Garage/icons/jerrycan.png" id="ico_jerrycan"]
+[ext_resource type="Texture2D" path="res://Content/Art/Garage/icons/tyre.png" id="ico_tyre"]
 [ext_resource type="Texture2D" path="res://Content/Art/Garage/icons/fuel_care.png" id="ico_fuel_care"]
 [ext_resource type="Texture2D" path="res://Content/Art/Garage/icons/pit_lane.png" id="ico_pit_lane"]
 [ext_resource type="Texture2D" path="res://Content/Art/Garage/icons/coaching.png" id="ico_coaching"]
@@ -274,7 +343,7 @@ maxLevel = 4
 prerequisites = Array[ExtResource("2_32kba")]([SubResource("Resource_bpay2")])
 editorPosition = Vector2(600, 80)
 description = "Adds a Junk Kart to the race"
-icon = ExtResource("3_75htk")
+icon = ExtResource("ico_extra_car")
 metadata/_custom_type_script = "uid://csf5u7gwwqn03"
 
 [sub_resource type="Resource" id="Resource_buyr1"]
@@ -295,7 +364,7 @@ maxLevel = 5
 prerequisites = Array[ExtResource("2_32kba")]([SubResource("Resource_buyj2")])
 editorPosition = Vector2(600, 280)
 description = "Adds a Rental Kart to the race"
-icon = ExtResource("3_75htk")
+icon = ExtResource("ico_extra_car")
 metadata/_custom_type_script = "uid://csf5u7gwwqn03"
 
 [sub_resource type="Resource" id="Resource_buys1"]
@@ -316,7 +385,7 @@ maxLevel = 5
 prerequisites = Array[ExtResource("2_32kba")]([SubResource("Resource_buyr2")])
 editorPosition = Vector2(600, 480)
 description = "Adds a Sport Kart to the race"
-icon = ExtResource("3_75htk")
+icon = ExtResource("ico_extra_car")
 metadata/_custom_type_script = "uid://csf5u7gwwqn03"
 
 [sub_resource type="Resource" id="Resource_club1"]
@@ -363,7 +432,7 @@ maxLevel = 5
 prerequisites = Array[ExtResource("2_32kba")]([SubResource("Resource_club3")])
 editorPosition = Vector2(600, 580)
 description = "Adds a Super Kart to the race"
-icon = ExtResource("3_75htk")
+icon = ExtResource("ico_extra_car")
 metadata/_custom_type_script = "uid://csf5u7gwwqn03"
 
 [sub_resource type="Resource" id="Resource_buymx1"]
@@ -384,7 +453,7 @@ maxLevel = 5
 prerequisites = Array[ExtResource("2_32kba")]([SubResource("Resource_club3")])
 editorPosition = Vector2(600, 630)
 description = "Adds an MX-5 to the race"
-icon = ExtResource("3_75htk")
+icon = ExtResource("ico_extra_car")
 metadata/_custom_type_script = "uid://csf5u7gwwqn03"
 
 [sub_resource type="Resource" id="Resource_buys2k1"]
@@ -405,7 +474,7 @@ maxLevel = 5
 prerequisites = Array[ExtResource("2_32kba")]([SubResource("Resource_buymx2")])
 editorPosition = Vector2(600, 780)
 description = "Adds an S2000 to the race"
-icon = ExtResource("3_75htk")
+icon = ExtResource("ico_extra_car")
 metadata/_custom_type_script = "uid://csf5u7gwwqn03"
 
 [sub_resource type="Resource" id="Resource_buyg4_1"]
@@ -426,7 +495,7 @@ maxLevel = 5
 prerequisites = Array[ExtResource("2_32kba")]([SubResource("Resource_buys2k2")])
 editorPosition = Vector2(600, 730)
 description = "Adds a GT4 to the race"
-icon = ExtResource("3_75htk")
+icon = ExtResource("ico_extra_car")
 metadata/_custom_type_script = "uid://csf5u7gwwqn03"
 
 [sub_resource type="Resource" id="Resource_buyf4_1"]
@@ -447,7 +516,7 @@ maxLevel = 5
 prerequisites = Array[ExtResource("2_32kba")]([SubResource("Resource_club3")])
 editorPosition = Vector2(600, 830)
 description = "Adds a Formula 4 car to the race"
-icon = ExtResource("3_75htk")
+icon = ExtResource("ico_extra_car")
 metadata/_custom_type_script = "uid://csf5u7gwwqn03"
 
 [sub_resource type="Resource" id="Resource_gp1"]
@@ -494,7 +563,7 @@ maxLevel = 5
 prerequisites = Array[ExtResource("2_32kba")]([SubResource("Resource_gp3")])
 editorPosition = Vector2(600, 780)
 description = "Adds a GT3 to the race"
-icon = ExtResource("3_75htk")
+icon = ExtResource("ico_extra_car")
 metadata/_custom_type_script = "uid://csf5u7gwwqn03"
 
 [sub_resource type="Resource" id="Resource_buyf2_1"]
@@ -515,7 +584,7 @@ maxLevel = 5
 prerequisites = Array[ExtResource("2_32kba")]([SubResource("Resource_gp3")])
 editorPosition = Vector2(600, 930)
 description = "Adds a Formula 2 car to the race"
-icon = ExtResource("3_75htk")
+icon = ExtResource("ico_extra_car")
 metadata/_custom_type_script = "uid://csf5u7gwwqn03"
 
 [sub_resource type="Resource" id="Resource_buym1"]
@@ -536,7 +605,7 @@ maxLevel = 5
 prerequisites = Array[ExtResource("2_32kba")]([SubResource("Resource_buyf2_2")])
 editorPosition = Vector2(600, 980)
 description = "Adds an MP4/4 to the race"
-icon = ExtResource("3_75htk")
+icon = ExtResource("ico_extra_car")
 metadata/_custom_type_script = "uid://csf5u7gwwqn03"
 
 [sub_resource type="Resource" id="Resource_buylm1"]
@@ -557,7 +626,7 @@ maxLevel = 5
 prerequisites = Array[ExtResource("2_32kba")]([SubResource("Resource_buyg3_2")])
 editorPosition = Vector2(1680, 780)
 description = "Adds an LMP2 car to the race"
-icon = ExtResource("3_75htk")
+icon = ExtResource("ico_extra_car")
 metadata/_custom_type_script = "uid://csf5u7gwwqn03"
 
 [sub_resource type="Resource" id="Resource_buyhy1"]
@@ -578,7 +647,7 @@ maxLevel = 5
 prerequisites = Array[ExtResource("2_32kba")]([SubResource("Resource_buylm2")])
 editorPosition = Vector2(1680, 880)
 description = "Adds a Hypercar to the race"
-icon = ExtResource("3_75htk")
+icon = ExtResource("ico_extra_car")
 metadata/_custom_type_script = "uid://csf5u7gwwqn03"
 
 [sub_resource type="Resource" id="Resource_buyf1_1"]
@@ -599,7 +668,7 @@ maxLevel = 5
 prerequisites = Array[ExtResource("2_32kba")]([SubResource("Resource_buym2")])
 editorPosition = Vector2(600, 1080)
 description = "Adds a Formula 1 car to the race"
-icon = ExtResource("3_75htk")
+icon = ExtResource("ico_extra_car")
 metadata/_custom_type_script = "uid://csf5u7gwwqn03"
 
 [sub_resource type="Resource" id="Resource_pfb2_1"]
@@ -657,7 +726,7 @@ maxLevel = 1
 prerequisites = Array[ExtResource("2_32kba")]([SubResource("Resource_pfs_2")])
 editorPosition = Vector2(1080, 1250)
 description = "Three karts can refuel at once"
-icon = ExtResource("ico_fuel_rig")
+icon = ExtResource("ico_fuel_nozzle")
 metadata/_custom_type_script = "uid://csf5u7gwwqn03"
 
 [sub_resource type="Resource" id="Resource_ptb2_1"]
@@ -715,7 +784,7 @@ maxLevel = 1
 prerequisites = Array[ExtResource("2_32kba")]([SubResource("Resource_pts_2")])
 editorPosition = Vector2(1080, 1400)
 description = "Three karts can change tyres at once"
-icon = ExtResource("ico_tyre_crew")
+icon = ExtResource("ico_jack")
 metadata/_custom_type_script = "uid://csf5u7gwwqn03"
 
 [sub_resource type="Resource" id="Resource_pmb_1"]
@@ -774,7 +843,7 @@ maxLevel = 1
 prerequisites = Array[ExtResource("2_32kba")]([SubResource("Resource_vc12_2")])
 editorPosition = Vector2(840, 130)
 description = "Room to run more karts (16 in total)"
-icon = ExtResource("ico_venue")
+icon = ExtResource("ico_start_lights")
 metadata/_custom_type_script = "uid://csf5u7gwwqn03"
 
 [sub_resource type="Resource" id="Resource_vc20_1"]
@@ -794,7 +863,7 @@ maxLevel = 1
 prerequisites = Array[ExtResource("2_32kba")]([SubResource("Resource_vc16_2")])
 editorPosition = Vector2(840, 180)
 description = "Room to run more karts (20 in total)"
-icon = ExtResource("ico_venue")
+icon = ExtResource("ico_podium")
 metadata/_custom_type_script = "uid://csf5u7gwwqn03"
 
 [sub_resource type="Resource" id="drvfx_school"]
@@ -879,7 +948,7 @@ baseCost = 250
 maxLevel = 1
 prerequisites = Array[ExtResource("2_32kba")]([SubResource("drv_corner")])
 description = "Drivers brake later into corners"
-icon = ExtResource("ico_braking")
+icon = ExtResource("ico_brake_board")
 
 [sub_resource type="Resource" id="drvfx_weight"]
 script = ExtResource("3_7p76q")
@@ -1247,7 +1316,7 @@ costGrowth = 2.5
 maxLevel = 3
 prerequisites = Array[ExtResource("2_32kba")]([SubResource("eco_shop")])
 description = "Tap a pit stop at the perfect moment to win a prize"
-icon = ExtResource("ico_tyre_fast")
+icon = ExtResource("ico_stopwatch")
 
 [sub_resource type="Resource" id="part_JunkLawnmowerEngine_S"]
 script = ExtResource("3_7p76q")
@@ -1276,7 +1345,7 @@ tierNames = PackedStringArray("Clean Spark Plug", "Big Carburettor", "Chainsaw E
 tierTexts = PackedStringArray("Scrubs the spark plug until it actually sparks", "Swaps the tiny carburettor for a big one", "Swaps the lawnmower engine for a chainsaw engine")
 prerequisites = Array[ExtResource("2_32kba")]([SubResource("Resource_buyj2")])
 description = "Your Junk Karts pull harder and go faster"
-icon = ExtResource("ico_power_kit")
+icon = ExtResource("ico_spark_plug")
 metadata/_custom_type_script = "uid://csf5u7gwwqn03"
 
 [sub_resource type="Resource" id="part_JunkChain_A"]
@@ -1298,7 +1367,7 @@ tierNames = PackedStringArray("Oiled Chain", "New Sprocket", "Racing Chain")
 tierTexts = PackedStringArray("Oils the rusty, squeaking chain", "Swaps the worn sprocket for a new one", "Swaps the old chain for a proper racing chain")
 prerequisites = Array[ExtResource("2_32kba")]([SubResource("part_JunkLawnmowerEngine")])
 description = "Your Junk Karts speed up quicker out of corners"
-icon = ExtResource("ico_acceleration")
+icon = ExtResource("ico_chain")
 metadata/_custom_type_script = "uid://csf5u7gwwqn03"
 
 [sub_resource type="Resource" id="part_JunkBrakePads_B"]
@@ -1320,7 +1389,7 @@ tierNames = PackedStringArray("Bicycle Pads", "Scooter Pads", "Real Disc")
 tierTexts = PackedStringArray("Fits pads from an old bicycle", "Swaps the bicycle pads for scooter pads", "Swaps the scooter pads for a real disc brake")
 prerequisites = Array[ExtResource("2_32kba")]([SubResource("Resource_buyj2")])
 description = "Your Junk Karts brake later into corners"
-icon = ExtResource("ico_braking")
+icon = ExtResource("ico_brake_pads")
 metadata/_custom_type_script = "uid://csf5u7gwwqn03"
 
 [sub_resource type="Resource" id="part_JunkScrapTyres_G"]
@@ -1350,7 +1419,7 @@ tierNames = PackedStringArray("Less Bald", "Matching Set", "Nearly New")
 tierTexts = PackedStringArray("Digs out scrap tyres that still have some tread", "Swaps the odd tyres for four that match", "Swaps the matching set for tyres that are nearly new")
 prerequisites = Array[ExtResource("2_32kba")]([SubResource("part_JunkBrakePads")])
 description = "Your Junk Karts grip better and change tyres less often"
-icon = ExtResource("ico_tyre_care")
+icon = ExtResource("ico_tyre_scrap")
 metadata/_custom_type_script = "uid://csf5u7gwwqn03"
 
 [sub_resource type="Resource" id="part_JunkFuelCan_F"]
@@ -1372,7 +1441,7 @@ tierNames = PackedStringArray("Jerry Can", "Big Can", "Real Tank")
 tierTexts = PackedStringArray("Straps a jerry can behind the seat", "Swaps the jerry can for a bigger can", "Swaps the can for a real fuel tank")
 prerequisites = Array[ExtResource("2_32kba")]([SubResource("Resource_buyj2")])
 description = "Your Junk Karts drive further on a tank"
-icon = ExtResource("ico_fuel_care")
+icon = ExtResource("ico_jerrycan")
 metadata/_custom_type_script = "uid://csf5u7gwwqn03"
 
 [sub_resource type="Resource" id="part_RentalEngineTune_S"]
@@ -1394,7 +1463,7 @@ tierNames = PackedStringArray("Fresh Oil", "No Limiter", "Race Tune")
 tierTexts = PackedStringArray("Changes the oil for the first time in years", "Takes off the limiter the rental shop fitted", "Swaps the rental settings for a race tune")
 prerequisites = Array[ExtResource("2_32kba")]([SubResource("Resource_buyr2")])
 description = "Your Rental Karts reach a higher top speed"
-icon = ExtResource("ico_power_kit")
+icon = ExtResource("ico_oil_bottle")
 metadata/_custom_type_script = "uid://csf5u7gwwqn03"
 
 [sub_resource type="Resource" id="part_RentalClutch_A"]
@@ -1416,7 +1485,7 @@ tierNames = PackedStringArray("Serviced", "Sport", "Race")
 tierTexts = PackedStringArray("Services the tired rental clutch", "Swaps the serviced clutch for a sport clutch", "Swaps the sport clutch for a race clutch")
 prerequisites = Array[ExtResource("2_32kba")]([SubResource("part_RentalEngineTune")])
 description = "Your Rental Karts speed up quicker out of corners"
-icon = ExtResource("ico_acceleration")
+icon = ExtResource("ico_clutch")
 metadata/_custom_type_script = "uid://csf5u7gwwqn03"
 
 [sub_resource type="Resource" id="part_RentalBrakeDiscs_B"]
@@ -1438,7 +1507,7 @@ tierNames = PackedStringArray("Budget", "Sport", "Race")
 tierTexts = PackedStringArray("Fits budget discs that at least stop straight", "Swaps the budget discs for bigger sport discs", "Swaps the sport discs for drilled race discs")
 prerequisites = Array[ExtResource("2_32kba")]([SubResource("Resource_buyr2")])
 description = "Your Rental Karts brake later into corners"
-icon = ExtResource("ico_braking")
+icon = ExtResource("ico_brake_disc")
 metadata/_custom_type_script = "uid://csf5u7gwwqn03"
 
 [sub_resource type="Resource" id="part_RentalRentalTyres_G"]
@@ -1468,7 +1537,7 @@ tierNames = PackedStringArray("Budget", "Sport", "Race")
 tierTexts = PackedStringArray("Swaps the bald rental tyres for budget ones", "Swaps the budget tyres for sport tyres", "Swaps the sport tyres for sticky race tyres")
 prerequisites = Array[ExtResource("2_32kba")]([SubResource("part_RentalBrakeDiscs")])
 description = "Your Rental Karts grip better and change tyres less often"
-icon = ExtResource("ico_tyre_care")
+icon = ExtResource("ico_tyre_rental")
 metadata/_custom_type_script = "uid://csf5u7gwwqn03"
 
 [sub_resource type="Resource" id="part_RentalLongRunTank_F"]
@@ -1490,7 +1559,7 @@ tierNames = PackedStringArray("Topped Up", "Bigger Tank", "Twin Tank")
 tierTexts = PackedStringArray("Fills the tank right up to the cap", "Swaps the small tank for a bigger one", "Adds a second tank next to the first")
 prerequisites = Array[ExtResource("2_32kba")]([SubResource("Resource_buyr2")])
 description = "Your Rental Karts drive further on a tank"
-icon = ExtResource("ico_fuel_care")
+icon = ExtResource("ico_fuel_tank")
 metadata/_custom_type_script = "uid://csf5u7gwwqn03"
 
 [sub_resource type="Resource" id="part_SportTwoStrokeEngine_S"]
@@ -1520,7 +1589,7 @@ tierNames = PackedStringArray("Stage 1", "Stage 2", "Factory Engine")
 tierTexts = PackedStringArray("Opens up the engine for a stage 1 tune", "Swaps the stage 1 parts for a stage 2 kit", "Swaps the tuned engine for one from the factory team")
 prerequisites = Array[ExtResource("2_32kba")]([SubResource("Resource_buys2")])
 description = "Your Sport Karts pull harder and go faster"
-icon = ExtResource("ico_power_kit")
+icon = ExtResource("ico_two_stroke")
 metadata/_custom_type_script = "uid://csf5u7gwwqn03"
 
 [sub_resource type="Resource" id="part_SportTunedExhaust_A"]
@@ -1542,7 +1611,7 @@ tierNames = PackedStringArray("Steel Pipe", "Expansion Pipe", "Works Pipe")
 tierTexts = PackedStringArray("Swaps the stock exhaust for a steel pipe", "Swaps the steel pipe for an expansion pipe", "Swaps the expansion pipe for the works team's pipe")
 prerequisites = Array[ExtResource("2_32kba")]([SubResource("part_SportTwoStrokeEngine")])
 description = "Your Sport Karts speed up quicker out of corners"
-icon = ExtResource("ico_acceleration")
+icon = ExtResource("ico_exhaust")
 metadata/_custom_type_script = "uid://csf5u7gwwqn03"
 
 [sub_resource type="Resource" id="part_SportHydraulicBrakes_B"]
@@ -1564,7 +1633,7 @@ tierNames = PackedStringArray("Budget", "Sport", "Floating Discs")
 tierTexts = PackedStringArray("Fits a budget hydraulic brake kit", "Swaps the budget kit for sport brakes", "Swaps the fixed discs for floating discs")
 prerequisites = Array[ExtResource("2_32kba")]([SubResource("Resource_buys2")])
 description = "Your Sport Karts brake later into corners"
-icon = ExtResource("ico_braking")
+icon = ExtResource("ico_brake_hydraulic")
 metadata/_custom_type_script = "uid://csf5u7gwwqn03"
 
 [sub_resource type="Resource" id="part_SportSoftSlicks_G"]
@@ -1594,7 +1663,7 @@ tierNames = PackedStringArray("Budget", "Sport", "Super Soft")
 tierTexts = PackedStringArray("Fits budget slicks with a hard rubber", "Swaps the budget slicks for sport slicks", "Swaps the sport slicks for super soft ones")
 prerequisites = Array[ExtResource("2_32kba")]([SubResource("part_SportHydraulicBrakes")])
 description = "Your Sport Karts grip better and change tyres less often"
-icon = ExtResource("ico_tyre_care")
+icon = ExtResource("ico_tyre_soft")
 metadata/_custom_type_script = "uid://csf5u7gwwqn03"
 
 [sub_resource type="Resource" id="part_SportStiffAxle_G"]
@@ -1616,7 +1685,7 @@ tierNames = PackedStringArray("Steel", "Alloy", "Magnesium")
 tierTexts = PackedStringArray("Swaps the bendy axle for a stiff steel one", "Swaps the steel axle for a lighter alloy one", "Swaps the alloy axle for magnesium")
 prerequisites = Array[ExtResource("2_32kba")]([SubResource("Resource_buys2")])
 description = "Your Sport Karts hold more speed through corners"
-icon = ExtResource("ico_corner_kit")
+icon = ExtResource("ico_axle")
 metadata/_custom_type_script = "uid://csf5u7gwwqn03"
 
 [sub_resource type="Resource" id="part_MX5IntakeExhaust_S"]
@@ -1638,7 +1707,7 @@ tierNames = PackedStringArray("Air Filter", "Sport Exhaust", "Full System")
 tierTexts = PackedStringArray("Swaps the paper air filter for a sport filter", "Swaps the quiet exhaust for a sport exhaust", "Swaps the single parts for a full race system")
 prerequisites = Array[ExtResource("2_32kba")]([SubResource("Resource_buymx2")])
 description = "Your MX-5s reach a higher top speed"
-icon = ExtResource("ico_power_kit")
+icon = ExtResource("ico_air_filter")
 metadata/_custom_type_script = "uid://csf5u7gwwqn03"
 
 [sub_resource type="Resource" id="part_MX5Gearbox_A"]
@@ -1660,7 +1729,7 @@ tierNames = PackedStringArray("Short Shifter", "Close Ratios", "Race Gearbox")
 tierTexts = PackedStringArray("Swaps the long gear lever for a short shifter", "Swaps the road gears for closer ratios", "Swaps the road gearbox for a race gearbox")
 prerequisites = Array[ExtResource("2_32kba")]([SubResource("part_MX5IntakeExhaust")])
 description = "Your MX-5s speed up quicker out of corners"
-icon = ExtResource("ico_acceleration")
+icon = ExtResource("ico_manual_box")
 metadata/_custom_type_script = "uid://csf5u7gwwqn03"
 
 [sub_resource type="Resource" id="part_MX5BigBrakes_B"]
@@ -1704,7 +1773,7 @@ tierNames = PackedStringArray("Lowered", "Adjustable", "Race Setup")
 tierTexts = PackedStringArray("Swaps the soft road springs for lower ones", "Swaps the fixed springs for adjustable coilovers", "Sets the coilovers up for the race track")
 prerequisites = Array[ExtResource("2_32kba")]([SubResource("part_MX5BigBrakes")])
 description = "Your MX-5s hold more speed through corners"
-icon = ExtResource("ico_corner_kit")
+icon = ExtResource("ico_coilover")
 metadata/_custom_type_script = "uid://csf5u7gwwqn03"
 
 [sub_resource type="Resource" id="part_MX5Tyres_G"]
@@ -1734,7 +1803,7 @@ tierNames = PackedStringArray("Street", "Semi-Slick", "Race Slick")
 tierTexts = PackedStringArray("Swaps the worn tyres for fresh street tyres", "Swaps the street tyres for semi-slicks", "Swaps the semi-slicks for race slicks")
 prerequisites = Array[ExtResource("2_32kba")]([SubResource("Resource_buymx2")])
 description = "Your MX-5s grip better and change tyres less often"
-icon = ExtResource("ico_tyre_care")
+icon = ExtResource("ico_tyre")
 metadata/_custom_type_script = "uid://csf5u7gwwqn03"
 
 [sub_resource type="Resource" id="part_S2000HighRevCams_S"]
@@ -1756,7 +1825,7 @@ tierNames = PackedStringArray("Mild", "Hot", "9000 RPM")
 tierTexts = PackedStringArray("Swaps the stock cams for mild ones", "Swaps the mild cams for hot ones", "Swaps the hot cams for a set that screams to 9000 rpm")
 prerequisites = Array[ExtResource("2_32kba")]([SubResource("Resource_buys2k2")])
 description = "Your S2000s reach a higher top speed"
-icon = ExtResource("ico_power_kit")
+icon = ExtResource("ico_camshaft")
 metadata/_custom_type_script = "uid://csf5u7gwwqn03"
 
 [sub_resource type="Resource" id="part_S2000ShortGears_A"]
@@ -1778,7 +1847,7 @@ tierNames = PackedStringArray("Final Drive", "Close Ratios", "Dog Box")
 tierTexts = PackedStringArray("Swaps the final drive for a shorter one", "Swaps the stock gears for close ratios", "Swaps the synchro gearbox for a dog box")
 prerequisites = Array[ExtResource("2_32kba")]([SubResource("part_S2000HighRevCams")])
 description = "Your S2000s speed up quicker out of corners"
-icon = ExtResource("ico_acceleration")
+icon = ExtResource("ico_gear_pair")
 metadata/_custom_type_script = "uid://csf5u7gwwqn03"
 
 [sub_resource type="Resource" id="part_S2000SportBrakes_B"]
@@ -1800,7 +1869,7 @@ tierNames = PackedStringArray("Sport Pads", "Big Calipers", "Race Discs")
 tierTexts = PackedStringArray("Swaps the stock pads for sport pads", "Swaps the stock calipers for bigger ones", "Swaps the stock discs for two-piece race discs")
 prerequisites = Array[ExtResource("2_32kba")]([SubResource("Resource_buys2k2")])
 description = "Your S2000s brake later into corners"
-icon = ExtResource("ico_braking")
+icon = ExtResource("ico_brake_caliper")
 metadata/_custom_type_script = "uid://csf5u7gwwqn03"
 
 [sub_resource type="Resource" id="part_S2000SwayBars_G"]
@@ -1822,7 +1891,7 @@ tierNames = PackedStringArray("Street", "Sport", "Race")
 tierTexts = PackedStringArray("Swaps the thin sway bars for street bars", "Swaps the street bars for thicker sport bars", "Swaps the sport bars for adjustable race bars")
 prerequisites = Array[ExtResource("2_32kba")]([SubResource("part_S2000SportBrakes")])
 description = "Your S2000s hold more speed through corners"
-icon = ExtResource("ico_corner_kit")
+icon = ExtResource("ico_sway_bar")
 metadata/_custom_type_script = "uid://csf5u7gwwqn03"
 
 [sub_resource type="Resource" id="part_S2000TrackTyres_G"]
@@ -1852,7 +1921,7 @@ tierNames = PackedStringArray("Sport", "Semi-Slick", "Full Slick")
 tierTexts = PackedStringArray("Swaps the road tyres for sport tyres", "Swaps the sport tyres for semi-slicks", "Swaps the semi-slicks for full slicks")
 prerequisites = Array[ExtResource("2_32kba")]([SubResource("Resource_buys2k2")])
 description = "Your S2000s grip better and change tyres less often"
-icon = ExtResource("ico_tyre_care")
+icon = ExtResource("ico_tyre_track")
 metadata/_custom_type_script = "uid://csf5u7gwwqn03"
 
 [sub_resource type="Resource" id="part_GT4EngineMap_S"]
@@ -1874,7 +1943,7 @@ tierNames = PackedStringArray("Club", "Sprint", "Qualifying")
 tierTexts = PackedStringArray("Loads a club race map into the engine", "Swaps the club map for a sprint map", "Swaps the sprint map for a qualifying map")
 prerequisites = Array[ExtResource("2_32kba")]([SubResource("Resource_buyg4_2")])
 description = "Your GT4s reach a higher top speed"
-icon = ExtResource("ico_power_kit")
+icon = ExtResource("ico_engine_map")
 metadata/_custom_type_script = "uid://csf5u7gwwqn03"
 
 [sub_resource type="Resource" id="part_GT4PaddleGearbox_A"]
@@ -1896,7 +1965,7 @@ tierNames = PackedStringArray("Fast Shift", "Short Ratios", "Race Logic")
 tierTexts = PackedStringArray("Makes the paddles shift faster", "Swaps the long gears for short ratios", "Swaps the road software for race shift logic")
 prerequisites = Array[ExtResource("2_32kba")]([SubResource("part_GT4EngineMap")])
 description = "Your GT4s speed up quicker out of corners"
-icon = ExtResource("ico_acceleration")
+icon = ExtResource("ico_paddles")
 metadata/_custom_type_script = "uid://csf5u7gwwqn03"
 
 [sub_resource type="Resource" id="part_GT4SteelBrakes_B"]
@@ -1918,7 +1987,7 @@ tierNames = PackedStringArray("Race Pads", "Cooling Ducts", "Six-Piston")
 tierTexts = PackedStringArray("Swaps the road pads for race pads", "Adds cooling ducts that stop the brakes from fading", "Swaps the calipers for six-piston ones")
 prerequisites = Array[ExtResource("2_32kba")]([SubResource("Resource_buyg4_2")])
 description = "Your GT4s brake later into corners"
-icon = ExtResource("ico_braking")
+icon = ExtResource("ico_brake_slotted")
 metadata/_custom_type_script = "uid://csf5u7gwwqn03"
 
 [sub_resource type="Resource" id="part_GT4Dampers_G"]
@@ -1940,7 +2009,7 @@ tierNames = PackedStringArray("Two-Way", "Three-Way", "Four-Way")
 tierTexts = PackedStringArray("Swaps the road dampers for two-way ones", "Swaps the two-way dampers for three-way ones", "Swaps the three-way dampers for four-way ones")
 prerequisites = Array[ExtResource("2_32kba")]([SubResource("part_GT4SteelBrakes")])
 description = "Your GT4s hold more speed through corners"
-icon = ExtResource("ico_corner_kit")
+icon = ExtResource("ico_damper")
 metadata/_custom_type_script = "uid://csf5u7gwwqn03"
 
 [sub_resource type="Resource" id="part_GT4GTSlicks_G"]
@@ -1970,7 +2039,7 @@ tierNames = PackedStringArray("Endurance", "Sprint", "Qualifying")
 tierTexts = PackedStringArray("Fits hard endurance slicks", "Swaps the endurance slicks for sprint slicks", "Swaps the sprint slicks for qualifying slicks")
 prerequisites = Array[ExtResource("2_32kba")]([SubResource("Resource_buyg4_2")])
 description = "Your GT4s grip better and change tyres less often"
-icon = ExtResource("ico_tyre_care")
+icon = ExtResource("ico_tyre_gt")
 metadata/_custom_type_script = "uid://csf5u7gwwqn03"
 
 [sub_resource type="Resource" id="part_Formula4EngineTune_S"]
@@ -1992,7 +2061,7 @@ tierNames = PackedStringArray("Rebuilt", "Blueprinted", "Works Engine")
 tierTexts = PackedStringArray("Rebuilds the tired school engine", "Takes the engine apart and makes every part fit perfectly", "Swaps the school engine for a works engine")
 prerequisites = Array[ExtResource("2_32kba")]([SubResource("Resource_buyf4_2")])
 description = "Your Formula 4 cars reach a higher top speed"
-icon = ExtResource("ico_power_kit")
+icon = ExtResource("ico_crossed_tools")
 metadata/_custom_type_script = "uid://csf5u7gwwqn03"
 
 [sub_resource type="Resource" id="part_Formula4GearRatios_A"]
@@ -2014,7 +2083,7 @@ tierNames = PackedStringArray("Standard", "Sprint", "Qualifying")
 tierTexts = PackedStringArray("Swaps the worn gears for a fresh standard set", "Swaps the standard gears for sprint gears", "Swaps the sprint gears for qualifying gears")
 prerequisites = Array[ExtResource("2_32kba")]([SubResource("part_Formula4EngineTune")])
 description = "Your Formula 4 cars speed up quicker out of corners"
-icon = ExtResource("ico_acceleration")
+icon = ExtResource("ico_gear_cluster")
 metadata/_custom_type_script = "uid://csf5u7gwwqn03"
 
 [sub_resource type="Resource" id="part_Formula4RaceBrakes_B"]
@@ -2036,7 +2105,7 @@ tierNames = PackedStringArray("Race Pads", "Vented Discs", "Brake Ducts")
 tierTexts = PackedStringArray("Swaps the practice pads for race pads", "Swaps the plain discs for vented ones", "Adds brake ducts to cool the vented discs")
 prerequisites = Array[ExtResource("2_32kba")]([SubResource("Resource_buyf4_2")])
 description = "Your Formula 4 cars brake later into corners"
-icon = ExtResource("ico_braking")
+icon = ExtResource("ico_brake_vented")
 metadata/_custom_type_script = "uid://csf5u7gwwqn03"
 
 [sub_resource type="Resource" id="part_Formula4FrontWing_G"]
@@ -2058,7 +2127,7 @@ tierNames = PackedStringArray("Extra Flap", "New Endplates", "Works Wing")
 tierTexts = PackedStringArray("Bolts an extra flap onto the front wing", "Swaps the bent endplates for new ones", "Swaps the patched-up wing for a works wing")
 prerequisites = Array[ExtResource("2_32kba")]([SubResource("part_Formula4RaceBrakes")])
 description = "Your Formula 4 cars hold more speed through corners"
-icon = ExtResource("ico_cornering")
+icon = ExtResource("ico_front_wing_small")
 metadata/_custom_type_script = "uid://csf5u7gwwqn03"
 
 [sub_resource type="Resource" id="part_Formula4FormulaSlicks_G"]
@@ -2088,7 +2157,7 @@ tierNames = PackedStringArray("Used Set", "Fresh Set", "Qualifying Set")
 tierTexts = PackedStringArray("Buys a used set of slicks from a bigger team", "Swaps the used slicks for a fresh set", "Swaps the fresh set for qualifying slicks")
 prerequisites = Array[ExtResource("2_32kba")]([SubResource("Resource_buyf4_2")])
 description = "Your Formula 4 cars grip better and change tyres less often"
-icon = ExtResource("ico_tyre_care")
+icon = ExtResource("ico_tyre_formula")
 metadata/_custom_type_script = "uid://csf5u7gwwqn03"
 
 [sub_resource type="Resource" id="part_Super250ccEngine_S"]
@@ -2118,7 +2187,7 @@ tierNames = PackedStringArray("Tuned", "Twin Carbs", "Grand Prix")
 tierTexts = PackedStringArray("Tunes the 250cc engine on the test bench", "Swaps the single carburettor for twins", "Swaps the tuned engine for a grand prix engine")
 prerequisites = Array[ExtResource("2_32kba")]([SubResource("Resource_buysu2")])
 description = "Your Super Karts pull harder and go faster"
-icon = ExtResource("ico_power_kit")
+icon = ExtResource("ico_piston")
 metadata/_custom_type_script = "uid://csf5u7gwwqn03"
 
 [sub_resource type="Resource" id="part_SuperSixSpeedBox_A"]
@@ -2140,7 +2209,7 @@ tierNames = PackedStringArray("Close Ratios", "Quickshifter", "Race Box")
 tierTexts = PackedStringArray("Swaps the wide gears for close ratios", "Adds a quickshifter for shifts without lifting", "Swaps the stock gearbox for a race box")
 prerequisites = Array[ExtResource("2_32kba")]([SubResource("part_Super250ccEngine")])
 description = "Your Super Karts speed up quicker out of corners"
-icon = ExtResource("ico_acceleration")
+icon = ExtResource("ico_gearbox")
 metadata/_custom_type_script = "uid://csf5u7gwwqn03"
 
 [sub_resource type="Resource" id="part_SuperDiscBrakes_B"]
@@ -2162,7 +2231,7 @@ tierNames = PackedStringArray("Vented", "Twin Front", "Carbon")
 tierTexts = PackedStringArray("Swaps the solid discs for vented ones", "Swaps the single front disc for two", "Swaps the steel discs for carbon")
 prerequisites = Array[ExtResource("2_32kba")]([SubResource("Resource_buysu2")])
 description = "Your Super Karts brake later into corners"
-icon = ExtResource("ico_braking")
+icon = ExtResource("ico_brake_wave")
 metadata/_custom_type_script = "uid://csf5u7gwwqn03"
 
 [sub_resource type="Resource" id="part_SuperWideSlicks_G"]
@@ -2192,7 +2261,7 @@ tierNames = PackedStringArray("Club", "National", "Grand Prix")
 tierTexts = PackedStringArray("Fits wide slicks from the club series", "Swaps the club slicks for national series slicks", "Swaps the national slicks for grand prix slicks")
 prerequisites = Array[ExtResource("2_32kba")]([SubResource("part_SuperDiscBrakes")])
 description = "Your Super Karts grip better and change tyres less often"
-icon = ExtResource("ico_tyre_care")
+icon = ExtResource("ico_tyre_wide")
 metadata/_custom_type_script = "uid://csf5u7gwwqn03"
 
 [sub_resource type="Resource" id="part_SuperBodywork_S"]
@@ -2214,7 +2283,7 @@ tierNames = PackedStringArray("Nose Cone", "Side Pods", "Full Fairing")
 tierTexts = PackedStringArray("Fits a nose cone to cut through the air", "Adds side pods next to the nose cone", "Swaps the loose panels for a full fairing")
 prerequisites = Array[ExtResource("2_32kba")]([SubResource("Resource_buysu2")])
 description = "Your Super Karts reach a higher top speed"
-icon = ExtResource("ico_cornering")
+icon = ExtResource("ico_bodywork")
 metadata/_custom_type_script = "uid://csf5u7gwwqn03"
 
 [sub_resource type="Resource" id="part_GT3RaceEngineMap_S"]
@@ -2236,7 +2305,7 @@ tierNames = PackedStringArray("Endurance", "Sprint", "Qualifying")
 tierTexts = PackedStringArray("Loads a careful map for endurance races", "Swaps the endurance map for a sprint map with more bite", "Swaps the sprint map for an all-out qualifying map")
 prerequisites = Array[ExtResource("2_32kba")]([SubResource("Resource_buyg3_2")])
 description = "Your GT3s reach a higher top speed"
-icon = ExtResource("ico_power_kit")
+icon = ExtResource("ico_dyno")
 metadata/_custom_type_script = "uid://csf5u7gwwqn03"
 
 [sub_resource type="Resource" id="part_GT3RaceGearbox_A"]
@@ -2258,7 +2327,7 @@ tierNames = PackedStringArray("Fast Shift", "Short Ratios", "Seamless")
 tierTexts = PackedStringArray("Speeds up every gear shift", "Swaps the long gears for a shorter race set", "Swaps the race gearbox for a seamless one")
 prerequisites = Array[ExtResource("2_32kba")]([SubResource("part_GT3RaceEngineMap")])
 description = "Your GT3s speed up quicker out of corners"
-icon = ExtResource("ico_acceleration")
+icon = ExtResource("ico_transaxle")
 metadata/_custom_type_script = "uid://csf5u7gwwqn03"
 
 [sub_resource type="Resource" id="part_GT3CarbonBrakes_B"]
@@ -2280,7 +2349,7 @@ tierNames = PackedStringArray("Carbon Pads", "Carbon Discs", "Full Carbon")
 tierTexts = PackedStringArray("Swaps the steel pads for carbon pads", "Swaps the steel discs for carbon discs", "Swaps the mixed parts for a full carbon set")
 prerequisites = Array[ExtResource("2_32kba")]([SubResource("Resource_buyg3_2")])
 description = "Your GT3s brake later into corners"
-icon = ExtResource("ico_braking")
+icon = ExtResource("ico_brake_carbon")
 metadata/_custom_type_script = "uid://csf5u7gwwqn03"
 
 [sub_resource type="Resource" id="part_GT3RearWing_G"]
@@ -2302,7 +2371,7 @@ tierNames = PackedStringArray("More Angle", "Swan Neck", "Big Wing")
 tierTexts = PackedStringArray("Tilts the rear wing for more downforce", "Swaps the wing stands for swan necks", "Swaps the wing for the biggest one allowed")
 prerequisites = Array[ExtResource("2_32kba")]([SubResource("part_GT3CarbonBrakes")])
 description = "Your GT3s hold more speed through corners"
-icon = ExtResource("ico_cornering")
+icon = ExtResource("ico_rear_wing")
 metadata/_custom_type_script = "uid://csf5u7gwwqn03"
 
 [sub_resource type="Resource" id="part_GT3RaceSlicks_G"]
@@ -2332,7 +2401,7 @@ tierNames = PackedStringArray("Endurance", "Sprint", "Qualifying")
 tierTexts = PackedStringArray("Fits race slicks that last a whole stint", "Swaps the long-life slicks for softer sprint ones", "Swaps the sprint set for one-lap qualifying slicks")
 prerequisites = Array[ExtResource("2_32kba")]([SubResource("Resource_buyg3_2")])
 description = "Your GT3s grip better and change tyres less often"
-icon = ExtResource("ico_tyre_care")
+icon = ExtResource("ico_tyre_race")
 metadata/_custom_type_script = "uid://csf5u7gwwqn03"
 
 [sub_resource type="Resource" id="part_LMP2V8Engine_S"]
@@ -2384,7 +2453,7 @@ tierNames = PackedStringArray("Fast Shift", "Short Ratios", "Seamless")
 tierTexts = PackedStringArray("Cuts the time between two gears", "Swaps the tall gears for short ratios", "Swaps the sequential box for a seamless one")
 prerequisites = Array[ExtResource("2_32kba")]([SubResource("part_LMP2V8Engine")])
 description = "Your LMP2 cars speed up quicker out of corners"
-icon = ExtResource("ico_acceleration")
+icon = ExtResource("ico_sequential")
 metadata/_custom_type_script = "uid://csf5u7gwwqn03"
 
 [sub_resource type="Resource" id="part_LMP2CarbonDiscs_B"]
@@ -2406,7 +2475,7 @@ tierNames = PackedStringArray("Long Life", "Sprint", "Works")
 tierTexts = PackedStringArray("Fits thick carbon discs made to last all night", "Swaps the long-life discs for sprint discs", "Swaps the sprint discs for the works team's set")
 prerequisites = Array[ExtResource("2_32kba")]([SubResource("Resource_buylm2")])
 description = "Your LMP2 cars brake later into corners"
-icon = ExtResource("ico_braking")
+icon = ExtResource("ico_brake_glow")
 metadata/_custom_type_script = "uid://csf5u7gwwqn03"
 
 [sub_resource type="Resource" id="part_LMP2LowDragBody_S"]
@@ -2436,7 +2505,7 @@ tierNames = PackedStringArray("Smooth Floor", "Dive Planes", "Le Mans Kit")
 tierTexts = PackedStringArray("Swaps the rough floor for a smooth one", "Adds dive planes to the nose", "Swaps the sprint body for the Le Mans kit")
 prerequisites = Array[ExtResource("2_32kba")]([SubResource("part_LMP2CarbonDiscs")])
 description = "Your LMP2 cars are faster on straights and in corners"
-icon = ExtResource("ico_cornering")
+icon = ExtResource("ico_aero_body")
 metadata/_custom_type_script = "uid://csf5u7gwwqn03"
 
 [sub_resource type="Resource" id="part_LMP2FuelCell_F"]
@@ -2458,7 +2527,7 @@ tierNames = PackedStringArray("Lightweight", "Quick Fill", "Full Stint")
 tierTexts = PackedStringArray("Swaps the heavy fuel cell for a lighter one", "Swaps the filler for one that fills faster", "Swaps the cell for one that lasts a full stint")
 prerequisites = Array[ExtResource("2_32kba")]([SubResource("Resource_buylm2")])
 description = "Your LMP2 cars drive further on a tank"
-icon = ExtResource("ico_fuel_care")
+icon = ExtResource("ico_fuel_cell")
 metadata/_custom_type_script = "uid://csf5u7gwwqn03"
 
 [sub_resource type="Resource" id="part_HypercarTurboV6_S"]
@@ -2480,7 +2549,7 @@ tierNames = PackedStringArray("More Boost", "Big Turbo", "Works V6")
 tierTexts = PackedStringArray("Turns up the boost on the V6", "Swaps the small turbo for a big one", "Swaps the customer V6 for the works V6")
 prerequisites = Array[ExtResource("2_32kba")]([SubResource("Resource_buyhy2")])
 description = "Your Hypercars reach a higher top speed"
-icon = ExtResource("ico_turbo")
+icon = ExtResource("ico_twin_turbo")
 metadata/_custom_type_script = "uid://csf5u7gwwqn03"
 
 [sub_resource type="Resource" id="part_HypercarHybridMotor_A"]
@@ -2502,7 +2571,7 @@ tierNames = PackedStringArray("Fast Charge", "Front Drive", "Full Deploy")
 tierTexts = PackedStringArray("Makes the battery charge faster under braking", "Adds a motor that drives the front wheels", "Unlocks full electric power out of every corner")
 prerequisites = Array[ExtResource("2_32kba")]([SubResource("part_HypercarTurboV6")])
 description = "Your Hypercars speed up quicker out of corners"
-icon = ExtResource("ico_turbo")
+icon = ExtResource("ico_electric_motor")
 metadata/_custom_type_script = "uid://csf5u7gwwqn03"
 
 [sub_resource type="Resource" id="part_HypercarBrakeByWire_B"]
@@ -2524,7 +2593,7 @@ tierNames = PackedStringArray("Calibrated", "Energy Recovery", "Works")
 tierTexts = PackedStringArray("Tunes the brake computer to the driver's foot", "Swaps wasted brake heat for battery power", "Swaps the brake computer for the works version")
 prerequisites = Array[ExtResource("2_32kba")]([SubResource("Resource_buyhy2")])
 description = "Your Hypercars brake later into corners"
-icon = ExtResource("ico_braking")
+icon = ExtResource("ico_brake_wire")
 metadata/_custom_type_script = "uid://csf5u7gwwqn03"
 
 [sub_resource type="Resource" id="part_HypercarAeroKit_G"]
@@ -2546,7 +2615,7 @@ tierNames = PackedStringArray("Splitter", "Diffuser", "Full Aero")
 tierTexts = PackedStringArray("Fits a wide splitter under the nose", "Adds a diffuser at the back", "Swaps the separate parts for a full aero kit")
 prerequisites = Array[ExtResource("2_32kba")]([SubResource("part_HypercarBrakeByWire")])
 description = "Your Hypercars hold more speed through corners"
-icon = ExtResource("ico_cornering")
+icon = ExtResource("ico_aero_kit")
 metadata/_custom_type_script = "uid://csf5u7gwwqn03"
 
 [sub_resource type="Resource" id="part_HypercarEnduranceTyres_G"]
@@ -2576,7 +2645,7 @@ tierNames = PackedStringArray("Double Stint", "Triple Stint", "Quad Stint")
 tierTexts = PackedStringArray("Fits tyres that last two stints", "Swaps them for tyres that last three stints", "Swaps them for tyres that last four stints")
 prerequisites = Array[ExtResource("2_32kba")]([SubResource("Resource_buyhy2")])
 description = "Your Hypercars grip better and change tyres less often"
-icon = ExtResource("ico_tyre_care")
+icon = ExtResource("ico_tyre_endurance")
 metadata/_custom_type_script = "uid://csf5u7gwwqn03"
 
 [sub_resource type="Resource" id="part_Formula2TurboEngine_S"]
@@ -2598,7 +2667,7 @@ tierNames = PackedStringArray("More Boost", "Fresh Turbo", "Works Engine")
 tierTexts = PackedStringArray("Turns up the turbo pressure", "Swaps the tired turbo for a fresh one", "Swaps the customer engine for a works engine")
 prerequisites = Array[ExtResource("2_32kba")]([SubResource("Resource_buyf2_2")])
 description = "Your Formula 2 cars reach a higher top speed"
-icon = ExtResource("ico_turbo")
+icon = ExtResource("ico_turbine")
 metadata/_custom_type_script = "uid://csf5u7gwwqn03"
 
 [sub_resource type="Resource" id="part_Formula2RaceGears_A"]
@@ -2620,7 +2689,7 @@ tierNames = PackedStringArray("Standard", "Sprint", "Qualifying")
 tierTexts = PackedStringArray("Fits a fresh set of standard race gears", "Swaps the standard set for shorter sprint gears", "Swaps the sprint set for the shortest qualifying gears")
 prerequisites = Array[ExtResource("2_32kba")]([SubResource("part_Formula2TurboEngine")])
 description = "Your Formula 2 cars speed up quicker out of corners"
-icon = ExtResource("ico_acceleration")
+icon = ExtResource("ico_gear")
 metadata/_custom_type_script = "uid://csf5u7gwwqn03"
 
 [sub_resource type="Resource" id="part_Formula2CarbonBrakes_B"]
@@ -2642,7 +2711,7 @@ tierNames = PackedStringArray("Carbon Pads", "Carbon Discs", "Works Brakes")
 tierTexts = PackedStringArray("Swaps the worn pads for carbon pads", "Swaps the worn discs for fresh carbon discs", "Swaps the whole set for works brakes")
 prerequisites = Array[ExtResource("2_32kba")]([SubResource("Resource_buyf2_2")])
 description = "Your Formula 2 cars brake later into corners"
-icon = ExtResource("ico_braking")
+icon = ExtResource("ico_brake_carbon_red")
 metadata/_custom_type_script = "uid://csf5u7gwwqn03"
 
 [sub_resource type="Resource" id="part_Formula2WingSet_G"]
@@ -2664,7 +2733,7 @@ tierNames = PackedStringArray("Extra Flap", "New Endplates", "Works Wings")
 tierTexts = PackedStringArray("Adds an extra flap to both wings", "Swaps the old endplates for a new design", "Swaps the customer wings for works wings")
 prerequisites = Array[ExtResource("2_32kba")]([SubResource("part_Formula2CarbonBrakes")])
 description = "Your Formula 2 cars hold more speed through corners"
-icon = ExtResource("ico_cornering")
+icon = ExtResource("ico_wing_set")
 metadata/_custom_type_script = "uid://csf5u7gwwqn03"
 
 [sub_resource type="Resource" id="part_Formula2RacingSlicks_G"]
@@ -2694,7 +2763,7 @@ tierNames = PackedStringArray("Used Set", "Fresh Set", "Qualifying Set")
 tierTexts = PackedStringArray("Starts on slicks left over from practice", "Swaps the practice slicks for a fresh set", "Swaps the fresh slicks for a qualifying set")
 prerequisites = Array[ExtResource("2_32kba")]([SubResource("Resource_buyf2_2")])
 description = "Your Formula 2 cars grip better and change tyres less often"
-icon = ExtResource("ico_tyre_care")
+icon = ExtResource("ico_tyre_racing")
 metadata/_custom_type_script = "uid://csf5u7gwwqn03"
 
 [sub_resource type="Resource" id="part_MP4TurboV6_S"]
@@ -2724,7 +2793,7 @@ tierNames = PackedStringArray("2.5 Bar", "New Turbos", "Qualifying")
 tierTexts = PackedStringArray("Raises the boost to 2.5 bar", "Swaps the old turbos for two new ones", "Swaps the race engine for a qualifying engine")
 prerequisites = Array[ExtResource("2_32kba")]([SubResource("Resource_buym2")])
 description = "Your MP4/4s pull harder and go faster"
-icon = ExtResource("ico_turbo")
+icon = ExtResource("ico_pressure_gauge")
 metadata/_custom_type_script = "uid://csf5u7gwwqn03"
 
 [sub_resource type="Resource" id="part_MP4ManualGearbox_A"]
@@ -2746,7 +2815,7 @@ tierNames = PackedStringArray("Rebuilt Box", "Close Ratios", "Works Box")
 tierTexts = PackedStringArray("Rebuilds the gearbox with gears that stay in", "Swaps the wide gears for closer ones", "Swaps the rebuilt gearbox for a works gearbox")
 prerequisites = Array[ExtResource("2_32kba")]([SubResource("part_MP4TurboV6")])
 description = "Your MP4/4s speed up quicker out of corners"
-icon = ExtResource("ico_acceleration")
+icon = ExtResource("ico_gear_knob")
 metadata/_custom_type_script = "uid://csf5u7gwwqn03"
 
 [sub_resource type="Resource" id="part_MP4CarbonBrakes_B"]
@@ -2768,7 +2837,7 @@ tierNames = PackedStringArray("Carbon Pads", "Carbon Discs", "Full Carbon")
 tierTexts = PackedStringArray("Swaps the old pads for carbon ones", "Swaps the old discs for carbon ones", "Swaps the last steel parts for a full carbon set")
 prerequisites = Array[ExtResource("2_32kba")]([SubResource("Resource_buym2")])
 description = "Your MP4/4s brake later into corners"
-icon = ExtResource("ico_braking")
+icon = ExtResource("ico_brake_classic")
 metadata/_custom_type_script = "uid://csf5u7gwwqn03"
 
 [sub_resource type="Resource" id="part_MP4LowRideHeight_G"]
@@ -2790,7 +2859,7 @@ tierNames = PackedStringArray("Lowered", "Flat Floor", "Lay-Down Seat")
 tierTexts = PackedStringArray("Drops the whole car closer to the road", "Swaps the old floor for a flat one", "Swaps the upright seat for one the driver lies down in")
 prerequisites = Array[ExtResource("2_32kba")]([SubResource("part_MP4CarbonBrakes")])
 description = "Your MP4/4s hold more speed through corners"
-icon = ExtResource("ico_cornering")
+icon = ExtResource("ico_low_ride")
 metadata/_custom_type_script = "uid://csf5u7gwwqn03"
 
 [sub_resource type="Resource" id="part_MP4FuelSaver_F"]
@@ -2820,7 +2889,7 @@ tierNames = PackedStringArray("Lean Mix", "Cold Fuel", "150 Litres")
 tierTexts = PackedStringArray("Mixes less fuel into every bang", "Chills the fuel to fit more in the tank", "Makes the most of all 150 litres in the tank")
 prerequisites = Array[ExtResource("2_32kba")]([SubResource("Resource_buym2")])
 description = "Your MP4/4s stop less often for fuel and tyres"
-icon = ExtResource("ico_fuel_care")
+icon = ExtResource("ico_fuel_gauge")
 metadata/_custom_type_script = "uid://csf5u7gwwqn03"
 
 [sub_resource type="Resource" id="part_Formula1PowerUnit_S"]
@@ -2842,7 +2911,7 @@ tierNames = PackedStringArray("Customer Spec", "Works Spec", "Party Mode")
 tierTexts = PackedStringArray("Fits the engine that customer teams get", "Swaps the customer engine for the works one", "Unlocks party mode for the works engine")
 prerequisites = Array[ExtResource("2_32kba")]([SubResource("Resource_buyf1_2")])
 description = "Your Formula 1 cars reach a higher top speed"
-icon = ExtResource("ico_power_kit")
+icon = ExtResource("ico_power_unit")
 metadata/_custom_type_script = "uid://csf5u7gwwqn03"
 
 [sub_resource type="Resource" id="part_Formula1HybridBattery_A"]
@@ -2864,7 +2933,7 @@ tierNames = PackedStringArray("Fast Charge", "Big Battery", "Full Deploy")
 tierTexts = PackedStringArray("Makes the battery fill up faster", "Swaps the small battery for a big one", "Empties the big battery on every straight")
 prerequisites = Array[ExtResource("2_32kba")]([SubResource("part_Formula1PowerUnit")])
 description = "Your Formula 1 cars speed up quicker out of corners"
-icon = ExtResource("ico_turbo")
+icon = ExtResource("ico_battery")
 metadata/_custom_type_script = "uid://csf5u7gwwqn03"
 
 [sub_resource type="Resource" id="part_Formula1BrakeDucts_B"]
@@ -2886,7 +2955,7 @@ tierNames = PackedStringArray("Cooler Ducts", "Carbon Fins", "Works Ducts")
 tierTexts = PackedStringArray("Opens the brake ducts to let in more air", "Swaps the metal fins for carbon ones", "Swaps the ducts for the works design")
 prerequisites = Array[ExtResource("2_32kba")]([SubResource("Resource_buyf1_2")])
 description = "Your Formula 1 cars brake later into corners"
-icon = ExtResource("ico_braking")
+icon = ExtResource("ico_brake_duct")
 metadata/_custom_type_script = "uid://csf5u7gwwqn03"
 
 [sub_resource type="Resource" id="part_Formula1FrontWing_G"]
@@ -2908,7 +2977,7 @@ tierNames = PackedStringArray("Extra Flap", "Flexi Wing", "Works Wing")
 tierTexts = PackedStringArray("Adds one more flap to the front wing", "Swaps the stiff wing for one that bends at speed", "Swaps the flexi wing for the newest works wing")
 prerequisites = Array[ExtResource("2_32kba")]([SubResource("part_Formula1BrakeDucts")])
 description = "Your Formula 1 cars hold more speed through corners"
-icon = ExtResource("ico_cornering")
+icon = ExtResource("ico_front_wing")
 metadata/_custom_type_script = "uid://csf5u7gwwqn03"
 
 [sub_resource type="Resource" id="part_Formula1Floor_G"]
@@ -2930,7 +2999,7 @@ tierNames = PackedStringArray("New Edges", "Tunnels", "Works Floor")
 tierTexts = PackedStringArray("Swaps the floor edges for a new shape", "Cuts tunnels under the car that suck it down", "Swaps the whole floor for the works design")
 prerequisites = Array[ExtResource("2_32kba")]([SubResource("Resource_buyf1_2")])
 description = "Your Formula 1 cars hold more speed through corners"
-icon = ExtResource("ico_cornering")
+icon = ExtResource("ico_floor")
 metadata/_custom_type_script = "uid://csf5u7gwwqn03"
 
 [resource]

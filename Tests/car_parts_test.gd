@@ -52,6 +52,7 @@ func _run() -> void:
 	_test_maxed_car_keeps_place()
 	_test_part_brings_waiting_car_in()
 	_test_part_data()
+	_test_icons_differ()
 	_test_stat_totals()
 	_test_convert_kits()
 	_test_tier_text()
@@ -148,6 +149,16 @@ func _test_part_data() -> void:
 			_check("%s doubles its price" % part.saveID, part.baseCost == TIER_1_PRICES[class_id] and part.costGrowth == 2.0)
 			_check("%s hangs behind one card" % part.saveID, part.prerequisites.size() == 1)
 			_check("%s does not reuse a kit id" % part.saveID, not String(part.saveID).ends_with("Power") and not String(part.saveID).ends_with("Corner"))
+
+
+func _test_icons_differ() -> void:
+	var owners: Dictionary = {}
+	for upgrade in _manager.GetUpgrades():
+		if _menu._is_kart_purchase(upgrade):
+			continue
+		_check("%s has an icon" % upgrade.saveID, upgrade.icon != null)
+		_check("%s has its own icon, not that of %s" % [upgrade.saveID, owners.get(upgrade.icon, "")], not owners.has(upgrade.icon))
+		owners[upgrade.icon] = upgrade.saveID
 
 
 func _test_stat_totals() -> void:

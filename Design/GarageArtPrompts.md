@@ -108,3 +108,123 @@ fuel pump, fast fuel can with speed lines, racing tyre, spinning tyre with speed
 ```text
 slingshot, tyre with a check mark, fuel droplet, pit lane entry road, coach's whistle, coin with a lap arrow, checkered flag, pit shop with striped awning, trophy cup.
 ```
+
+## Car part icons (2027-01-01)
+
+Only needed if the icons made by `Tools/PixelArt/` should be replaced by generated ones. Attach `Content/Art/icon sprites.jpeg` to every prompt as the style example. Each block is complete, style block included. Save the results in `Content/Art/` as `part icons A.jpeg` to `part icons D.jpeg`.
+
+**9A. Brakes**
+
+```text
+16-bit pixel art for a cozy motorsport garage game. Hard square pixels, no anti-aliasing, no blur, no gradients, one consistent pixel size. Dark 1-pixel outlines, 3 to 4 shades per material, light from the top left. Palette: warm wood browns, blueprint blue #14508f, pale blue #9cc7f2, white, orange #e8572a, yellow #ffe27a, green #38c94a, gold #ffc81f. No text, no letters, no numbers, no watermark.
+
+Match the attached sheet exactly: same pixel size, same pale blue steel, same soft shading, same thin dark navy outline, only one small orange or yellow accent per icon.
+
+A sprite sheet of game icons in a 4 by 4 grid, evenly spaced with wide gaps, on a flat solid magenta #ff00ff background. Each icon is a detailed 32x32 pixel sprite with a dark outline and shading, mostly white and pale blue with small orange and yellow accents, readable on dark blue. In reading order:
+
+1. a pair of curved brake pads
+2. a plain smooth brake disc without a caliper
+3. a brake master cylinder with a fluid bottle on top and a hose
+4. a big six-piston brake caliper on its own
+5. a brake disc with curved slots and a caliper at the bottom
+6. a thick vented brake disc seen at an angle, cooling holes in its edge
+7. a brake disc with a wavy outer edge
+8. a dark carbon brake disc with a caliper on the right
+9. a dark carbon brake disc glowing orange from heat
+10. a brake pedal with an electric cable and a small lightning bolt
+11. a dark slotted carbon brake disc with a caliper on the left
+12. an old racing brake disc with two small silver calipers, top and bottom
+13. a brake disc with an air scoop and a cooling hose
+14. a round clutch plate with friction pads and springs
+15. a bent exhaust pipe with a fat silencer
+16. a go-kart rear axle with two wheel hubs and a sprocket
+```
+
+File names in the same order: `brake_pads`, `brake_disc`, `brake_hydraulic`, `brake_caliper`, `brake_slotted`, `brake_vented`, `brake_wave`, `brake_carbon`, `brake_glow`, `brake_wire`, `brake_carbon_red`, `brake_classic`, `brake_duct`, `clutch`, `exhaust`, `axle`.
+
+**9B. Tyres and track**
+
+```text
+16-bit pixel art for a cozy motorsport garage game. Hard square pixels, no anti-aliasing, no blur, no gradients, one consistent pixel size. Dark 1-pixel outlines, 3 to 4 shades per material, light from the top left. Palette: warm wood browns, blueprint blue #14508f, pale blue #9cc7f2, white, orange #e8572a, yellow #ffe27a, green #38c94a, gold #ffc81f. No text, no letters, no numbers, no watermark.
+
+Match the attached sheet exactly: same pixel size, same pale blue steel, same soft shading, same thin dark navy outline, only one small orange or yellow accent per icon.
+
+A sprite sheet of game icons in a 4 by 4 grid, evenly spaced with wide gaps, on a flat solid magenta #ff00ff background. Each icon is a detailed 32x32 pixel sprite with a dark outline and shading, mostly white and pale blue with small orange and yellow accents, readable on dark blue. In reading order:
+
+1. a worn-out bald tyre with a patch and a crack
+2. a small go-kart tyre with grooves and a plain rim
+3. a small smooth go-kart slick tyre with a coloured ring
+4. a road sports tyre with two deep grooves and a five-spoke rim
+5. a racing slick wheel seen straight from the side, many thin spokes
+6. two open-wheel racing tyres lying stacked on each other
+7. one very wide slick tyre seen straight from the front
+8. a racing slick with a wheel gun in front of it
+9. a racing slick with a small clock in front of it
+10. a modern formula wheel from the side with a closed wheel cover and a coloured ring
+11. a coilover spring and damper standing diagonally
+12. a white trackside braking marker board with three diagonal red stripes on a post
+13. a start light gantry with a row of red lights
+14. a winners podium with a trophy on the top step
+15. a fuel nozzle with a hose and one drop
+16. a stopwatch
+```
+
+File names in the same order: `tyre_scrap`, `tyre_rental`, `tyre_soft`, `tyre_track`, `tyre_gt`, `tyre_formula`, `tyre_wide`, `tyre_race`, `tyre_endurance`, `tyre_racing`, `coilover`, `brake_board`, `start_lights`, `podium`, `fuel_nozzle`, `stopwatch`.
+
+**9C. Gearboxes and engines**
+
+```text
+16-bit pixel art for a cozy motorsport garage game. Hard square pixels, no anti-aliasing, no blur, no gradients, one consistent pixel size. Dark 1-pixel outlines, 3 to 4 shades per material, light from the top left. Palette: warm wood browns, blueprint blue #14508f, pale blue #9cc7f2, white, orange #e8572a, yellow #ffe27a, green #38c94a, gold #ffc81f. No text, no letters, no numbers, no watermark.
+
+Match the attached sheet exactly: same pixel size, same pale blue steel, same soft shading, same thin dark navy outline, only one small orange or yellow accent per icon.
+
+A sprite sheet of game icons in a 4 by 4 grid, evenly spaced with wide gaps, on a flat solid magenta #ff00ff background. Each icon is a detailed 32x32 pixel sprite with a dark outline and shading, mostly white and pale blue with small orange and yellow accents, readable on dark blue. In reading order:
+
+1. a short piece of roller chain, large links, diagonal
+2. one large and one small gear meshing
+3. the back of a racing steering wheel with two gear shift paddles
+4. four gears of rising size on one shaft
+5. a small square kart gearbox with cooling ribs
+6. a race car gearbox with a large round bell housing
+7. a tall sequential shift lever with an up arrow and a down arrow
+8. an old gear lever with a round wooden knob and a leather boot
+9. a long road car gearbox with a gear lever on top
+10. a camshaft with egg-shaped lobes, diagonal
+11. an engine computer chip with a small bar graph
+12. a monitor showing two curved power lines
+13. a small V6 race engine with a battery pack and a lightning bolt
+14. a small air-cooled two-stroke engine with cooling fins
+15. a turbo turbine wheel seen from the front
+16. two turbochargers side by side joined by a pipe
+```
+
+File names in the same order: `chain`, `gear_pair`, `paddles`, `gear_cluster`, `gearbox`, `transaxle`, `sequential`, `gear_knob`, `manual_box`, `camshaft`, `engine_map`, `dyno`, `power_unit`, `two_stroke`, `turbine`, `twin_turbo`.
+
+**9D. Fuel, body and suspension**
+
+```text
+16-bit pixel art for a cozy motorsport garage game. Hard square pixels, no anti-aliasing, no blur, no gradients, one consistent pixel size. Dark 1-pixel outlines, 3 to 4 shades per material, light from the top left. Palette: warm wood browns, blueprint blue #14508f, pale blue #9cc7f2, white, orange #e8572a, yellow #ffe27a, green #38c94a, gold #ffc81f. No text, no letters, no numbers, no watermark.
+
+Match the attached sheet exactly: same pixel size, same pale blue steel, same soft shading, same thin dark navy outline, only one small orange or yellow accent per icon.
+
+A sprite sheet of game icons in a 4 by 4 grid, evenly spaced with wide gaps, on a flat solid magenta #ff00ff background. Each icon is a detailed 32x32 pixel sprite with a dark outline and shading, mostly white and pale blue with small orange and yellow accents, readable on dark blue. In reading order:
+
+1. an electric motor with a lightning bolt
+2. a long round fuel tank lying on its side
+3. a black square racing fuel cell with a filler cap
+4. a cone-shaped sports air filter with a pipe
+5. a round fuel gauge with the needle near full
+6. a wide modern formula front wing with many elements and a nose
+7. a simple small formula front wing with one plane and a nose
+8. a tall GT rear wing with end plates
+9. a formula front wing and rear wing together, one above the other
+10. a low prototype race car from the side with air flowing over it
+11. the rear of a hypercar with a big diffuser and wing
+12. a go-kart nose cone and two side pods
+13. a race car floor from above with tunnels and a diffuser
+14. a low 1980s formula car from the side, almost touching the ground
+15. a race damper with a separate oil reservoir
+16. a U-shaped anti-roll bar with two end links
+```
+
+File names in the same order: `electric_motor`, `fuel_tank`, `fuel_cell`, `air_filter`, `fuel_gauge`, `front_wing`, `front_wing_small`, `rear_wing`, `wing_set`, `aero_body`, `aero_kit`, `bodywork`, `floor`, `low_ride`, `damper`, `sway_bar`.

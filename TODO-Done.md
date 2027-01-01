@@ -66,3 +66,8 @@ Done items moved out of `TODO.md` on 2026-12-19, grouped by the section they wer
 - [x] (done 2026-12-31) G3, Overtake Bonus costs 120 and 480 instead of 60 and 180; estimated pass share at Club Track 29% -> 21%.
 - [x] (done 2026-12-31) G4 prices: measured driver training and pit upgrades on all three tracks; driver training costs 2640 in total instead of 5650, pit prices stay.
 - [x] (done 2027-01-01) New upgrade tree layout: cars up, money left, drivers right, pits down, parts around their car (`Design/UpgradeTreeLayoutDesign.md`).
+
+## Tech / Polish (2027-01-01)
+
+- [x] E1, pixel icons: all 70 car part cards have their own pixel icon, the SVG icons are out of `UpgradeDatabase.tres`, and the game has its own icon. Made by `Tools/PixelArt/`, see `Design/GarageLookDesign.md`.
+- [x] E2, `Design/TuningNotes.md` tidy: numbers that no longer matched the scripts corrected, notes about removed garage and HUD code dropped, simulation speed and lane planner notes moved next to the other Sim sections.
