@@ -46,6 +46,10 @@ Each car has three branches, so the garage does not reveal 5 cards at once: **Go
 | MP4/4 | Turbo V6 (S A): 2.5 Bar, New Turbos, Qualifying | Manual Gearbox (A): Rebuilt Box, Close Ratios, Works Box | Carbon Brakes (B): Carbon Pads, Carbon Discs, Full Carbon | Low Ride Height (G): Lowered, Flat Floor, Lay-Down Seat | Fuel Saver (F T): Lean Mix, Cold Fuel, 150 Litres |
 | Formula 1 | Power Unit (S): Customer Spec, Works Spec, Party Mode | Hybrid Battery (A): Fast Charge, Big Battery, Full Deploy | Brake Ducts (B): Cooler Ducts, Carbon Fins, Works Ducts | Front Wing (G): Extra Flap, Flexi Wing, Works Wing | Floor (G): New Edges, Tunnels, Works Floor |
 
+## Tier texts
+
+Every tier has its own line in the garage panel (`UpgradeData.tierTexts`) that says what the mechanics do, and from tier 2 usually what comes off: "Fits budget discs that at least stop straight", "Swaps the budget discs for bigger sport discs", "Swaps the sport discs for drilled race discs". Below it stays the line that says what the part does for the car. No line is used twice.
+
 ## Numbers
 
 Every one of S, A, B and G adds up to the car's **stat total** when all its parts are maxed. If two parts share a stat they split it evenly. A tier adds the same amount each time, and tiers add up instead of multiplying, so the panel's "+24%" is exact. T and F are +10% per tier for every car.

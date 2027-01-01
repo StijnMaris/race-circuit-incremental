@@ -8,6 +8,7 @@ extends Resource
 @export var costGrowth: float = 1.0
 @export var maxLevel: int = 3
 @export var tierNames: PackedStringArray
+@export var tierTexts: PackedStringArray
 @export var prerequisites: Array[UpgradeData]
 @export var editorPosition: Vector2
 @export var description: String = "This will improve you"

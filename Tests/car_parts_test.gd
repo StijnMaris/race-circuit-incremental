@@ -140,6 +140,10 @@ func _test_part_data() -> void:
 		_check("%s opens 3 parts at once: %d" % [class_id, on_car.size()], on_car.size() == 3)
 		for part: UpgradeData in found:
 			_check("%s has 3 named tiers" % part.saveID, part.maxLevel == TIERS and part.tierNames.size() == TIERS)
+			_check("%s has a text for every tier" % part.saveID, part.tierTexts.size() == TIERS)
+			for text in part.tierTexts:
+				_check("text is used once: %s" % text, not text.is_empty() and not seen.has(text))
+				seen[text] = true
 			_check("%s doubles its price" % part.saveID, part.baseCost == TIER_1_PRICES[class_id] and part.costGrowth == 2.0)
 			_check("%s hangs behind one card" % part.saveID, part.prerequisites.size() == 1)
 			_check("%s does not reuse a kit id" % part.saveID, not String(part.saveID).ends_with("Power") and not String(part.saveID).ends_with("Corner"))
@@ -175,7 +179,14 @@ func _test_tier_text() -> void:
 	_expect_panel("MX5Tyres", 0, "Tier 1 of 3", "Street\n+4% grip, +10% tyre life")
 	_expect_panel("MX5Tyres", 1, "Tier 2 of 3", "Semi-Slick\n+4% grip, +10% tyre life")
 	_expect_panel("MX5Tyres", 3, "Fitted: tier 3 of 3", "Race Slick\n+12% grip, +30% tyre life")
-	_check("the panel lists all tiers: %s" % _menu.detailDescLabel.text, _menu.detailDescLabel.text.ends_with("\nStreet > Semi-Slick > Race Slick"))
+	_manager.levels[_upgrade("BuyNextRental")] = 1
+	var texts: Array[String] = []
+	for level in range(3):
+		_manager.levels[_upgrade("RentalBrakeDiscs")] = level
+		_menu.selected_data = _upgrade("RentalBrakeDiscs")
+		_menu.RefreshAll()
+		texts.append(_menu.detailDescLabel.text.get_slice("\n", 0))
+	_check("each tier tells what gets swapped: %s" % [texts], texts == ["Fits budget discs that at least stop straight", "Swaps the budget discs for bigger sport discs", "Swaps the sport discs for drilled race discs"])
 	_own_car_with_part("BuyNextJunk", "JunkLawnmowerEngine")
 	_manager.levels[_upgrade("JunkChain")] = 1
 	_expect_panel("JunkFuelCan", 0, "Tier 1 of 3", "Jerry Can\n+10% fuel range")
@@ -233,11 +244,15 @@ func _test_part_names_fit() -> void:
 		var card: UpgradeNode = _menu.buttonMap[upgrade]
 		card.cluster_owned = true
 		card.UpdateVisuals(UpgradeNode.RevealTier.AVAILABLE, 0, true)
-		_manager.levels[upgrade] = 1
-		_menu.selected_data = upgrade
-		_menu.RefreshAll()
-		var area: Vector2 = _menu._panel_content_size()
-		_check("%s fits the panel" % upgrade.displayName, _menu._panel_content_height(area.x) <= area.y)
+		for needed in upgrade.prerequisites:
+			_manager.levels[needed] = maxi(int(_manager.levels[needed]), 1)
+		for level in range(upgrade.maxLevel + 1):
+			_manager.levels[upgrade] = level
+			_menu.selected_data = upgrade
+			_menu.RefreshAll()
+			var area: Vector2 = _menu._panel_content_size()
+			_check("%s tier %d is not locked" % [upgrade.displayName, level + 1], _menu.detailDescLabel.text.begins_with(upgrade.tierTexts[mini(level, 2)]))
+			_check("%s tier %d fits the panel" % [upgrade.displayName, level + 1], _menu._panel_content_height(area.x) <= area.y)
 		_check("%s fits its card" % upgrade.displayName, card._name_fits(card.upgradeNameNode.get_theme_font_size("font_size")))
 
 

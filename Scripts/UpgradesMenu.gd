@@ -718,7 +718,7 @@ func _effect_head(upgradeData: UpgradeData, maxed: bool) -> String:
 func _description_text(upgradeData: UpgradeData) -> String:
 	if not CarParts.is_part(upgradeData):
 		return upgradeData.description
-	return "%s\n%s" % [upgradeData.description, " > ".join(upgradeData.tierNames)]
+	return "%s\n\n%s" % [upgradeData.tierTexts[_shown_tier(upgradeData)], upgradeData.description]
 
 func _shown_tier(upgradeData: UpgradeData) -> int:
 	return mini(int(_manager().levels.get(upgradeData, 0)), upgradeData.tierNames.size() - 1)
