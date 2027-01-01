@@ -136,6 +136,8 @@ func _test_part_data() -> void:
 	for class_id: StringName in STAT_TOTALS:
 		var found: Array = parts.get(class_id, [])
 		_check("%s has 5 parts" % class_id, found.size() == PARTS_PER_CAR)
+		var on_car: Array = found.filter(func(part: UpgradeData) -> bool: return CarCard.class_of(part.prerequisites[0]) == class_id)
+		_check("%s opens 3 parts at once: %d" % [class_id, on_car.size()], on_car.size() == 3)
 		for part: UpgradeData in found:
 			_check("%s has 3 named tiers" % part.saveID, part.maxLevel == TIERS and part.tierNames.size() == TIERS)
 			_check("%s doubles its price" % part.saveID, part.baseCost == TIER_1_PRICES[class_id] and part.costGrowth == 2.0)

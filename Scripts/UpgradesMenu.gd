@@ -389,7 +389,7 @@ func _build_ropes() -> void:
 			if from_node == null:
 				continue
 			var from_position := positions.get(requirement, requirement.editorPosition) as Vector2
-			connectionsNode.add_rope(requirement, upgradeData, from_position + from_node.pin_offset(), to_position + to_node.ring_offset(from_position - to_position))
+			connectionsNode.add_rope(requirement, upgradeData, from_position + from_node.rope_offset(to_position - from_position), to_position + UpgradeNode.edge_offset(from_position - to_position))
 			_links.append([requirement, upgradeData])
 
 func _selected_path() -> Dictionary:

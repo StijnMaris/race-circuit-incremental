@@ -1,6 +1,6 @@
 # Upgrade Tree Layout Design
 
-Status: proposed 2027-01-01, not built. The user picked "the same upward tree, tidied, with the other directions filled so it is more even". Replaces the row packing in `Scripts/UpgradeTreeLayout.gd`; the decisions in [UpgradeTreeDesign.md](UpgradeTreeDesign.md) (one map, computed, room for 20+ cars, fog) stay.
+Status: built 2027-01-01. The user picked "the same upward tree, tidied, with the other directions filled so it is more even". Replaces the row packing in `Scripts/UpgradeTreeLayout.gd`; the decisions in [UpgradeTreeDesign.md](UpgradeTreeDesign.md) (one map, computed, room for 20+ cars, fog) stay.
 
 ## Why
 
@@ -8,7 +8,7 @@ Every upgrade sits on a row by its number of steps from the start, and each row 
 
 ## Shape
 
-Sketch with all 125 upgrades: [Mockups/UpgradeTreeLayout.png](Mockups/UpgradeTreeLayout.png).
+First sketch with all 125 upgrades: [Mockups/UpgradeTreeLayout.png](Mockups/UpgradeTreeLayout.png). The built version has the Junk Kart directly above Better Base Pay, so it is on screen when the garage opens, and fans out the pits so no rope runs behind a card.
 
 - **Centre:** Better Base Pay.
 - **Up, the trunk:** Junk, Rental, Sport, Club Track, Formula 4, GP Track.
@@ -32,7 +32,7 @@ Each part's three names must sound like steps up without reading the numbers. Ex
 
 ## Rules
 
-- Positions stay computed: a car gets a lane and a place in it, parts follow the template. A new car extends a lane.
+- Cars and shared upgrades have a fixed cell in `Scripts/UpgradeTreeLayout.gd`; parts are placed around their car by the template. A new car needs one line: the next cell in its lane.
 - No card overlaps another, no rope crosses another or passes behind a card that is not its own.
 - Prices, effects and save IDs do not change, so saves keep everything.
 - The first view shows Better Base Pay with something in every direction.

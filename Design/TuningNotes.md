@@ -416,11 +416,13 @@ Corner pins for the shared racing line, found from the centre-line shape alone (
 
 ## Scripts/UpgradeTreeLayout.gd
 
-- Pure logic with no stored state: positions derive from the upgrade list, reveal tiers from an explicit owned set.
-- **GROUP_PROGRESSION**: column order. Starter car first, then the classes you unlock, then shared Global tiers. Unknown groups sort alphabetically after the known ones; "Global" is always last.
-- **TREE_ROW_PITCH (350)**, **TREE_COLUMN_PITCH (260)**, **BLOCK_PITCH (192)**, **COLUMN_PITCH (288)**: row/column spacing for the layered tree; BLOCK_PITCH and COLUMN_PITCH are the fallback per-group grid when BasePayStep is absent. Row pitch is larger than one tile so diagonal parent-child lines clear neighbouring 176 px tiles; column pitch leaves room for the level/cost labels that overhang a tile's top-left edge.
-- **compute()**: trunk / root is BasePayStep if present; otherwise it falls back to the old per-group column layout. With a root, BFS depth picks each node's row and a shared prerequisite target attaches to its shallowest parent (saveID breaks ties). Children are ordered with leaf upgrades flanking branched children so the progression chain stays centred. Each row starts evenly spaced around the tree centre; 240 relax passes pull each node toward its parent/children average and then project every row back onto minimum column spacing (PAVA on x[i] - i * pitch). Current 47-node map: 2469.8 x 2752.0, min pairwise distance 260.0, 0 tile overlaps, 0 edge crossings, 0 edge-through-tile hits, label readability 50.2 px at minimum zoom.
-- **rings()**: BFS ring index (depth) per upgrade, mirroring compute()'s internal depth logic (same root, children and attachment rules).
+Design: [UpgradeTreeLayoutDesign.md](UpgradeTreeLayoutDesign.md). Pure logic with no stored state.
+
+- **CAR_CELLS / SHARED_CELLS**: the place of every car and shared upgrade, in columns and rows from Better Base Pay. Car parts are not listed: `_place_parts` puts them around their car from their prerequisites (a part with another part behind it starts a branch, a part alone goes diagonally outward). In the middle column the branches go left and right, in side lanes up and down.
+- **Adding a car**: give it a cell in `CAR_CELLS`, two columns further out in its lane. Side lanes need 2 free rows above and below. An upgrade without a cell lands in a row under the map (`SPARE_ROW`) and `Tests/tree_layout_test` fails.
+- **ROW_PITCH (325)**: one row above and one below the centre fit on screen at zoom 1. At 350 the hint bar covered the prices of the lower row.
+- **GROUP_PROGRESSION**: order of the class colours only.
+- Map with 125 upgrades: 16 columns x 17 rows, 0 card overlaps, 0 ropes crossing, 0 ropes over other cards.
 
 ## Scripts/UpgradeButton.gd
 

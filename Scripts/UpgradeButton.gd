@@ -341,11 +341,14 @@ func _apply_style() -> void:
 func card_rect() -> Rect2:
 	return Rect2(-CARD_SIZE * 0.5, CARD_SIZE)
 
-func ring_offset(toward: Vector2) -> Vector2:
+static func edge_offset(toward: Vector2) -> Vector2:
 	var half: Vector2 = CARD_SIZE * 0.5
 	if absf(toward.y) > half.y:
 		return Vector2(0.0, signf(toward.y) * half.y)
 	return Vector2(signf(toward.x) * half.x, 0.0)
+
+func rope_offset(toward: Vector2) -> Vector2:
+	return pin_offset() if toward.y < -CARD_SIZE.y * 0.5 else edge_offset(toward)
 
 func pin_offset() -> Vector2:
 	return cardNode.position + pinNode.position + pinNode.size * PIN_TIP
