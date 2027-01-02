@@ -552,15 +552,16 @@ func _reaches_leader_before_corner(kart: Kart, leader: Kart, time_factor: float)
 		return true
 	var corner_distance: float = _corner_distances[sim._slice_index_at_distance(kart.body_distance_along_track)]
 	var speed: float = maxf(kart.velocity.length(), 1.0)
-	return maxf(_body_gap_ahead(kart, leader), 0.0) * speed <= corner_distance * time_factor * sim.training.pass_reach * _straight_closing_speed(kart, leader)
+	return maxf(_body_gap_ahead(kart, leader), 0.0) * speed <= corner_distance * time_factor * sim.training.pass_reach * _lasting_closing_speed(kart, leader)
 
 
-func _straight_closing_speed(kart: Kart, leader: Kart) -> float:
+func _lasting_closing_speed(kart: Kart, leader: Kart) -> float:
 	var guide: SimGuide = sim._guide
 	var tow_factor: float = 1.0 + sim.config_data.slipstream_speed_bonus * sim.training.tow_gain * kart.slipstream if sim.config_data != null else 1.0
 	var kart_speed: float = guide._eff_top_speed(kart) * tow_factor * guide._fuel_speed_factor(kart) * guide._tyre_speed_factor(kart)
 	var leader_speed: float = guide._eff_top_speed(leader) * guide._fuel_speed_factor(leader) * guide._tyre_speed_factor(leader)
-	return maxf(kart_speed - leader_speed, 0.0)
+	var pace_gain: float = sim._defense.pace_advantage(kart, leader) * leader.guide_speed
+	return maxf(maxf(kart_speed - leader_speed, pace_gain), 0.0)
 
 
 func _is_hampered(kart: Kart) -> bool:

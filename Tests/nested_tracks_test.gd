@@ -116,9 +116,14 @@ func _run() -> void:
 	get_tree().quit(1 if _failures > 0 else 0)
 
 
+func _thread_orders() -> Array:
+	return _track()._simulators().map(func(sim: RaceSimulator) -> int: return sim.process_thread_group_order)
+
+
 func _test_start() -> void:
 	var track: Node = _track()
 	await _wait(3.0)
+	_check("tracks take turns just after loading", _thread_orders() == [-1, -2, -3])
 	_check("first kart is on the kart track", track.kart_track.simulator.karts.size() == 1 and track.club_track.simulator.karts.is_empty())
 	_check("outer tracks hidden", not track.world_track_image.visible and not track.club_track.visible)
 	_check("view is zoomed in", track.world_root.scale.x > 7.0)
@@ -144,6 +149,7 @@ func _test_club_unlock() -> void:
 	await _shot("2_kart_field")
 	_buy("ClubTrack")
 	await _wait(5.0)
+	_check("tracks run side by side once warmed up", _thread_orders() == [-1, -1, -1])
 	_check("club track opened", track.club_track.visible and not track.world_track_image.visible)
 	_check("zoomed out to the club track", track.get_view_level() == track.CLUB_LEVEL and track.world_root.scale.x > 2.0 and track.world_root.scale.x < 7.0)
 	_check("one MX-5 came with it", _classes(track.club_track.simulator) == [&"MX5"])

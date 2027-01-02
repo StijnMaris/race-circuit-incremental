@@ -71,3 +71,7 @@ Done items moved out of `TODO.md` on 2026-12-19, grouped by the section they wer
 
 - [x] E1, pixel icons: all 70 car part cards have their own pixel icon, the SVG icons are out of `UpgradeDatabase.tres`, and the game has its own icon. Made by `Tools/PixelArt/`, see `Design/GarageLookDesign.md`.
 - [x] E2, `Design/TuningNotes.md` tidy: numbers that no longer matched the scripts corrected, notes about removed garage and HUD code dropped, simulation speed and lane planner notes moved next to the other Sim sections.
+
+## Gameplay review follow-ups (2027-01-01)
+
+- [x] G6, crash while loading: cause found. Each track runs on its own thread, and Godot can crash when two threads run the same line of script for the very first time. The tracks now take turns for the first 5 s and only then run side by side. Details and test: "Simulation speed" in `Design/TuningNotes.md`, `Tests/diag_load_crash.tscn`.

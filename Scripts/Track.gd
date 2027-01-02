@@ -3,6 +3,7 @@ extends Control
 signal LapComplete(laps_just_completed: int)
 
 const PIT_SPAWN_INTERVAL: float = 0.7
+const TAKE_TURNS_SECONDS: float = 5.0
 const PIT_SPAWN_CLEAR_DISTANCE: float = 40.0
 const TRACK_WORLD_SCALE: float = 5.0 / 3.0
 const KART_SCENE: PackedScene = preload("res://Scenes/Kart.tscn")
@@ -91,6 +92,7 @@ var _boost_active: bool = false
 var _boost_charge: float = 1.0
 var _current_boost_multiplier: float = 1.0
 var _speed_step: int = 0
+var _turns_time_left: float = 0.0
 
 
 func _ready() -> void:
@@ -218,8 +220,10 @@ func _build_inner_tracks() -> void:
 	_set_level_alpha(CLUB_LEVEL, 0.0)
 	_set_level_alpha(GP_LEVEL, 0.0)
 	set_track_view(KART_LEVEL, 0.0)
-	for sim in _simulators():
-		sim.run_on_own_thread()
+	var simulators: Array[RaceSimulator] = _simulators()
+	for turn in range(simulators.size()):
+		simulators[turn].run_on_own_thread(turn)
+	_turns_time_left = TAKE_TURNS_SECONDS
 
 
 func _build_inner_track(scene: PackedScene, classes: Array[StringName]) -> InnerTrack:
@@ -419,10 +423,20 @@ func _process(delta: float) -> void:
 		sim.send_waiting_events()
 	for sim in _pit_spawn_cooldowns:
 		_pit_spawn_cooldowns[sim] = maxf(0.0, float(_pit_spawn_cooldowns[sim]) - delta)
+	_update_thread_turns(delta)
 	_update_level_reveal(delta)
 	_sync_pit_geometry()
 	_try_spawn_pending()
 	_update_boost(delta)
+
+
+func _update_thread_turns(delta: float) -> void:
+	if _turns_time_left <= 0.0:
+		return
+	_turns_time_left -= delta
+	if _turns_time_left <= 0.0:
+		for sim in _simulators():
+			sim.run_alongside_others()
 
 
 func _sync_pit_geometry() -> void:
